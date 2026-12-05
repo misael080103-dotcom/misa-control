@@ -1,6 +1,6 @@
 {
-  "versao": "3.8.3",
+  "versao": "3.8.4",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/main/MisaControl.ps1",
-  "sha256": "94FCCBCDE3AFE51B1E9AACA334B0E6A57172B8340AABEEDC79910DEE2014ADF2",
-  "notas": "Atualização automática pelo GitHub ligada. Ventoinha dos notebooks ASUS, cores dos modos e brilho corrigidos."
+  "sha256": "60B8C4780540B15D1430C37A065C5F45129AC88BF8A089CBBEE112DE62F613EC",
+  "notas": "Teste da atualização automática: se você está lendo isto, funcionou!"
 }
