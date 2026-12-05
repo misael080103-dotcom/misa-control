@@ -1,6 +1,6 @@
 {
-  "versao": "3.8.4",
+  "versao": "3.9",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/main/MisaControl.ps1",
-  "sha256": "60B8C4780540B15D1430C37A065C5F45129AC88BF8A089CBBEE112DE62F613EC",
-  "notas": "Teste da atualização automática: se você está lendo isto, funcionou!"
+  "sha256": "223459241790DE977DA3296CCB7B252561E2D0E1936522638488866CE15A58DD",
+  "notas": "Novo: Relatório do PC em Meu perfil. Gera um arquivo com o que o Misa está fazendo neste computador. E \"Menos animações\" agora vale na hora."
 }
