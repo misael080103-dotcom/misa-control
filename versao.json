@@ -1,6 +1,6 @@
 {
-  "versao": "3.9",
+  "versao": "4.0",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/main/MisaControl.ps1",
-  "sha256": "223459241790DE977DA3296CCB7B252561E2D0E1936522638488866CE15A58DD",
-  "notas": "Novo: Relatório do PC em Meu perfil. Gera um arquivo com o que o Misa está fazendo neste computador. E \"Menos animações\" agora vale na hora."
+  "sha256": "D5B965D0FFEA6F6CC76C6CC1DDC5D54BFB154C6120FB4208A73AFAAFCA089030",
+  "notas": "Novo: Raio-X do PC, que mostra o que está deixando o computador lento e como resolver. E o Visual leve nas Otimizações."
 }
