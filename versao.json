@@ -1,6 +1,6 @@
 {
-  "versao": "4.0",
+  "versao": "4.1",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/main/MisaControl.ps1",
-  "sha256": "D5B965D0FFEA6F6CC76C6CC1DDC5D54BFB154C6120FB4208A73AFAAFCA089030",
-  "notas": "Novo: Raio-X do PC, que mostra o que está deixando o computador lento e como resolver. E o Visual leve nas Otimizações."
+  "sha256": "738141E7EA850DA699F60560CC419C936E71C2394BEC5B9481E4973841BFFDFC",
+  "notas": "Novo: reparo de jogos que não abrem por falta de arquivo (Jogos). Raio-X com animação e sem alarme falso de disco. Acentos e barra das tarefas da Manutenção corrigidos."
 }

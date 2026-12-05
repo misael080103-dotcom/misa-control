@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.0'
+$script:Versao = '4.1'
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -2341,9 +2341,27 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <StackPanel>
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <Border Width="64" Height="64" CornerRadius="32" Background="#20242B" VerticalAlignment="Center" Margin="0,0,18,0">
-                    <TextBlock x:Name="RxNota" Text="?" FontSize="24" FontWeight="Bold" Foreground="#E5B256" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                  </Border>
+                  <Grid Width="64" Height="64" VerticalAlignment="Center" Margin="0,0,18,0">
+                    <Ellipse x:Name="RxAnel" Stroke="{DynamicResource Destaque}" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                      <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
+                    </Ellipse>
+                    <Border CornerRadius="32" Background="#20242B" ClipToBounds="True">
+                      <Border.Clip><EllipseGeometry Center="32,32" RadiusX="32" RadiusY="32"/></Border.Clip>
+                      <Grid>
+                        <TextBlock x:Name="RxIcone" Text="&#xE7F4;" FontFamily="{StaticResource Icones}" FontSize="28" Foreground="#8B93A1" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"/>
+                        <Rectangle x:Name="RxLaser" Height="3" VerticalAlignment="Top" Opacity="0">
+                          <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                              <GradientStop Color="#003DD68C" Offset="0"/><GradientStop Color="#FF3DD68C" Offset="0.5"/><GradientStop Color="#003DD68C" Offset="1"/>
+                            </LinearGradientBrush>
+                          </Rectangle.Fill>
+                          <Rectangle.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="0" Color="#3DD68C" Opacity="1"/></Rectangle.Effect>
+                          <Rectangle.RenderTransform><TranslateTransform/></Rectangle.RenderTransform>
+                        </Rectangle>
+                        <TextBlock x:Name="RxNota" Text="?" FontSize="24" FontWeight="Bold" Foreground="#E5B256" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Grid>
+                    </Border>
+                  </Grid>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                     <TextBlock x:Name="RxTitulo" Text="Pronto para examinar o seu PC" FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0"/>
@@ -2745,6 +2763,22 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <StackPanel x:Name="PagJogos" Visibility="Collapsed">
             <TextBlock Text="Jogos" Style="{StaticResource Titulo}"/>
             <TextBlock Text="Sua biblioteca da Steam e da Epic. &quot;Jogar otimizado&quot; ativa o Turbo, limpa a memória, dá prioridade alta ao jogo e mostra o FPS por cima dele." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14">
+              <StackPanel>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Border Width="44" Height="44" CornerRadius="22" Background="{StaticResource Ouro}" VerticalAlignment="Top" Margin="0,0,16,0">
+                    <TextBlock Text="&#xE90F;" FontFamily="{StaticResource Icones}" FontSize="19" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Jogo não abre? Falta arquivo?" Style="{StaticResource Secao}"/>
+                    <TextBlock x:Name="TxtJogoReparo" Text="Erros como &quot;VCRUNTIME140.dll não encontrado&quot;, &quot;d3dx9_43.dll&quot; ou &quot;xinput1_3.dll&quot; são peças do Windows que o jogo espera e não vieram junto. O Misa procura no registro do Windows quais arquivos faltaram e instala os pacotes oficiais da Microsoft que trazem eles." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                  <Button x:Name="BtnJogoReparo" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Procurar e corrigir" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                </Grid>
+                <StackPanel x:Name="JogoReparoLista" Margin="60,10,0,0"/>
+              </StackPanel>
+            </Border>
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <DockPanel>
@@ -2850,7 +2884,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <Grid x:Name="JobBarraLinha" Visibility="Collapsed" Margin="34,10,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <ProgressBar x:Name="JobBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
-            <TextBlock x:Name="JobPct" Grid.Column="1" Text="0%" Width="48" TextAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Destaque}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="JobPct" Grid.Column="1" Text="0%" MinWidth="44" Margin="12,0,0,0" TextAlignment="Right" FontSize="13" FontWeight="SemiBold" Foreground="#ECEEF2" VerticalAlignment="Center"/>
           </Grid>
           <TextBox x:Name="JobLog" Visibility="Collapsed" Height="170" Margin="0,12,0,0" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
                    VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap" Background="#0B0C0F"/>
@@ -4144,6 +4178,7 @@ function Start-Tarefa([string]$Titulo, [string]$Comandos, [scriptblock]$Depois =
     $o.JobTitulo.Text = $Titulo
     $o.JobLinha.Text = 'Iniciando...'
     $o.JobLog.Text = ''
+    $o.JobLog.Visibility = 'Collapsed'; $o.BtnJobLog.Content = 'Mostrar detalhes'
     $o.JobOk.Visibility = 'Collapsed'; $o.JobSpinner.Visibility = 'Visible'
     $o.BtnJobFechar.Visibility = 'Collapsed'
     $o.JobPanel.Visibility = 'Visible'
@@ -4198,6 +4233,16 @@ function Set-JobBarra([double]$v) {
     $o.JobBarra.BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty, $a)
     $o.JobPct.Text = ('{0:0}%' -f [math]::Floor($v))
 }
+# Programas antigos do Windows (SFC, CHKDSK) escrevem em ANSI e o PowerShell lê como OEM:
+# "Verificação" virava "VerificaþÒo". Desfaz a troca linha a linha.
+$script:Enc850 = [Text.Encoding]::GetEncoding(850)
+$script:Enc1252 = [Text.Encoding]::GetEncoding(1252)
+function Repair-Acentos([string]$x) {
+    if ($x -notmatch '[þÒÝßÚÕÓÛÔÞ]') { return $x }
+    $y = $script:Enc1252.GetString($script:Enc850.GetBytes($x))
+    if ($y -match '[áéíóúâêôãõçÁÉÍÓÚÃÕÇ]') { return $y }
+    return $x
+}
 function Update-JobLog {
     $l = $script:Job.Linhas
     $n = $l.Count
@@ -4206,7 +4251,7 @@ function Update-JobLog {
     $ps = $script:JobPassos
     $ultima = $null; $pct = -1
     for ($k = $script:JobLido; $k -lt $n; $k++) {
-        $x = [string]$l[$k]
+        $x = Repair-Acentos ([string]$l[$k])
         $m = [regex]::Match($x, '^\s*\[(\d+)/(\d+)\]\s*(.+)$')
         if ($m.Success) { $ps.Etapa = [int]$m.Groups[1].Value; $ps.Total = [int]$m.Groups[2].Value; $ps.Nome = Get-NomePasso $x; $ps.Pct = 0; $pct = 0 }
         $p = Get-PctLinha $x
@@ -4231,8 +4276,8 @@ function Update-JobLog {
         $txt = 'Etapa {0} de {1} · {2}' -f $ps.Etapa, $ps.Total, $ps.Nome
         if ($ps.Pct -ge 0) { $txt += (' · {0:0}%' -f [math]::Floor($ps.Pct)) }
         $o.JobLinha.Text = $txt
-    } elseif ($ultima) { $o.JobLinha.Text = $ultima.Trim() }
-    elseif ($pct -ge 0) { $o.JobLinha.Text = 'Em andamento...' }
+    } elseif ($pct -ge 0 -or $o.JobBarraLinha.Visibility -eq 'Visible') { $o.JobLinha.Text = 'Verificando agora, pode continuar usando o PC...' }
+    elseif ($ultima) { $o.JobLinha.Text = $ultima.Trim() }
 }
 $script:TimerJob = New-Object Windows.Threading.DispatcherTimer
 $script:TimerJob.Interval = [TimeSpan]::FromMilliseconds(350)
@@ -9584,9 +9629,18 @@ $script:WorkRaioX = {
         # ---------- 10. Erros registrados pelo Windows (últimos 14 dias) ----------
         $S.Pct = 93; $S.Fase = 'Lendo os erros do Windows...'
         $desde = (Get-Date).AddDays(-14)
+        # Erros de disco: só conta os do disco do Windows. Leitor de cartão, pendrive e HD externo
+        # também geram esses eventos e davam alarme falso. O evento 153 é só "tentou de novo e deu certo".
         try {
-            $disco = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 7, 51, 153; StartTime = $desde } -MaxEvents 200 -ErrorAction Stop)
-            if ($disco.Count -ge 3) { Add-Item 'grave' ('{0} erros de leitura no disco em 2 semanas' -f $disco.Count) 'O disco está falhando ao ler ou gravar. Isso causa travadas longas e pode virar perda de arquivos. Faça backup e rode a Revisão completa em Manutenção.' 'manut' 'Abrir Manutenção' }
+            $numSis = -1; try { $numSis = [int](Get-Partition -DriveLetter C -ErrorAction Stop).DiskNumber } catch {}
+            $evd = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 7, 51, 153; StartTime = $desde } -MaxEvents 500 -ErrorAction Stop)
+            $doSis = @($evd | Where-Object { $numSis -lt 0 -or ([string]$_.Message -match ('Harddisk' + $numSis + '\\DR') -or [string]$_.Message -match ('PhysicalDrive' + $numSis + '\b') -or [string]$_.Message -match ('(Disk|Disco) ' + $numSis + '\b')) })
+            $erros = @($doSis | Where-Object { $_.Id -ne 153 }).Count
+            $tentativas = @($doSis | Where-Object { $_.Id -eq 153 }).Count
+            $outros = $evd.Count - $doSis.Count
+            if ($erros -ge 3) { Add-Item 'grave' ('{0} erros de leitura no disco do Windows em 2 semanas' -f $erros) 'O disco está falhando ao ler ou gravar. Isso causa travadas longas e pode virar perda de arquivos. Faça backup e rode o "Verificar disco" em Manutenção.' 'manut' 'Abrir Manutenção' }
+            elseif ($tentativas -ge 30) { Add-Item 'atencao' ('O disco precisou repetir {0} leituras em 2 semanas' -f $tentativas) 'Ele conseguiu na segunda tentativa, então não perdeu nada, mas cada repetição é uma travadinha. Costuma ser economia de energia do SSD ou driver de armazenamento antigo; atualizar o driver em "Drivers" costuma resolver.' 'drivers' 'Abrir Drivers' }
+            if ($outros -ge 20 -and $erros -lt 3) { $r.Info.DiscoExterno = $outros }
         } catch {}
         try {
             $whea = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WHEA-Logger'; StartTime = $desde } -MaxEvents 200 -ErrorAction Stop)
@@ -9621,6 +9675,37 @@ $script:CoresNivel = @{
     dica    = @('#1B2836', '#5AA9F0', 0xE82F, 'Dica')
 }
 
+# Animação de raio-x: um feixe verde varre o computador de cima a baixo e um anel pulsa
+function Set-AnimRaioX([bool]$Ligar) {
+    $o = $script:UI
+    $laser = $o.RxLaser; $an = $o.RxAnel
+    if (-not ($laser.RenderTransform -is [Windows.Media.TranslateTransform]) -or $laser.RenderTransform.IsFrozen) { $laser.RenderTransform = New-Object Windows.Media.TranslateTransform }
+    if (-not ($an.RenderTransform -is [Windows.Media.ScaleTransform]) -or $an.RenderTransform.IsFrozen) { $an.RenderTransform = New-Object Windows.Media.ScaleTransform 1, 1 }
+    $op = [Windows.UIElement]::OpacityProperty
+    if ($Ligar) {
+        $o.RxNota.Visibility = 'Collapsed'
+        $o.RxIcone.BeginAnimation($op, (New-Anim 0 1 300))
+        $laser.Opacity = 1
+        $mv = New-Anim 6 56 900; $mv.AutoReverse = $true; $mv.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $e = New-Object Windows.Media.Animation.SineEase; $e.EasingMode = 'EaseInOut'; $mv.EasingFunction = $e
+        $laser.RenderTransform.BeginAnimation([Windows.Media.TranslateTransform]::YProperty, $mv)
+        $esc = New-Anim 1 1.35 1400; $esc.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $an.RenderTransform.BeginAnimation([Windows.Media.ScaleTransform]::ScaleXProperty, $esc)
+        $an.RenderTransform.BeginAnimation([Windows.Media.ScaleTransform]::ScaleYProperty, $esc)
+        $fo = New-Anim 0.8 0 1400; $fo.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $an.BeginAnimation($op, $fo)
+    } else {
+        $laser.RenderTransform.BeginAnimation([Windows.Media.TranslateTransform]::YProperty, $null)
+        $an.RenderTransform.BeginAnimation([Windows.Media.ScaleTransform]::ScaleXProperty, $null)
+        $an.RenderTransform.BeginAnimation([Windows.Media.ScaleTransform]::ScaleYProperty, $null)
+        $an.BeginAnimation($op, $null); $an.Opacity = 0
+        $laser.Opacity = 0
+        $o.RxIcone.BeginAnimation($op, $null); $o.RxIcone.Opacity = 0
+        $o.RxNota.Visibility = 'Visible'
+        $o.RxNota.BeginAnimation($op, (New-Anim 0 1 380))
+    }
+}
+
 function Initialize-RaioX {
     $u = Get-Config 'raiox_ultimo' ''
     if ($u) { $script:UI.RxResumo.Text = "Último Raio-X: $u. Faça de novo para ver como está agora." }
@@ -9643,7 +9728,8 @@ function Start-RaioX {
     $o.BtnRaioX.IsEnabled = $false; $o.BtnRaioX.Content = 'Examinando...'
     $o.RxTitulo.Text = 'Examinando o seu PC'
     $o.RxResumo.Text = 'Continue usando normalmente. Leva uns 30 segundos.'
-    $o.RxNota.Text = '...'
+    $o.RxNota.Text = ''
+    Set-AnimRaioX $true
     $o.RxLista.Children.Clear()
     $o.RxBarra.BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty, $null); $o.RxBarra.Value = 0
     $o.RxBarraLinha.Visibility = 'Visible'
@@ -9655,6 +9741,7 @@ function Start-RaioX {
         param($r)
         $script:RxRodando = $false
         $script:TimerRaioX.Stop()
+        Set-AnimRaioX $false
         $o = $script:UI
         $o.BtnRaioX.IsEnabled = $true; $o.BtnRaioX.Content = 'Fazer de novo'
         $o.RxBarraLinha.Visibility = 'Collapsed'
@@ -9743,6 +9830,159 @@ function Invoke-AcaoRaioX($Botao) {
         }
     }
 }
+
+# ================================================================
+#  JOGO NÃO ABRE / FALTA ARQUIVO
+#  Lê no registro do Windows quais DLLs os jogos e programas não acharam
+#  (aviso "arquivo não encontrado", travamentos em módulos do sistema) e
+#  confere se as peças mais pedidas existem. Corrige instalando SÓ os
+#  pacotes oficiais da Microsoft (e o OpenAL), pelo winget.
+#  Arquivo que faltar do PRÓPRIO jogo não se baixa de qualquer lugar:
+#  isso é com o "Verificar integridade" da Steam/Epic.
+# ================================================================
+$script:PacotesJogo = [ordered]@{
+    'vc2015x64' = @{ Id = 'Microsoft.VCRedist.2015+.x64'; Nome = 'Visual C++ 2015-2022 (64 bits)' }
+    'vc2015x86' = @{ Id = 'Microsoft.VCRedist.2015+.x86'; Nome = 'Visual C++ 2015-2022 (32 bits)' }
+    'vc2013x64' = @{ Id = 'Microsoft.VCRedist.2013.x64'; Nome = 'Visual C++ 2013 (64 bits)' }
+    'vc2013x86' = @{ Id = 'Microsoft.VCRedist.2013.x86'; Nome = 'Visual C++ 2013 (32 bits)' }
+    'vc2012x64' = @{ Id = 'Microsoft.VCRedist.2012.x64'; Nome = 'Visual C++ 2012 (64 bits)' }
+    'vc2012x86' = @{ Id = 'Microsoft.VCRedist.2012.x86'; Nome = 'Visual C++ 2012 (32 bits)' }
+    'vc2010x64' = @{ Id = 'Microsoft.VCRedist.2010.x64'; Nome = 'Visual C++ 2010 (64 bits)' }
+    'vc2010x86' = @{ Id = 'Microsoft.VCRedist.2010.x86'; Nome = 'Visual C++ 2010 (32 bits)' }
+    'vc2008x64' = @{ Id = 'Microsoft.VCRedist.2008.x64'; Nome = 'Visual C++ 2008 (64 bits)' }
+    'vc2008x86' = @{ Id = 'Microsoft.VCRedist.2008.x86'; Nome = 'Visual C++ 2008 (32 bits)' }
+    'vc2005x64' = @{ Id = 'Microsoft.VCRedist.2005.x64'; Nome = 'Visual C++ 2005 (64 bits)' }
+    'vc2005x86' = @{ Id = 'Microsoft.VCRedist.2005.x86'; Nome = 'Visual C++ 2005 (32 bits)' }
+    'directx'   = @{ Id = 'Microsoft.DirectX'; Nome = 'DirectX (pacote dos jogos antigos)' }
+    'xna'       = @{ Id = 'Microsoft.XNARedist'; Nome = 'XNA Framework 4.0' }
+    'dotnet'    = @{ Id = 'Microsoft.DotNet.DesktopRuntime.8'; Nome = '.NET 8 (programas e launchers)' }
+    'openal'    = @{ Id = 'OpenAL.OpenAL'; Nome = 'OpenAL (som de jogos)' }
+}
+
+$script:WorkJogoScan = {
+    param($a)
+    $r = @{ Faltando = New-Object System.Collections.ArrayList; Pacotes = @{}; Erro = $null }
+    function Get-Pacote([string]$dll, [bool]$x86) {
+        $d = $dll.ToLower(); $s = $(if ($x86) { 'x86' } else { 'x64' })
+        if ($d -match '^(vcruntime140|vcruntime140_1|msvcp140|msvcp140_1|msvcp140_2|concrt140|vccorlib140|vcomp140)\.dll$') { return 'vc2015' + $s }
+        if ($d -match '^(msvcr120|msvcp120|vcomp120)\.dll$') { return 'vc2013' + $s }
+        if ($d -match '^(msvcr110|msvcp110|vcomp110)\.dll$') { return 'vc2012' + $s }
+        if ($d -match '^(msvcr100|msvcp100|vcomp100)\.dll$') { return 'vc2010' + $s }
+        if ($d -match '^(msvcr90|msvcp90)\.dll$') { return 'vc2008' + $s }
+        if ($d -match '^(msvcr80|msvcp80)\.dll$') { return 'vc2005' + $s }
+        if ($d -match '^(d3dx9_\d+|d3dx10(_\d+)?|d3dx11_\d+|xinput1_[123]|xinput9_1_0|xaudio2_[0-7]|x3daudio1_\d|xactengine\d_\d|d3dcompiler_(3\d|4[0-3])|xapofx1_\d)\.dll$') { return 'directx' }
+        if ($d -match '^openal32\.dll$') { return 'openal' }
+        if ($d -match '^(mscoree|hostfxr|hostpolicy|coreclr)\.dll$') { return 'dotnet' }
+        if ($d -match '^microsoft\.xna') { return 'xna' }
+        return $null
+    }
+    function Add-Falta([string]$dll, [string]$quem, [bool]$x86, [bool]$Conferido = $false) {
+        $p = Get-Pacote $dll $x86
+        foreach ($f in $r.Faltando) { if ($f.Dll -eq $dll.ToLower() -and $f.Quem -eq $quem) { return } }
+        [void]$r.Faltando.Add(@{ Dll = $dll.ToLower(); Quem = $quem; Pacote = $p; Conferido = $Conferido })
+        if ($p) { $r.Pacotes[$p] = $true; if ($p -like 'vc*x64') { $r.Pacotes[($p -replace 'x64$', 'x86')] = $true } }
+    }
+    try {
+        $desde = (Get-Date).AddDays(-60)
+        # 1. Aviso do Windows "O arquivo X.dll não foi encontrado" (Application Popup)
+        try {
+            foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Application Popup'; StartTime = $desde } -MaxEvents 300 -ErrorAction Stop)) {
+                $m = [string]$e.Message
+                $exe = ''; $me = [regex]::Match($m, '([\w\-\. ]+\.exe)'); if ($me.Success) { $exe = $me.Groups[1].Value.Trim() }
+                foreach ($mm in [regex]::Matches($m, '([\w\-\.]+\.dll)')) { Add-Falta $mm.Groups[1].Value $exe $false }
+            }
+        } catch {}
+        # 2. Programas que travaram dentro de uma peça do sistema (Application Error 1000)
+        try {
+            foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000; StartTime = $desde } -MaxEvents 400 -ErrorAction Stop)) {
+                $exe = [string]$e.Properties[0].Value; $mod = [string]$e.Properties[3].Value
+                if ($mod -and (Get-Pacote $mod $false)) { Add-Falta $mod $exe $false }
+            }
+        } catch {}
+        # 3. Visual C++ antigo faltando (SideBySide) e .NET
+        try {
+            $sxs = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'SideBySide'; StartTime = $desde } -MaxEvents 100 -ErrorAction Stop)
+            foreach ($e in $sxs) { if ([string]$e.Message -match 'VC90') { Add-Falta 'msvcr90.dll' 'SideBySide' $false } elseif ([string]$e.Message -match 'VC80') { Add-Falta 'msvcr80.dll' 'SideBySide' $false } }
+        } catch {}
+        try {
+            $net = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime'; Id = 1026; StartTime = $desde } -MaxEvents 50 -ErrorAction Stop)
+            if ($net.Count -ge 2) { $r.Pacotes['dotnet'] = $true }
+        } catch {}
+        # 4. As peças mais pedidas existem no Windows?
+        $s64 = Join-Path $env:WINDIR 'System32'; $s32 = Join-Path $env:WINDIR 'SysWOW64'
+        foreach ($d in @('vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll', 'msvcr120.dll', 'msvcr110.dll', 'msvcr100.dll', 'd3dx9_43.dll', 'xinput1_3.dll', 'd3dcompiler_43.dll', 'xactengine3_7.dll')) {
+            if (-not (Test-Path (Join-Path $s64 $d))) { Add-Falta $d '64 bits' $false $true }
+            if ($d -ne 'vcruntime140_1.dll' -and (Test-Path $s32) -and -not (Test-Path (Join-Path $s32 $d))) { Add-Falta $d '32 bits' $true $true }
+        }
+    } catch { $r.Erro = $_.Exception.Message }
+    $r.Lista = @($r.Pacotes.Keys)
+    return $r
+}
+
+function Start-JogoScan {
+    $o = $script:UI
+    $o.BtnJogoReparo.IsEnabled = $false; $o.BtnJogoReparo.Content = 'Procurando...'
+    $o.JogoReparoLista.Children.Clear()
+    Start-Async -Work $script:WorkJogoScan -Done {
+        param($r)
+        $o = $script:UI
+        $o.BtnJogoReparo.IsEnabled = $true
+        $p = $o.JogoReparoLista
+        $p.Children.Clear()
+        if (-not $r) { $o.BtnJogoReparo.Content = 'Procurar e corrigir'; return }
+        if ($r.Erro) { Write-ErroLog ('Reparo de jogos: ' + $r.Erro) }
+        $script:JogoPacotes = @($r.Lista | Where-Object { $script:PacotesJogo.Contains($_) })
+        $faltas = @($r.Faltando)
+        if ($faltas.Count -eq 0) {
+            [void]$p.Children.Add((New-Tb 'Não achei nenhum arquivo do Windows faltando nem jogo travando por causa disso nos últimos 60 dias.' 13 'SemiBold' '#3DD68C'))
+            $t = New-Tb 'Se um jogo continua sem abrir, dá para instalar o pacote completo (Visual C++ de todas as versões + DirectX) mesmo assim: é oficial e não atrapalha nada. Se o erro for de um arquivo do próprio jogo, use "Verificar integridade dos arquivos" na Steam ou "Verificar" na Epic.' 12.5 'Normal' '#8B93A1'
+            $t.Margin = '0,4,0,0'; [void]$p.Children.Add($t)
+            $script:JogoPacotes = @('vc2015x64', 'vc2015x86', 'vc2013x64', 'vc2013x86', 'vc2012x64', 'vc2012x86', 'vc2010x64', 'vc2010x86', 'directx')
+            $o.BtnJogoReparo.Content = 'Instalar o pacote completo'
+            $script:JogoModo = 'instalar'
+            return
+        }
+        $pedidos = @($faltas | Where-Object { -not $_.Conferido })
+        if ($pedidos.Count) { $tit = ('Achei {0} arquivo(s) que programas pediram e o Windows não tinha:' -f $pedidos.Count); $cor = '#F0B429' }
+        else { $tit = 'Nenhum jogo reclamou de arquivo faltando, mas faltam peças que muitos jogos pedem:'; $cor = '#5AA9F0' }
+        $t = New-Tb $tit 13 'SemiBold' $cor; [void]$p.Children.Add($t)
+        foreach ($f in (@($pedidos) + @($faltas | Where-Object { $_.Conferido }) | Select-Object -First 8)) {
+            $txt = '•  ' + $f.Dll
+            if ($f.Conferido) { $txt += ' (' + $f.Quem + ') não está instalado' } elseif ($f.Quem) { $txt += '  —  pedido por ' + $f.Quem }
+            if ($f.Pacote) { $txt += '  →  ' + $script:PacotesJogo[$f.Pacote].Nome } else { $txt += '  →  arquivo do próprio jogo (use "Verificar integridade" na Steam/Epic)' }
+            $l = New-Tb $txt 12.5 'Normal' '#ECEEF2'; $l.Margin = '0,3,0,0'; [void]$p.Children.Add($l)
+        }
+        if ($faltas.Count -gt 8) { [void]$p.Children.Add((New-Tb ('e mais {0}.' -f ($faltas.Count - 8)) 12 'Normal' '#8B93A1')) }
+        if ($script:JogoPacotes.Count) { $o.BtnJogoReparo.Content = ('Instalar {0} pacote(s) oficial(is)' -f $script:JogoPacotes.Count); $script:JogoModo = 'instalar' }
+        else { $o.BtnJogoReparo.Content = 'Procurar de novo' }
+    }
+}
+
+function Start-JogoReparo {
+    if (-not $script:Winget) { Avisar 'O winget não foi encontrado. Instale o "Instalador de Aplicativo" pela Microsoft Store e tente de novo.' 'Falta o winget' 'aviso'; return }
+    $lista = @($script:JogoPacotes)
+    if (-not $lista.Count) { return }
+    $n = $lista.Count; $i = 0
+    $cmd = New-Object System.Text.StringBuilder
+    foreach ($k in $lista) {
+        $i++
+        $pk = $script:PacotesJogo[$k]
+        [void]$cmd.AppendLine(("Write-Output '[{0}/{1}] Instalando {2}'" -f $i, $n, ($pk.Nome -replace "'", "''")))
+        [void]$cmd.AppendLine(("& '{0}' install --id '{1}' -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1" -f $script:Winget, $pk.Id))
+    }
+    $ok = Start-Tarefa 'Corrigindo arquivos dos jogos' $cmd.ToString() {
+        $script:JogoModo = ''
+        $script:UI.BtnJogoReparo.IsEnabled = $true
+        $script:UI.BtnJogoReparo.Content = 'Procurar de novo'
+        $script:UI.JogoReparoLista.Children.Clear()
+        [void]$script:UI.JogoReparoLista.Children.Add((New-Tb 'Pronto! Pacotes oficiais instalados. Abra o jogo de novo; se pedir, reinicie o PC antes.' 13 'SemiBold' '#3DD68C'))
+    }
+    if ($ok -ne $false) { $script:UI.BtnJogoReparo.IsEnabled = $false; $script:UI.BtnJogoReparo.Content = 'Instalando...' }
+}
+
+$script:UI.BtnJogoReparo.Add_Click({
+    if ($script:JogoModo -eq 'instalar') { Start-JogoReparo } else { Start-JogoScan }
+})
 
 # ================================================================
 #  INICIALIZAÇÃO DO APP
