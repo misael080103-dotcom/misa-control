@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.2'
+$script:Versao = '4.3'
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -1093,6 +1093,9 @@ $script:Catalogo = @(
     @{ Cat = 'Essenciais';     Nome = 'Google Drive';        Id = 'Google.GoogleDrive'; Dom = 'drive.google.com' },
     @{ Cat = 'Utilitários';    Nome = 'Notepad++';           Id = 'Notepad++.Notepad++'; Dom = 'notepad-plus-plus.org' },
     @{ Cat = 'Utilitários';    Nome = 'Everything (busca)';  Id = 'voidtools.Everything'; Dom = 'voidtools.com' },
+    @{ Cat = 'Personalização'; Nome = 'TranslucentTB';       Id = 'CharlesMilette.TranslucentTB'; Dom = 'github.com' },
+    @{ Cat = 'Personalização'; Nome = 'Lively Wallpaper';    Id = 'rocksdanister.LivelyWallpaper'; Dom = 'rocksdanister.com' },
+    @{ Cat = 'Personalização'; Nome = 'Rainmeter';           Id = 'Rainmeter.Rainmeter'; Dom = 'rainmeter.net' },
     @{ Cat = 'Utilitários';    Nome = 'PowerToys';           Id = 'Microsoft.PowerToys'; Dom = 'learn.microsoft.com' },
     @{ Cat = 'Utilitários';    Nome = 'ShareX (prints)';     Id = 'ShareX.ShareX'; Dom = 'getsharex.com' },
     @{ Cat = 'Utilitários';    Nome = 'AnyDesk';             Id = 'AnyDesk.AnyDesk'; Dom = 'anydesk.com' },
@@ -2290,13 +2293,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <TextBlock Text="Mostra quanto cada item ocupa antes de apagar. Arquivos em uso são pulados automaticamente." Style="{StaticResource Sub}"/>
             <Border Style="{StaticResource Card}">
               <StackPanel>
-                <DockPanel Margin="0,0,0,14">
+                <DockPanel Margin="0,0,0,8">
                   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="BtnLimpScan" Style="{StaticResource Btn}" Content="Calcular de novo"/>
                     <Button x:Name="BtnLimpRun" Style="{StaticResource BtnOuro}" Content="Limpar selecionados" Margin="0"/>
                   </StackPanel>
                   <StackPanel Orientation="Horizontal">
-                    <Canvas x:Name="Lixeira" Width="60" Height="66" Margin="0,8,18,0" VerticalAlignment="Center">
+                    <Canvas x:Name="Lixeira" Width="60" Height="66" Margin="0,30,18,0" VerticalAlignment="Center">
                       <Canvas.RenderTransform><ScaleTransform ScaleX="0.86" ScaleY="0.86"/></Canvas.RenderTransform>
                       <Path Data="M9,24 L61,24 L56,76 L14,76 Z" Fill="#23272F" Stroke="#D9A441" StrokeThickness="2.2" StrokeLineJoin="Round"/>
                       <Path Data="M25,32 L27,68 M35,32 L35,68 M45,32 L43,68" Stroke="#3A404C" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
@@ -5663,7 +5666,7 @@ function Start-LixeiraAnim {
     $cv = $o.LixoCaindo
     Stop-Fx $cv
     $e = New-Object Windows.Media.Animation.BackEase; $e.EasingMode = 'EaseOut'; $e.Amplitude = 0.6
-    $a = New-Anim 0 -72 380; $a.EasingFunction = $e
+    $a = New-Anim 0 -60 380; $a.EasingFunction = $e
     $o.LixoGiro.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $a)
     $o.LixoOk.BeginAnimation([Windows.UIElement]::OpacityProperty, $null); $o.LixoOk.Opacity = 0
     $cores = @('#D9A441', '#8B93A1', '#5AA9F0', '#F0616D', '#3DD68C', '#C9CED8')
@@ -5706,7 +5709,7 @@ function Stop-LixeiraAnim {
     $o.LixoCaindo.BeginAnimation([Windows.UIElement]::OpacityProperty, $fd)
     try { $o.Lixeira.RenderTransform.Children[1].BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $null) } catch {}
     $e = New-Object Windows.Media.Animation.BounceEase; $e.EasingMode = 'EaseOut'; $e.Bounces = 2
-    $a = New-Anim -72 0 520; $a.EasingFunction = $e
+    $a = New-Anim -60 0 520; $a.EasingFunction = $e
     $o.LixoGiro.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $a)
     $ok = New-AnimChaves @(0, 1, 1, 0) @(0, 0.12, 0.8, 1) 2200
     $o.LixoOk.BeginAnimation([Windows.UIElement]::OpacityProperty, $ok)
@@ -9585,6 +9588,11 @@ $script:WorkRaioX = {
         # ---------- 4. Energia ----------
         $plano = ((powercfg /getactivescheme) -join ' ')
         if ($plano -match 'a1841308-3541-4fab-bc81-f71556f20b4a') { Add-Item 'atencao' 'O plano de energia está em "Economia de energia"' 'Esse plano deixa o processador lento de propósito. Para o dia a dia, use o modo Equilíbrio do Misa.' 'painel' 'Trocar o modo' }
+        # VPN ligada: a internet passa por outro lugar (às vezes outro país) e fica lenta
+        try {
+            $vpn = @(Get-NetAdapter -ErrorAction Stop | Where-Object { $_.Status -eq 'Up' -and ($_.InterfaceDescription -match 'VPN|TAP-|WireGuard|Wintun|NordLynx|OpenVPN|Fortinet|Cisco AnyConnect|McAfee|Norton' -or $_.Name -match 'VPN') })
+            if ($vpn.Count) { Add-Item 'atencao' ('VPN ligada: ' + (($vpn | ForEach-Object { $_.Name }) -join ', ')) 'A sua internet está passando pela VPN, muitas vezes por servidores em outro país. Isso aumenta muito o ping e derruba a velocidade (jogos, chamadas, downloads). Se você não precisa dela agora, desligue no programa da VPN.' }
+        } catch {}
         $bat = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($bat -and $bat.BatteryStatus -eq 1) { $r.Info.Bateria = $true }
 
@@ -10347,9 +10355,9 @@ function New-ImagemTela3D {
 
 function New-Notebook3D {
     $grp = New-Object Windows.Media.Media3D.Model3DGroup
-    $corpo = New-Material3D '#3A3F48' 0.35
-    $escuro = New-Material3D '#16191E' 0.1
-    $tecla = New-Material3D '#23272F' 0.15
+    $corpo = New-Material3D '#4A505B' 0.45
+    $escuro = New-Material3D '#14161A' 0.08
+    $tecla = New-Material3D '#262A31' 0.2
     $tela = New-ImagemTela3D
     # Base, área do teclado com teclas, touchpad
     $grp.Children.Add((New-Caixa3D 0 0 0 3.4 0.16 2.3 $corpo))
@@ -10399,14 +10407,16 @@ function New-Cena3D([bool]$Notebook) {
     $vp.ClipToBounds = $true
     $vp.IsHitTestVisible = $false
     $cam = New-Object Windows.Media.Media3D.PerspectiveCamera
-    $cam.Position = New-Object Windows.Media.Media3D.Point3D 0, 2.3, 7.4
-    $cam.LookDirection = New-Object Windows.Media.Media3D.Vector3D 0, -0.32, -1
-    $cam.FieldOfView = 36
+    $cam.Position = New-Object Windows.Media.Media3D.Point3D 0, 2.9, 10.2
+    $cam.LookDirection = New-Object Windows.Media.Media3D.Vector3D 0, -0.27, -1
+    $cam.FieldOfView = 34
     $vp.Camera = $cam
     $luzes = New-Object Windows.Media.Media3D.Model3DGroup
-    $luzes.Children.Add((New-Object Windows.Media.Media3D.AmbientLight ((Get-CorWpf '#5A5F6A'))))
-    $luzes.Children.Add((New-Object Windows.Media.Media3D.DirectionalLight ([Windows.Media.Colors]::White), (New-Object Windows.Media.Media3D.Vector3D -0.5, -1, -0.7)))
-    $luzes.Children.Add((New-Object Windows.Media.Media3D.DirectionalLight ((Get-CorWpf '#3A5A88')), (New-Object Windows.Media.Media3D.Vector3D 0.9, -0.2, 0.5)))
+    # Luz de estúdio: ambiente baixa, luz principal quente de cima, preenchimento frio e contraluz
+    $luzes.Children.Add((New-Object Windows.Media.Media3D.AmbientLight ([Windows.Media.Color]::FromRgb(52, 56, 64))))
+    $luzes.Children.Add((New-Object Windows.Media.Media3D.DirectionalLight ([Windows.Media.Color]::FromRgb(235, 232, 225)), (New-Object Windows.Media.Media3D.Vector3D -0.45, -1, -0.55)))
+    $luzes.Children.Add((New-Object Windows.Media.Media3D.DirectionalLight ([Windows.Media.Color]::FromRgb(70, 96, 140)), (New-Object Windows.Media.Media3D.Vector3D 0.9, -0.25, 0.4)))
+    $luzes.Children.Add((New-Object Windows.Media.Media3D.DirectionalLight ([Windows.Media.Color]::FromRgb(60, 64, 74)), (New-Object Windows.Media.Media3D.Vector3D 0, 0.3, 1)))
     $mvL = New-Object Windows.Media.Media3D.ModelVisual3D; $mvL.Content = $luzes
     $vp.Children.Add($mvL)
     if ($Notebook) { $modelo = New-Notebook3D } else { $modelo = New-Desktop3D }
