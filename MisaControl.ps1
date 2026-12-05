@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.1'
+$script:Versao = '4.2'
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -1628,6 +1628,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavPainel" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Painel" IsChecked="True"/>
             <RadioButton x:Name="NavPC" Style="{StaticResource Nav}" Tag="&#xE7F4;" Content="Meu PC e Check-up"/>
             <RadioButton x:Name="NavRaioX" Style="{StaticResource Nav}" Tag="&#xE721;" Content="Raio-X do PC"/>
+            <RadioButton x:Name="NavIA" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Misa IA"/>
             <RadioButton x:Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Monitor em tempo real"/>
             <TextBlock Text="OTIMIZAR" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Otimizações"/>
@@ -1907,6 +1908,23 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <StackPanel x:Name="PagPC" Visibility="Collapsed">
             <TextBlock Text="Meu PC e Check-up" Style="{StaticResource Titulo}"/>
             <TextBlock Text="Cada peça da sua máquina, o que dá para melhorar e o que está fora do lugar." Style="{StaticResource Sub}"/>
+            <Border x:Name="Pc3DCard" Style="{StaticResource Card}" Padding="0" Height="250" ClipToBounds="True">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="430"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Ellipse Width="270" Height="34" VerticalAlignment="Bottom" Margin="0,0,0,24" IsHitTestVisible="False">
+                  <Ellipse.Fill>
+                    <RadialGradientBrush><GradientStop Color="#99000000" Offset="0"/><GradientStop Color="#00000000" Offset="1"/></RadialGradientBrush>
+                  </Ellipse.Fill>
+                </Ellipse>
+                <Border x:Name="Pc3DHost" Background="Transparent" Cursor="SizeWE" ToolTip="Arraste para girar"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,30,0">
+                  <TextBlock Text="SEU COMPUTADOR" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock x:Name="Pc3DNome" Text="Lendo..." FontSize="26" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  <TextBlock x:Name="Pc3DSub" Text="" Foreground="#8B93A1" FontSize="13" TextWrapping="Wrap" LineHeight="20" Margin="0,8,0,0"/>
+                  <TextBlock Text="Arraste o modelo para girar" Foreground="#6E7684" FontSize="11.5" Margin="0,14,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
             <UniformGrid x:Name="PcPecas" Columns="5"/>
             <Grid Margin="0,0,0,0">
               <Grid.ColumnDefinitions>
@@ -2334,6 +2352,38 @@ $script:XamlTexto = Convert-XamlDinamico @'
 
           <!-- ========== INSTALAR ========== -->
           <!-- ========== DRIVERS ========== -->
+          <StackPanel x:Name="PagIA" Visibility="Collapsed">
+            <TextBlock Text="Pergunte à Misa IA" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Converse sobre o seu PC como numa conversa normal. A Misa IA já conhece as peças, a temperatura, o Raio-X e as otimizações deste computador." Style="{StaticResource Sub}"/>
+            <Border x:Name="IaChaveCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock Text="Ligar a Misa IA" Style="{StaticResource Secao}"/>
+                <TextBlock Text="A conversa usa a inteligência artificial do Claude, da Anthropic, que cobra por uso (centavos por pergunta). Crie uma chave em console.anthropic.com > API Keys, cole aqui e pronto. A chave fica guardada protegida pelo Windows, só nesta conta." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <DockPanel>
+                  <Button x:Name="BtnIaSite" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Criar chave" Margin="10,0,0,0"/>
+                  <Button x:Name="BtnIaChave" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Salvar chave" Margin="10,0,0,0"/>
+                  <PasswordBox x:Name="TxtIaChave" Height="38" Padding="10,8" Background="#101217" Foreground="#ECEEF2" BorderBrush="#2E333D" CaretBrush="#D9A441" VerticalContentAlignment="Center"/>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="22,20">
+              <StackPanel>
+                <StackPanel x:Name="IaConversa"/>
+                <WrapPanel x:Name="IaSugestoes" Margin="0,4,0,14"/>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBox x:Name="TxtIaPergunta" AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="120" VerticalScrollBarVisibility="Auto" Padding="14,11"/>
+                  <TextBlock x:Name="IaDica" Text="Escreva sua pergunta e aperte Enter..." Foreground="#6E7684" Margin="16,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                  <Button x:Name="BtnIaEnviar" Grid.Column="1" Style="{StaticResource BtnOuro}" Content="Perguntar" Margin="10,0,0,0"/>
+                </Grid>
+                <DockPanel Margin="0,10,0,0">
+                  <Button x:Name="BtnIaLimpar" DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Nova conversa"/>
+                  <TextBlock x:Name="TxtIaStatus" Text="" Foreground="#6E7684" FontSize="11.5" VerticalAlignment="Center"/>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
           <StackPanel x:Name="PagRaioX" Visibility="Collapsed">
             <TextBlock Text="Raio-X do PC" Style="{StaticResource Titulo}"/>
             <TextBlock Text="Mede o computador por uns 30 segundos e mostra o que está deixando ele lento, do mais grave para o menos grave. Onde for seguro, dá para corrigir com um clique." Style="{StaticResource Sub}"/>
@@ -3328,7 +3378,7 @@ $script:Paginas = [ordered]@{
     NavStartup = 'PagStartup'; NavBloat = 'PagBloat'; NavPrio = 'PagPrio'; NavLimpeza = 'PagLimpeza'
     NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
     NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'
-    NavDrivers = 'PagDrivers'; NavRaioX = 'PagRaioX'
+    NavDrivers = 'PagDrivers'; NavRaioX = 'PagRaioX'; NavIA = 'PagIA'
 }
 $script:Visitado = @{}
 $script:PaginaAtual = 'PagPainel'
@@ -3337,6 +3387,7 @@ $script:PaginaAtual = 'PagPainel'
 # (escondidas elas continuariam forçando o WPF a redesenhar a tela)
 function Set-AnimPaginas([string]$Saindo, [string]$Entrando) {
     if ($Saindo -eq 'PagPC' -and $Entrando -ne 'PagPC') { $script:UI.PcPecas.Children.Clear() }
+    try { Set-Giro3D ($Entrando -eq 'PagPC') } catch {}
     Set-PulsoVel ($Entrando -eq 'PagVelocidade')
 }
 function Set-PulsoVel([bool]$Ligar) {
@@ -3442,6 +3493,7 @@ function Invoke-CarregarPagina {
         'PagPrio'       { Load-Prio }
         'PagLimpeza'    { if ($primeira) { Start-ScanLimpeza } }
         'PagManut'      { if ($primeira) { Render-Manut } }
+        'PagIA'         { Initialize-IA }
         'PagRaioX'      { if ($primeira) { Initialize-RaioX } }
         'PagDrivers'    { if ($primeira) { Load-Drivers } else { Update-DrvSemanal } }
         'PagInstalar'   { if ($primeira) { Render-Catalogo } }
@@ -5305,6 +5357,7 @@ function New-Desenho([string]$Nome) {
 
 function Render-Pecas($r) {
     $script:UltimoPecas = $r
+    try { Update-Pc3D $r } catch { Write-ErroLog ('3D: ' + $_.Exception.Message) }
     $g = $script:UI.PcPecas
     $g.Children.Clear()
     $i = 0
@@ -9755,6 +9808,7 @@ function Start-RaioX {
 $script:UI.BtnRaioX.Add_Click({ Start-RaioX })
 
 function Render-RaioX($r) {
+    $script:UltimoRaioX = $r
     $o = $script:UI
     $itens = @($r.Itens)
     $ordem = @{ grave = 0; atencao = 1; dica = 2 }
@@ -9982,6 +10036,449 @@ function Start-JogoReparo {
 
 $script:UI.BtnJogoReparo.Add_Click({
     if ($script:JogoModo -eq 'instalar') { Start-JogoReparo } else { Start-JogoScan }
+})
+
+# ================================================================
+#  PERGUNTE À MISA IA (conversa de verdade)
+#  Usa a API do Claude (Anthropic). Antes de cada conversa, monta um
+#  "retrato" técnico do PC (o mesmo do Relatório do PC + o último Raio-X)
+#  e manda junto, para a resposta falar do computador da pessoa.
+#  A chave fica protegida pelo Windows (DPAPI), só nesta conta.
+# ================================================================
+$script:IaHist = New-Object System.Collections.ArrayList
+$script:IaContexto = ''
+$script:IaModelo = 'claude-sonnet-5-5'
+
+function Get-ChaveIA {
+    $c = Get-Config 'ia_chave' ''
+    if (-not $c) { return '' }
+    try {
+        $ss = ConvertTo-SecureString $c -ErrorAction Stop
+        $p = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($ss)
+        try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($p) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) }
+    } catch { return '' }
+}
+function Set-ChaveIA([string]$Chave) {
+    if (-not $Chave) { Set-Config 'ia_chave' ''; return }
+    $ss = ConvertTo-SecureString $Chave -AsPlainText -Force
+    Set-Config 'ia_chave' (ConvertFrom-SecureString $ss)
+}
+
+$script:IaSistema = @'
+Você é a Misa IA, a assistente do Misa Control, um otimizador do Windows brasileiro.
+Fale português do Brasil, de um jeito simples e direto, como um amigo que entende muito de computador.
+Você recebe abaixo um retrato técnico do PC da pessoa (peças, Windows, temperatura, o que está ligado, último Raio-X e erros). Use esses dados de verdade nas respostas: cite o modelo, a quantidade de RAM, a placa de vídeo, o que o Raio-X achou. Nunca invente peças ou números que não estão no retrato; se faltar um dado, diga que não sabe.
+Regras:
+- Seja honesta. Se uma peça não dá para trocar (processador e vídeo soldados em notebook), diga. Se um jogo não vai rodar bem, diga e explique o motivo.
+- Para upgrades, diga o que trocar primeiro, por quê, e uma faixa de preço aproximada no Brasil, avisando que preço muda.
+- Quando o Misa Control resolver a questão, indique a tela exata: Raio-X do PC, Otimizações, Inicialização, Limpeza, Manutenção, Drivers, Jogos, Monitor em tempo real, Prioridade de programas, Meu PC.
+- Nada perigoso: não sugira desligar o antivírus sem colocar outro, nem mexer na BIOS sem explicar o risco, nem baixar programa de site duvidoso.
+- Respostas curtas: no máximo uns 8 parágrafos curtos ou uma lista. Sem tabelas. Pode usar listas com hífen.
+'@
+
+$script:WorkIaContexto = {
+    param($a)
+    # Reaproveita o relatório completo, sem enviar para lugar nenhum
+    $sb = [scriptblock]::Create($a.WorkRel)
+    $r = & $sb $a.Rel
+    return $r.Texto
+}
+
+$script:WorkIaPergunta = {
+    param($a)
+    $r = @{ Texto = ''; Erro = $null }
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $corpo = @{
+            model      = $a.Modelo
+            max_tokens = 1200
+            system     = $a.Sistema
+            messages   = @($a.Msgs)
+        } | ConvertTo-Json -Depth 6
+        $req = [Net.HttpWebRequest]::Create('https://api.anthropic.com/v1/messages')
+        $req.Method = 'POST'; $req.ContentType = 'application/json'; $req.Timeout = 90000
+        $req.Headers.Add('x-api-key', $a.Chave)
+        $req.Headers.Add('anthropic-version', '2023-06-01')
+        $bytes = [Text.Encoding]::UTF8.GetBytes($corpo)
+        $st = $req.GetRequestStream(); $st.Write($bytes, 0, $bytes.Length); $st.Close()
+        try { $resp = $req.GetResponse() } catch [Net.WebException] {
+            $resp = $_.Exception.Response
+            if (-not $resp) { throw 'sem conexão com a internet' }
+            $sr = New-Object IO.StreamReader($resp.GetResponseStream(), [Text.Encoding]::UTF8); $txt = $sr.ReadToEnd(); $sr.Close()
+            $cod = [int]$resp.StatusCode
+            $msg = ''; try { $msg = ($txt | ConvertFrom-Json).error.message } catch {}
+            if ($cod -eq 401) { throw 'a chave não foi aceita. Confira se copiou inteira' }
+            if ($cod -eq 429) { throw 'muitas perguntas seguidas. Espere um minutinho' }
+            if ($cod -eq 400 -and $msg -match 'credit') { throw 'a conta da Anthropic está sem crédito' }
+            if ($cod -ge 500) { throw 'o serviço de IA está fora do ar agora. Tente daqui a pouco' }
+            throw ("erro {0}: {1}" -f $cod, $msg)
+        }
+        $sr = New-Object IO.StreamReader($resp.GetResponseStream(), [Text.Encoding]::UTF8); $txt = $sr.ReadToEnd(); $sr.Close(); $resp.Close()
+        $j = $txt | ConvertFrom-Json
+        $partes = @($j.content | Where-Object { $_.type -eq 'text' } | ForEach-Object { $_.text })
+        $r.Texto = ($partes -join "`n").Trim()
+    } catch { $r.Erro = [string]$_.Exception.Message; if (-not $r.Erro) { $r.Erro = [string]$_ } }
+    return $r
+}
+
+# ---------- Desenho da conversa ----------
+function Convert-TextoIA([string]$t) {
+    # Tira marcações de markdown que ficariam feias como texto
+    $t = $t -replace '\*\*(.+?)\*\*', '$1' -replace '(?m)^#{1,6}\s*', '' -replace '`', ''
+    $t = $t -replace '(?m)^\s*[\*\-]\s+', '•  '
+    return $t.Trim()
+}
+function Add-BalaoIA([string]$Quem, [string]$Texto) {
+    $o = $script:UI
+    $b = New-Object Windows.Controls.Border
+    $b.CornerRadius = '14'; $b.Padding = '16,12'; $b.Margin = '0,0,0,12'; $b.MaxWidth = 720
+    $tb = New-Tb $Texto 13.5 'Normal' '#ECEEF2'
+    $tb.LineHeight = 21
+    if ($Quem -eq 'eu') {
+        $b.HorizontalAlignment = 'Right'; $b.Background = Brush '#20242B'
+        $b.Child = $tb
+    } else {
+        $b.HorizontalAlignment = 'Left'; $b.Background = Brush '#1E1B14'; $b.BorderBrush = Brush '#4A4232'; $b.BorderThickness = '1'
+        $sp = New-Object Windows.Controls.StackPanel
+        $rot = New-Tb 'MISA IA' 10.5 'SemiBold' '#E5B256'; $rot.Margin = '0,0,0,4'
+        [void]$sp.Children.Add($rot); [void]$sp.Children.Add($tb)
+        $b.Child = $sp
+    }
+    $b.Opacity = 0
+    [void]$o.IaConversa.Children.Add($b)
+    $b.BeginAnimation([Windows.UIElement]::OpacityProperty, (New-Anim 0 1 260))
+    $script:W.Dispatcher.BeginInvoke([Action] { $script:UI.Rolagem.ScrollToEnd() }, [Windows.Threading.DispatcherPriority]::Background) | Out-Null
+    return $tb
+}
+
+$script:IaSugestoesTxt = @(
+    'Quais peças eu deveria trocar primeiro?',
+    'Por que meu PC está lento?',
+    'Que jogos rodam bem no meu PC?',
+    'Como deixar o Ableton sem estalos?',
+    'Meu PC está esquentando muito?'
+)
+function Initialize-IA {
+    $o = $script:UI
+    $tem = [bool](Get-ChaveIA)
+    if ($tem) { $o.IaChaveCard.Visibility = 'Collapsed' } else { $o.IaChaveCard.Visibility = 'Visible' }
+    if ($o.IaSugestoes.Children.Count -eq 0) {
+        foreach ($s in $script:IaSugestoesTxt) {
+            $b = New-Btn $s $false $s { Send-PerguntaIA ([string]$this.Tag) }
+            $b.Margin = '0,0,8,8'
+            [void]$o.IaSugestoes.Children.Add($b)
+        }
+    }
+    if ($o.IaConversa.Children.Count -eq 0) {
+        [void](Add-BalaoIA 'ia' 'Oi! Eu conheço o seu PC por dentro. Pergunte o que quiser: o que trocar, por que está lento, se um jogo roda, como deixar o áudio sem estalos...')
+    }
+    if ($tem -and -not $script:IaContexto -and -not $script:IaLendo) { Start-ContextoIA }
+}
+function Start-ContextoIA {
+    $script:IaLendo = $true
+    $script:UI.TxtIaStatus.Text = 'Lendo o seu PC...'
+    $rel = @{ Versao = $script:Versao; Id = (Get-IdPc); Admin = (Test-Admin); DataDir = $script:DataDir; Blocos = (Get-BlocosRelatorio); Url = ''; Evento = '' }
+    Start-Async -Work $script:WorkIaContexto -Arg @{ WorkRel = $script:WorkRelatorio.ToString(); Rel = $rel } -Done {
+        param($t)
+        $script:IaLendo = $false
+        $script:IaContexto = [string]$t
+        $script:UI.TxtIaStatus.Text = 'Conheço o seu PC. Pode perguntar.'
+        if ($script:IaPendente -eq '§') { $script:IaPendente = $null; Invoke-EnvioIA }
+    }
+}
+function Get-ContextoRaioX {
+    $r = $script:UltimoRaioX
+    if (-not $r) { return 'Raio-X: ainda não foi feito nesta sessão.' }
+    $l = @('ÚLTIMO RAIO-X:')
+    foreach ($it in @($r.Itens)) { $l += ('- [' + $it.Nivel + '] ' + $it.Titulo + ': ' + $it.Texto) }
+    if (@($r.Itens).Count -eq 0) { $l += '- nada encontrado' }
+    return ($l -join "`n")
+}
+
+function Send-PerguntaIA([string]$Texto) {
+    $o = $script:UI
+    $Texto = ([string]$Texto).Trim()
+    if (-not $Texto -or $script:IaPensando) { return }
+    $chave = Get-ChaveIA
+    if (-not $chave) { $o.IaChaveCard.Visibility = 'Visible'; Show-Toast 'Cole a chave da IA para começar a conversar.' 'aviso'; return }
+    $o.TxtIaPergunta.Text = ''
+    [void](Add-BalaoIA 'eu' $Texto)
+    [void]$script:IaHist.Add(@{ role = 'user'; content = $Texto })
+    if (-not $script:IaContexto) {
+        $script:IaPendente = '§'  # marcador: já está no histórico, só falta enviar
+        if (-not $script:IaLendo) { Start-ContextoIA }
+        $script:IaPensando = $false
+        $o.TxtIaStatus.Text = 'Lendo o seu PC antes de responder...'
+        return
+    }
+    Invoke-EnvioIA
+}
+function Invoke-EnvioIA {
+    $o = $script:UI
+    $chave = Get-ChaveIA
+    $script:IaPensando = $true
+    $o.BtnIaEnviar.IsEnabled = $false; $o.BtnIaEnviar.Content = 'Pensando...'
+    $o.TxtIaStatus.Text = 'A Misa IA está pensando...'
+    $script:IaBalaoPensando = Add-BalaoIA 'ia' '...'
+    $sis = $script:IaSistema + "`n`nRETRATO DO PC (gerado agora pelo Misa Control):`n" + $script:IaContexto + "`n`n" + (Get-ContextoRaioX)
+    $msgs = @($script:IaHist | Select-Object -Last 14)
+    while ($msgs.Count -and $msgs[0].role -ne 'user') { $msgs = @($msgs | Select-Object -Skip 1) }
+    Start-Async -Work $script:WorkIaPergunta -Arg @{ Chave = $chave; Modelo = $script:IaModelo; Sistema = $sis; Msgs = $msgs } -Done {
+        param($r)
+        $o = $script:UI
+        $script:IaPensando = $false
+        $o.BtnIaEnviar.IsEnabled = $true; $o.BtnIaEnviar.Content = 'Perguntar'
+        $balao = $script:IaBalaoPensando
+        if (-not $r -or $r.Erro) {
+            $e = 'não consegui responder'; if ($r -and $r.Erro) { $e = $r.Erro }
+            $balao.Text = 'Não consegui responder agora: ' + $e + '.'
+            $balao.Foreground = Brush '#F0B429'
+            $o.TxtIaStatus.Text = ''
+            # Tira a pergunta do histórico para não ficar sem resposta
+            if ($script:IaHist.Count -and $script:IaHist[$script:IaHist.Count - 1].role -eq 'user') { $script:IaHist.RemoveAt($script:IaHist.Count - 1) }
+            if ($r -and $r.Erro -match 'chave') { $o.IaChaveCard.Visibility = 'Visible' }
+            return
+        }
+        [void]$script:IaHist.Add(@{ role = 'assistant'; content = $r.Texto })
+        $balao.Text = Convert-TextoIA $r.Texto
+        $o.TxtIaStatus.Text = 'As respostas usam os dados deste PC. A IA pode errar: confira antes de comprar peças.'
+        $script:W.Dispatcher.BeginInvoke([Action] { $script:UI.Rolagem.ScrollToEnd() }, [Windows.Threading.DispatcherPriority]::Background) | Out-Null
+    }
+}
+
+$script:IaPendente = $null
+
+$script:UI.BtnIaEnviar.Add_Click({ Send-PerguntaIA $script:UI.TxtIaPergunta.Text })
+$script:UI.TxtIaPergunta.Add_KeyDown({
+    param($s, $e)
+    if ($e.Key -eq 'Return' -and -not ([Windows.Input.Keyboard]::Modifiers -band [Windows.Input.ModifierKeys]::Shift)) { $e.Handled = $true; Send-PerguntaIA $script:UI.TxtIaPergunta.Text }
+})
+$script:UI.TxtIaPergunta.Add_TextChanged({ if ($this.Text) { $script:UI.IaDica.Visibility = 'Collapsed' } else { $script:UI.IaDica.Visibility = 'Visible' } })
+$script:UI.BtnIaLimpar.Add_Click({
+    $script:IaHist.Clear(); $script:UI.IaConversa.Children.Clear()
+    [void](Add-BalaoIA 'ia' 'Conversa nova. O que você quer saber do seu PC?')
+})
+$script:UI.BtnIaSite.Add_Click({ try { Start-Process 'https://console.anthropic.com/settings/keys' } catch {} })
+$script:UI.BtnIaChave.Add_Click({
+    $k = ([string]$script:UI.TxtIaChave.Password).Trim()
+    if ($k -notmatch '^sk-ant-') { Avisar 'Essa não parece uma chave da Anthropic. Ela começa com "sk-ant-".' 'Chave inválida' 'aviso'; return }
+    Set-ChaveIA $k
+    $script:UI.TxtIaChave.Password = ''
+    $script:UI.IaChaveCard.Visibility = 'Collapsed'
+    Show-Toast 'Misa IA ligada. Pode perguntar!'
+    if (-not $script:IaContexto -and -not $script:IaLendo) { Start-ContextoIA }
+})
+
+# ================================================================
+#  MODELO 3D DO PC (Meu PC)
+#  Notebook ou PC de mesa montado com caixas 3D (Viewport3D do WPF, na
+#  placa de vídeo). A tela do modelo é uma imagem pronta (desenhada uma
+#  vez só). Gira devagar só com a página aberta; arrastar gira à mão.
+# ================================================================
+$script:Giro3D = $null
+$script:Modelo3DTipo = ''
+
+function New-Material3D([string]$Cor, [double]$Brilho = 0) {
+    $g = New-Object Windows.Media.Media3D.MaterialGroup
+    $g.Children.Add((New-Object Windows.Media.Media3D.DiffuseMaterial (New-Pincel ([Windows.Media.ColorConverter]::ConvertFromString($Cor)))))
+    if ($Brilho -gt 0) {
+        $sp = New-Object Windows.Media.Media3D.SpecularMaterial ((New-Pincel ([Windows.Media.Color]::FromArgb([byte](255 * $Brilho), 255, 255, 255)))), 45
+        $g.Children.Add($sp)
+    }
+    $g.Freeze()
+    return $g
+}
+function New-Caixa3D([double]$cx, [double]$cy, [double]$cz, [double]$w, [double]$h, [double]$d, $Mat) {
+    $m = New-Object Windows.Media.Media3D.MeshGeometry3D
+    $x0 = $cx - $w / 2; $x1 = $cx + $w / 2; $y0 = $cy - $h / 2; $y1 = $cy + $h / 2; $z0 = $cz - $d / 2; $z1 = $cz + $d / 2
+    $faces = @(
+        @(@($x0, $y0, $z1), @($x1, $y0, $z1), @($x1, $y1, $z1), @($x0, $y1, $z1)),
+        @(@($x1, $y0, $z0), @($x0, $y0, $z0), @($x0, $y1, $z0), @($x1, $y1, $z0)),
+        @(@($x0, $y0, $z0), @($x0, $y0, $z1), @($x0, $y1, $z1), @($x0, $y1, $z0)),
+        @(@($x1, $y0, $z1), @($x1, $y0, $z0), @($x1, $y1, $z0), @($x1, $y1, $z1)),
+        @(@($x0, $y1, $z1), @($x1, $y1, $z1), @($x1, $y1, $z0), @($x0, $y1, $z0)),
+        @(@($x0, $y0, $z0), @($x1, $y0, $z0), @($x1, $y0, $z1), @($x0, $y0, $z1))
+    )
+    $uv = @(@(0, 1), @(1, 1), @(1, 0), @(0, 0))
+    $i = 0
+    foreach ($f in $faces) {
+        for ($k = 0; $k -lt 4; $k++) {
+            $m.Positions.Add((New-Object Windows.Media.Media3D.Point3D $f[$k][0], $f[$k][1], $f[$k][2]))
+            $m.TextureCoordinates.Add((New-Object Windows.Point $uv[$k][0], $uv[$k][1]))
+        }
+        foreach ($n in @(0, 1, 2, 0, 2, 3)) { $m.TriangleIndices.Add($i + $n) }
+        $i += 4
+    }
+    $m.Freeze()
+    $gm = New-Object Windows.Media.Media3D.GeometryModel3D $m, $Mat
+    $gm.BackMaterial = $Mat
+    return $gm
+}
+
+# Tela do modelo: desenhada uma vez numa imagem (barato para a placa de vídeo)
+function New-ImagemTela3D {
+    $g = New-Object Windows.Controls.Grid
+    $g.Width = 640; $g.Height = 400
+    $lg = New-Object Windows.Media.LinearGradientBrush
+    $lg.StartPoint = '0,0'; $lg.EndPoint = '1,1'
+    $lg.GradientStops.Add((New-Object Windows.Media.GradientStop ((Get-CorWpf '#1B2836')), 0))
+    $lg.GradientStops.Add((New-Object Windows.Media.GradientStop ((Get-CorWpf '#0B0C0F')), 1))
+    $g.Background = $lg
+    $sp = New-Object Windows.Controls.StackPanel; $sp.VerticalAlignment = 'Center'; $sp.HorizontalAlignment = 'Center'
+    $logo = New-Object Windows.Controls.Border; $logo.Width = 150; $logo.Height = 150; $logo.CornerRadius = '34'
+    $logo.Background = $script:OuroBrush.Clone()
+    $m = New-Object Windows.Controls.TextBlock; $m.Text = 'M'; $m.FontSize = 104; $m.FontWeight = 'Bold'; $m.Foreground = Brush '#17140E'
+    $m.HorizontalAlignment = 'Center'; $m.VerticalAlignment = 'Center'
+    $logo.Child = $m
+    $t = New-Object Windows.Controls.TextBlock; $t.Text = 'Misa Control'; $t.FontSize = 40; $t.FontWeight = 'SemiBold'; $t.Foreground = Brush '#ECEEF2'
+    $t.HorizontalAlignment = 'Center'; $t.Margin = '0,22,0,0'
+    [void]$sp.Children.Add($logo); [void]$sp.Children.Add($t)
+    [void]$g.Children.Add($sp)
+    $g.Measure((New-Object Windows.Size 640, 400)); $g.Arrange((New-Object Windows.Rect 0, 0, 640, 400)); $g.UpdateLayout()
+    $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap 640, 400, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
+    $bmp.Render($g); $bmp.Freeze()
+    $ib = New-Object Windows.Media.ImageBrush $bmp; $ib.Freeze()
+    $mg = New-Object Windows.Media.Media3D.MaterialGroup
+    $mg.Children.Add((New-Object Windows.Media.Media3D.DiffuseMaterial $ib))
+    $mg.Children.Add((New-Object Windows.Media.Media3D.EmissiveMaterial $ib))
+    $mg.Freeze()
+    return $mg
+}
+
+function New-Notebook3D {
+    $grp = New-Object Windows.Media.Media3D.Model3DGroup
+    $corpo = New-Material3D '#3A3F48' 0.35
+    $escuro = New-Material3D '#16191E' 0.1
+    $tecla = New-Material3D '#23272F' 0.15
+    $tela = New-ImagemTela3D
+    # Base, área do teclado com teclas, touchpad
+    $grp.Children.Add((New-Caixa3D 0 0 0 3.4 0.16 2.3 $corpo))
+    $grp.Children.Add((New-Caixa3D 0 0.085 -0.38 3.0 0.012 1.05 $escuro))
+    for ($l = 0; $l -lt 4; $l++) {
+        for ($c = 0; $c -lt 12; $c++) {
+            $grp.Children.Add((New-Caixa3D (-1.32 + $c * 0.24) 0.1 (-0.78 + $l * 0.25) 0.2 0.025 0.2 $tecla))
+        }
+    }
+    $grp.Children.Add((New-Caixa3D 0 0.085 0.6 1.15 0.012 0.66 $escuro))
+    # Tampa aberta (gira na dobradiça de trás)
+    $tampa = New-Object Windows.Media.Media3D.Model3DGroup
+    $tampa.Children.Add((New-Caixa3D 0 1.08 0 3.4 2.16 0.08 $corpo))
+    $tampa.Children.Add((New-Caixa3D 0 1.1 0.045 3.22 1.98 0.01 $escuro))
+    $tampa.Children.Add((New-Caixa3D 0 1.12 0.052 3.06 1.82 0.006 $tela))
+    $tg = New-Object Windows.Media.Media3D.Transform3DGroup
+    $tg.Children.Add((New-Object Windows.Media.Media3D.RotateTransform3D (New-Object Windows.Media.Media3D.AxisAngleRotation3D (New-Object Windows.Media.Media3D.Vector3D 1, 0, 0), -14)))
+    $tg.Children.Add((New-Object Windows.Media.Media3D.TranslateTransform3D 0, 0.08, -1.13))
+    $tampa.Transform = $tg
+    $grp.Children.Add($tampa)
+    $grp.Transform = New-Object Windows.Media.Media3D.TranslateTransform3D 0, -0.7, 0.3
+    return $grp
+}
+function New-Desktop3D {
+    $grp = New-Object Windows.Media.Media3D.Model3DGroup
+    $corpo = New-Material3D '#2A2E36' 0.35
+    $escuro = New-Material3D '#16191E' 0.1
+    $luz = New-Object Windows.Media.Media3D.MaterialGroup
+    $luz.Children.Add((New-Object Windows.Media.Media3D.DiffuseMaterial (Brush '#5AA9F0')))
+    $luz.Children.Add((New-Object Windows.Media.Media3D.EmissiveMaterial (Brush '#5AA9F0')))
+    $tela = New-ImagemTela3D
+    # Monitor no pé
+    $grp.Children.Add((New-Caixa3D -0.55 1.25 0 3.2 1.9 0.1 $corpo))
+    $grp.Children.Add((New-Caixa3D -0.55 1.27 0.056 3.0 1.72 0.008 $tela))
+    $grp.Children.Add((New-Caixa3D -0.55 0.12 -0.1 0.22 0.42 0.12 $corpo))
+    $grp.Children.Add((New-Caixa3D -0.55 -0.12 -0.05 1.1 0.06 0.7 $corpo))
+    # Gabinete com faixa de luz
+    $grp.Children.Add((New-Caixa3D 1.75 0.62 -0.3 0.95 2.0 2.0 $corpo))
+    $grp.Children.Add((New-Caixa3D 1.75 0.62 0.705 0.8 1.8 0.01 $escuro))
+    $grp.Children.Add((New-Caixa3D 1.75 1.4 0.712 0.6 0.04 0.01 $luz))
+    $grp.Transform = New-Object Windows.Media.Media3D.TranslateTransform3D -0.3, -0.75, 0
+    return $grp
+}
+
+function New-Cena3D([bool]$Notebook) {
+    $vp = New-Object Windows.Controls.Viewport3D
+    $vp.ClipToBounds = $true
+    $vp.IsHitTestVisible = $false
+    $cam = New-Object Windows.Media.Media3D.PerspectiveCamera
+    $cam.Position = New-Object Windows.Media.Media3D.Point3D 0, 2.3, 7.4
+    $cam.LookDirection = New-Object Windows.Media.Media3D.Vector3D 0, -0.32, -1
+    $cam.FieldOfView = 36
+    $vp.Camera = $cam
+    $luzes = New-Object Windows.Media.Media3D.Model3DGroup
+    $luzes.Children.Add((New-Object Windows.Media.Media3D.AmbientLight ((Get-CorWpf '#5A5F6A'))))
+    $luzes.Children.Add((New-Object Windows.Media.Media3D.DirectionalLight ([Windows.Media.Colors]::White), (New-Object Windows.Media.Media3D.Vector3D -0.5, -1, -0.7)))
+    $luzes.Children.Add((New-Object Windows.Media.Media3D.DirectionalLight ((Get-CorWpf '#3A5A88')), (New-Object Windows.Media.Media3D.Vector3D 0.9, -0.2, 0.5)))
+    $mvL = New-Object Windows.Media.Media3D.ModelVisual3D; $mvL.Content = $luzes
+    $vp.Children.Add($mvL)
+    if ($Notebook) { $modelo = New-Notebook3D } else { $modelo = New-Desktop3D }
+    $rot = New-Object Windows.Media.Media3D.AxisAngleRotation3D (New-Object Windows.Media.Media3D.Vector3D 0, 1, 0), -28
+    $mv = New-Object Windows.Media.Media3D.ModelVisual3D
+    $mv.Content = $modelo
+    $mv.Transform = New-Object Windows.Media.Media3D.RotateTransform3D $rot
+    $vp.Children.Add($mv)
+    $script:Giro3D = $rot
+    return $vp
+}
+
+function Update-Pc3D($r) {
+    $o = $script:UI
+    $sis = $r.Pecas | Where-Object { $_.Tipo -eq 'sistema' } | Select-Object -First 1
+    $cpu = $r.Pecas | Where-Object { $_.Tipo -eq 'cpu' } | Select-Object -First 1
+    $ram = $r.Pecas | Where-Object { $_.Tipo -eq 'ram' } | Select-Object -First 1
+    $gpu = $r.Pecas | Where-Object { $_.Tipo -eq 'gpu' } | Select-Object -First 1
+    if ($sis) { $o.Pc3DNome.Text = $sis.L1 }
+    $l = @()
+    if ($cpu) { $l += $cpu.L1 }
+    if ($ram -and $gpu) { $l += ($ram.L1 + ' de RAM · ' + $gpu.L1) }
+    if ($sis) { $l += $sis.L2 }
+    $o.Pc3DSub.Text = ($l -join "`n")
+    $note = $true; if ($sis -and $sis.L2 -notmatch 'Notebook') { $note = $false }
+    $tipo = $(if ($note) { 'note' } else { 'mesa' })
+    if ($script:Modelo3DTipo -ne $tipo -or -not $o.Pc3DHost.Child) {
+        $script:Modelo3DTipo = $tipo
+        $o.Pc3DHost.Child = New-Cena3D $note
+    }
+    Set-Giro3D ($script:PaginaAtual -eq 'PagPC')
+}
+
+# Giro lento contínuo, só com a página aberta
+function Set-Giro3D([bool]$Ligar) {
+    $rot = $script:Giro3D
+    if (-not $rot) { return }
+    $p = [Windows.Media.Media3D.AxisAngleRotation3D]::AngleProperty
+    $atual = $rot.Angle
+    $rot.BeginAnimation($p, $null); $rot.Angle = $atual
+    if ($Ligar -and -not $script:Arrastando3D) {
+        $a = New-Object Windows.Media.Animation.DoubleAnimation $atual, ($atual + 360), (New-Object Windows.Duration ([TimeSpan]::FromSeconds(28)))
+        $a.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        [Windows.Media.Animation.Timeline]::SetDesiredFrameRate($a, 30)
+        $rot.BeginAnimation($p, $a)
+    }
+}
+
+# Arrastar para girar; volta a girar sozinho 2,5 s depois de soltar
+$script:TimerVolta3D = New-Object Windows.Threading.DispatcherTimer
+$script:TimerVolta3D.Interval = [TimeSpan]::FromMilliseconds(2500)
+$script:TimerVolta3D.Add_Tick({ $this.Stop(); Set-Giro3D ($script:PaginaAtual -eq 'PagPC') })
+$script:UI.Pc3DHost.Add_MouseLeftButtonDown({
+    param($s, $e)
+    $script:Arrastando3D = $true
+    $script:X3D = $e.GetPosition($s).X
+    $script:TimerVolta3D.Stop()
+    Set-Giro3D $false
+    [void]$s.CaptureMouse()
+})
+$script:UI.Pc3DHost.Add_MouseMove({
+    param($s, $e)
+    if (-not $script:Arrastando3D -or -not $script:Giro3D) { return }
+    $x = $e.GetPosition($s).X
+    $script:Giro3D.Angle += ($x - $script:X3D) * 0.6
+    $script:X3D = $x
+})
+$script:UI.Pc3DHost.Add_MouseLeftButtonUp({
+    param($s, $e)
+    $script:Arrastando3D = $false
+    $s.ReleaseMouseCapture()
+    $script:TimerVolta3D.Start()
 })
 
 # ================================================================

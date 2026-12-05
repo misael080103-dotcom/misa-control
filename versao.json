@@ -1,6 +1,6 @@
 {
-  "versao": "4.1",
+  "versao": "4.2",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/main/MisaControl.ps1",
-  "sha256": "738141E7EA850DA699F60560CC419C936E71C2394BEC5B9481E4973841BFFDFC",
-  "notas": "Novo: reparo de jogos que não abrem por falta de arquivo (Jogos). Raio-X com animação e sem alarme falso de disco. Acentos e barra das tarefas da Manutenção corrigidos."
+  "sha256": "9B8C68EA57C5AB1B69CD1596DE2F2F4E4255B531B777AFBB8F2C334C0B5BAF0E",
+  "notas": "Novo: Pergunte à Misa IA, uma conversa de verdade sobre o seu PC. E o modelo 3D do seu computador em Meu PC."
 }
