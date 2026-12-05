@@ -1,6 +1,6 @@
 {
-  "versao": "4.3",
+  "versao": "4.3.1",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/main/MisaControl.ps1",
-  "sha256": "9E4A25EA7AE19215078EAB3124EB1680539CBE71A0C39F1C11953D3016127909",
-  "notas": "Modelo 3D sem cortar e com luz melhor, lixeira sem corte, TranslucentTB no Instalar programas e aviso de VPN no Raio-X."
+  "sha256": "73FC076E09B02D3072B8867CCD0D171A0E32AE80FB3C814BD381753B53107E52",
+  "notas": "Relatório do PC corrigido para quem tem a Área de Trabalho no OneDrive: agora salva em Downloads e já copia o texto para colar no WhatsApp."
 }

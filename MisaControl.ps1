@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.3'
+$script:Versao = '4.3.1'
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -481,6 +481,16 @@ try { [void][Misa.Nativo]::SetCurrentProcessExplicitAppUserModelID('MisaRodrigue
 try { $c = [Misa.Nativo]::GetConsoleWindow(); if ($c -ne [IntPtr]::Zero) { [void][Misa.Nativo]::ShowWindow($c, 0) } } catch {}
 
 # ---------- Registro de erros (o console fica escondido) ----------
+# Pasta para salvar arquivos para a pessoa. A Área de Trabalho costuma estar no OneDrive, que nega
+# acesso a programas abertos como administrador; Downloads quase nunca está.
+function Get-PastaSegura {
+    $l = @()
+    try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; if ($dl -and $dl -notmatch 'OneDrive') { $l += $dl } } catch {}
+    $l += (Join-Path $env:USERPROFILE 'Downloads')
+    foreach ($p in $l) { try { if (Test-Path -LiteralPath $p) { $t = Join-Path $p ('.misa_' + [guid]::NewGuid().ToString('N')); [IO.File]::WriteAllText($t, ''); Remove-Item -LiteralPath $t -Force; return $p } } catch {} }
+    $d = Join-Path $script:DataDir 'Arquivos'; if (-not (Test-Path $d)) { [void](New-Item -ItemType Directory -Path $d -Force) }
+    return $d
+}
 function Write-ErroLog($ex) {
     try {
         $msg = "[{0}] {1}" -f (Get-Date).ToString('dd/MM/yyyy HH:mm:ss'), $ex
@@ -2649,7 +2659,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <Button x:Name="BtnRelatorio" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Gerar relatório" Margin="0" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Como o Misa está funcionando neste PC" FontSize="14" FontWeight="SemiBold"/>
-                    <TextBlock Text="Cria um arquivo na Área de Trabalho com o PC, o que está ligado, os ganhos medidos e os erros. É só mandar o arquivo para quem cuida do app. Não leva nome, senha nem arquivos seus." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                    <TextBlock Text="Salva um arquivo na pasta Downloads com o PC, o que está ligado, os ganhos medidos e os erros, e já copia o texto. É só colar no WhatsApp de quem cuida do app. Não leva nome, senha nem arquivos seus." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                   </StackPanel>
                 </DockPanel>
                 <DockPanel x:Name="LinhaRelAuto" Margin="0,16,0,0">
@@ -5772,9 +5782,9 @@ Start-Process explorer.exe
 '@ },
     @{ T = 'Relatório da bateria'; D = 'Gera o relatório oficial do Windows com a capacidade real e o histórico de uso da bateria, e abre no navegador.'
        C = @'
-$arq = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Relatorio da bateria.html'
+$arq = Join-Path (Join-Path $env:USERPROFILE 'Downloads') 'Relatorio da bateria.html'
 powercfg /batteryreport /output "$arq"
-if (Test-Path $arq) { Start-Process $arq; Write-Host "Salvo na Área de Trabalho." }
+if (Test-Path $arq) { Start-Process $arq; Write-Host "Salvo na pasta Downloads." }
 '@ }
 )
 function Render-Manut {
@@ -7610,7 +7620,7 @@ $script:Etapas = @(
        D = 'Copie para um HD externo, pendrive ou nuvem: Área de Trabalho, Documentos, Imagens, Vídeos, Músicas e Downloads. Formatar apaga o disco do Windows inteiro.'
        B = @(@('Ver tamanho das pastas', 'tamanhos'), @('Abrir minha pasta', 'abrir_usuario')) },
     @{ Id = 'lista'; T = 'Salve a lista dos seus programas'
-       D = 'Gere o arquivo de reinstalação na Área de Trabalho e copie junto com o backup. Depois de formatar, o Misa Control reinstala tudo sozinho a partir dele.'
+       D = 'Gere o arquivo de reinstalação (fica na pasta Downloads) e copie junto com o backup. Depois de formatar, o Misa Control reinstala tudo sozinho a partir dele.'
        B = @(, @('Gerar arquivo de reinstalação', 'exportar')) },
     @{ Id = 'licencas'; T = 'Anote logins e licenças'
        D = 'Programas pagos pedem conta ou serial de novo. Confira também se o Windows volta ativado sozinho.'
@@ -7774,16 +7784,16 @@ function Invoke-AcaoFormatacao([string]$Acao, $Botao) {
         }
         'exportar' {
             if (-not $script:Winget) { try { $script:Winget = (Get-Command winget -ErrorAction Stop).Source } catch {} }
-            $desk = [Environment]::GetFolderPath('Desktop')
+            $desk = Get-PastaSegura
             $txt = Join-Path $desk 'Misa Control - lista de programas.txt'
             $lista = @(); if ($script:IaResultado) { $lista = @($script:IaResultado.Programas) }
             Set-Content -LiteralPath $txt -Value (@("Programas instalados em $env:COMPUTERNAME - $((Get-Date).ToString('dd/MM/yyyy'))", '') + $lista) -Encoding UTF8
             if ($script:Winget) {
                 $json = Join-Path $desk 'Misa Control - reinstalar programas.json'
                 [void](Start-Tarefa 'Gerando o arquivo de reinstalação' ("& '{0}' export -o '{1}' --accept-source-agreements" -f $script:Winget, $json) {
-                    Show-Toast 'Arquivos salvos na Área de Trabalho: a lista completa (.txt) e o arquivo de reinstalação (.json). Copie os dois junto com o backup.'
+                    Show-Toast 'Arquivos salvos na pasta Downloads: a lista completa (.txt) e o arquivo de reinstalação (.json). Copie os dois junto com o backup.'
                 })
-            } else { Show-Toast 'Lista de programas salva na Área de Trabalho.' }
+            } else { Show-Toast 'Lista de programas salva na pasta Downloads.' }
             Write-Historico 'Formatação' 'Lista de programas gerada'
         }
         'licenca' {
@@ -9391,13 +9401,35 @@ function Start-Relatorio([string]$Evento, [bool]$Salvar) {
         if ($r.Enviado) { Set-Config 'rel_enviado' (Get-Date).ToString('yyyy-MM-dd') }
         if ($r.ErroEnvio) { Write-ErroLog ('Relatório: ' + $r.ErroEnvio) }
         if ($script:RelSalvar) {
-            try {
-                $mesa = [Environment]::GetFolderPath('Desktop')
-                $arq = Join-Path $mesa ('Relatorio Misa Control ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt')
-                [IO.File]::WriteAllText($arq, $r.Texto, (New-Object Text.UTF8Encoding $true))
-                Start-Process explorer.exe ('/select,"' + $arq + '"')
-                Show-Toast 'Relatório salvo na Área de Trabalho. É só mandar o arquivo.'
-            } catch { Avisar ('Não consegui salvar o relatório: ' + $_.Exception.Message) 'Não deu certo' 'aviso' }
+            # A Área de Trabalho costuma estar no OneDrive, que bloqueia programas abertos como
+            # administrador ("Acesso negado"). Salva em Downloads (fora do OneDrive) ou na pasta
+            # do Misa, e já copia o texto para colar direto no WhatsApp.
+            $nome = 'Relatorio Misa Control ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt'
+            $locais = @()
+            try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; if ($dl -and $dl -notmatch 'OneDrive') { $locais += $dl } } catch {}
+            $locais += (Join-Path $env:USERPROFILE 'Downloads')
+            $locais += (Join-Path $script:DataDir 'Relatorios')
+            $arq = $null
+            foreach ($pasta in $locais) {
+                try {
+                    if (-not (Test-Path -LiteralPath $pasta)) { [void](New-Item -ItemType Directory -Path $pasta -Force -ErrorAction Stop) }
+                    $tent = Join-Path $pasta $nome
+                    [IO.File]::WriteAllText($tent, $r.Texto, (New-Object Text.UTF8Encoding $true))
+                    $arq = $tent; break
+                } catch {}
+            }
+            $copiado = $false
+            try { [Windows.Clipboard]::SetText($r.Texto); $copiado = $true } catch {}
+            if ($arq) {
+                try { Start-Process explorer.exe ('/select,"' + $arq + '"') } catch {}
+                $msg = 'Relatório salvo em ' + (Split-Path $arq -Parent) + '.'
+                if ($copiado) { $msg += ' O texto também foi copiado: é só colar no WhatsApp.' }
+                Show-Toast $msg
+            } elseif ($copiado) {
+                Show-Toast 'Não consegui salvar o arquivo, mas o relatório foi copiado: é só colar no WhatsApp.' 'aviso'
+            } else {
+                Avisar 'Não consegui salvar nem copiar o relatório. Tente de novo com o OneDrive pausado.' 'Não deu certo' 'aviso'
+            }
         }
     }
 }
