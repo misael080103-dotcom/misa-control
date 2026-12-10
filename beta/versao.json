@@ -1,6 +1,7 @@
 {
-  "versao": "4.4.3",
+  "versao": "4.4.4",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "BF763D8FB4B54B876E25257AF2B2C79E16C223FD752443E0D124D13ACA99779E",
-  "notas": "Beta 4.4.3: clique duplo nas Otimizações não desfaz duas vezes; texto do DNS na Restauração."
+  "sha256": "DCB07C65BB123E4526925114425E4E4D6304696D8B4BE6DE7B852AC3FCB506E5",
+  "notas": "Fim dos testes da 4.4: esta é a versão oficial. O app volta para o canal oficial.",
+  "canal": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/main/versao.json"
 }

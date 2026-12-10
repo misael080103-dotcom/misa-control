@@ -1,6 +1,6 @@
 {
-  "versao": "4.3.1",
+  "versao": "4.4.4",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/main/MisaControl.ps1",
-  "sha256": "73FC076E09B02D3072B8867CCD0D171A0E32AE80FB3C814BD381753B53107E52",
-  "notas": "Relatório do PC corrigido para quem tem a Área de Trabalho no OneDrive: agora salva em Downloads e já copia o texto para colar no WhatsApp."
+  "sha256": "DCB07C65BB123E4526925114425E4E4D6304696D8B4BE6DE7B852AC3FCB506E5",
+  "notas": "Novo: Central de Restauração. Cada mudança fica registrada com o antes e o depois, e dá para desfazer uma por uma ou o conjunto inteiro (Boost, perfil). O plano de energia e o DNS que você usava ficam guardados."
 }

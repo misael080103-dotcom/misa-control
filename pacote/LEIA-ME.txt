@@ -1,4 +1,4 @@
-﻿MISA CONTROL 4.4 BETA
+﻿MISA CONTROL 4.4.4
 Otimizador do Windows 10 e 11. Gratuito, sem assinatura, sem login e tudo que ele muda pode ser desfeito.
 Criado por Misael Rodrigues.
 
@@ -67,7 +67,7 @@ Mande para o Misael o arquivo erro.log. Para achar: aperte Windows + R, cole
 
 Requisitos: Windows 10 ou 11 (64 bits). Não precisa instalar mais nada.
 
-NOVIDADES DA 4.4 (BETA, CANAL DE TESTES)
+NOVIDADES DA 4.4
 - Central de Restauração (menu Sistema > Restauração): cada mudança fica registrada com o valor
   de antes, o de depois, o horário e se deu certo. Desfaz uma por uma ou o conjunto inteiro
   (um Boost, um perfil). Exporta o registro para a pasta Downloads.
@@ -77,7 +77,9 @@ NOVIDADES DA 4.4 (BETA, CANAL DE TESTES)
 - Uma operação grande por vez: Boost, perfil e "desfazer tudo" não rodam juntos.
 - Integridade de Memória (VBS) pede confirmação com o risco antes de desligar.
 - Autoteste das otimizações ao abrir.
-Esta versão recebe atualizações do canal de testes, não do canal oficial.
+- Otimização que o Windows protege neste PC (ex.: Widgets) aparece como "Bloqueado pelo Windows"
+  e sai da pontuação e do Boost, com o motivo no registro.
+- Clique duplo rápido não liga e desliga duas vezes (Otimizações e Inicialização).
 
 NOVIDADES DA 4.3.1
 - Relatório do PC, lista de programas e relatório da bateria agora vão para a pasta Downloads

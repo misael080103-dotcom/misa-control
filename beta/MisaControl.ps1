@@ -8,8 +8,8 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.4.3'
-$script:Beta = $true
+$script:Versao = '4.4.4'
+$script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -9491,6 +9491,9 @@ $script:WorkAtualizar = {
         $wc.Headers.Add('User-Agent', 'MisaControl/' + $a.Versao)
         $m = $wc.DownloadString($a.Canal + '?t=' + [DateTime]::UtcNow.Ticks) | ConvertFrom-Json
         $r.Relatorio = [string]$m.relatorio
+        # O canal pode mandar o app mudar de canal (ex.: fim dos testes, volta para o oficial).
+        # Só aceita endereços do repositório do Misa.
+        if ($m.canal -and [string]$m.canal -match '^https://raw\.githubusercontent\.com/misael080103-dotcom/misa-control/' -and [string]$m.canal -ne $a.Canal) { $r.NovoCanal = [string]$m.canal }
         $nova = [string]$m.versao
         if (-not $nova -or ([version]$nova -le [version]$a.Versao)) { return $r }
         $r.Nova = $nova; $r.Notas = [string]$m.notas
@@ -9536,6 +9539,9 @@ function Start-VerificarAtualizacao([bool]$Manual = $false) {
         param($r)
         $script:AtuRodando = $false
         if ($r -and $r.Relatorio -match '^https://script\.google\.com/') { Set-Config 'url_relatorio' $r.Relatorio; Update-RelAuto }
+        if ($r -and $r.NovoCanal) {
+            try { Set-Content -LiteralPath $script:ArqCanal -Value $r.NovoCanal -Encoding ASCII; Write-Log 'INFO' ('Canal de atualização trocado para ' + $r.NovoCanal) } catch { Write-ErroLog ('Trocar canal: ' + $_.Exception.Message) }
+        }
         Set-Config 'atu_verificado' (Get-Date).ToString('dd/MM/yyyy HH:mm')
         $script:UI.BtnAtualizar.IsEnabled = $true
         if (-not $r -or $r.Erro) {

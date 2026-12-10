@@ -8,8 +8,8 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.4.3'
-$script:Beta = $true
+$script:Versao = '4.4.4'
+$script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 

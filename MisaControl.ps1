@@ -8,7 +8,8 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.3.1'
+$script:Versao = '4.4.4'
+$script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -496,6 +497,7 @@ function Write-ErroLog($ex) {
         $msg = "[{0}] {1}" -f (Get-Date).ToString('dd/MM/yyyy HH:mm:ss'), $ex
         Add-Content -LiteralPath (Join-Path $script:DataDir 'erro.log') -Value $msg -Encoding UTF8
     } catch {}
+    try { Write-Log 'ERRO' ([string]$ex) } catch {}
 }
 trap {
     Write-ErroLog ($_.Exception.Message + "`r`n" + $_.InvocationInfo.PositionMessage)
@@ -638,6 +640,164 @@ function Restart-App([bool]$NaBandeja = $false) {
 }
 
 # ================================================================
+#  CENTRAL DE RESTAURAÇÃO: DIÁRIO DE ALTERAÇÕES, LOG E TRAVA DE OPERAÇÃO
+#  Toda mudança no sistema vira uma linha no diário (JSON por linha):
+#  o que era antes, o que ficou, quando, se deu certo e como desfazer.
+#  Mudanças feitas juntas (um Boost, um perfil) recebem o mesmo "lote",
+#  para desfazer o conjunto de uma vez. Não depende dos pontos de
+#  restauração do Windows (eles continuam sendo criados como reforço).
+# ================================================================
+$script:DirRestauro = Join-Path $script:DataDir 'Restauracao'
+if (-not (Test-Path $script:DirRestauro)) { [void](New-Item -ItemType Directory -Path $script:DirRestauro -Force) }
+$script:ArqDiario = Join-Path $script:DirRestauro 'diario.jsonl'
+$script:ArqDesfeitos = Join-Path $script:DirRestauro 'desfeitos.txt'
+$script:ArqLog = Join-Path $script:DataDir 'misa.log'
+$script:LoteAtual = $null
+
+# ---------- Log com níveis (INFO, AVISO, ERRO), até ~1 MB com um arquivo anterior guardado ----------
+function Write-Log([string]$Nivel, [string]$Msg) {
+    try {
+        if ((Test-Path $script:ArqLog) -and (Get-Item $script:ArqLog).Length -gt 1MB) {
+            Move-Item -LiteralPath $script:ArqLog -Destination ($script:ArqLog + '.anterior') -Force
+        }
+        $l = '{0}  {1,-5}  {2}' -f (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'), $Nivel, ($Msg -replace "`r?`n", ' | ')
+        Add-Content -LiteralPath $script:ArqLog -Value $l -Encoding UTF8
+    } catch {}
+}
+
+# ---------- Lotes ----------
+function Start-Lote([string]$Nome) {
+    $script:LoteAtual = @{ Id = (Get-Date).ToString('yyyyMMdd-HHmmss') + '-' + (Get-Random -Maximum 9999).ToString('0000'); Nome = $Nome }
+    Write-Log 'INFO' ('Início: ' + $Nome)
+}
+function Stop-Lote {
+    if ($script:LoteAtual) { Write-Log 'INFO' ('Fim: ' + $script:LoteAtual.Nome) }
+    $script:LoteAtual = $null
+}
+
+# ---------- Diário ----------
+# Desfazer: hashtable com Tipo e os dados para voltar. Tipos: tweak, reaplicar, reg, startup, dns, modo, resfriar.
+# Sem Desfazer = não reversível pelo app (ex.: app removido, arquivo limpo).
+function Add-Diario {
+    param([string]$Cat, [string]$Item, [string]$Acao, $Antes = $null, $Depois = $null, [string]$Resultado = 'ok', $Desfazer = $null, [string]$Obs = '')
+    $e = [ordered]@{
+        id = ([guid]::NewGuid().ToString('N')).Substring(0, 10)
+        data = (Get-Date).ToString('s')
+        cat = $Cat; item = $Item; acao = $Acao
+        antes = $Antes; depois = $Depois
+        resultado = $Resultado
+        lote = $(if ($script:LoteAtual) { $script:LoteAtual.Id } else { '' })
+        loteNome = $(if ($script:LoteAtual) { $script:LoteAtual.Nome } else { '' })
+        desfazer = $Desfazer
+        obs = $Obs
+        versao = $script:Versao
+    }
+    try { Add-Content -LiteralPath $script:ArqDiario -Value ($e | ConvertTo-Json -Compress -Depth 8) -Encoding UTF8 } catch { Write-Log 'ERRO' ('Diário: ' + $_.Exception.Message) }
+    $nivel = 'INFO'; if ($Resultado -eq 'falhou') { $nivel = 'ERRO' } elseif ($Resultado -eq 'parcial') { $nivel = 'AVISO' }
+    Write-Log $nivel ('{0} | {1} | {2} | {3}' -f $Cat, $Acao, $Item, $Resultado)
+    return $e.id
+}
+function Get-Desfeitos {
+    if (-not (Test-Path $script:ArqDesfeitos)) { return @{} }
+    $h = @{}; foreach ($l in @(Get-Content -LiteralPath $script:ArqDesfeitos -ErrorAction SilentlyContinue)) { if ($l) { $h[$l.Trim()] = $true } }
+    return $h
+}
+function Get-Diario([int]$Max = 400) {
+    if (-not (Test-Path $script:ArqDiario)) { return @() }
+    $des = Get-Desfeitos
+    $l = @()
+    foreach ($x in @(Get-Content -LiteralPath $script:ArqDiario -Encoding UTF8 -Tail $Max -ErrorAction SilentlyContinue)) {
+        if (-not $x) { continue }
+        try { $e = $x | ConvertFrom-Json; $e | Add-Member -NotePropertyName desfeito -NotePropertyValue ([bool]$des[$e.id]) -Force; $l += $e } catch {}
+    }
+    return $l
+}
+
+# Converte o que veio do JSON (PSCustomObject) em hashtable para os tipos de desfazer
+function ConvertTo-Hash($Obj) {
+    if ($null -eq $Obj) { return $null }
+    if ($Obj -is [hashtable]) { return $Obj }
+    $h = @{}; foreach ($pr in $Obj.PSObject.Properties) { $h[$pr.Name] = $pr.Value }
+    return $h
+}
+
+# Desfaz uma linha do diário. Devolve $true se conseguiu.
+function Undo-Diario($e) {
+    $d = ConvertTo-Hash $e.desfazer
+    if (-not $d) { return $false }
+    $ok = $true
+    try {
+        switch ([string]$d.Tipo) {
+            'tweak' {
+                $t = Get-Tweak $d.Id
+                if ($t -and (Test-Path (Join-Path $script:BackupDir ($t.Id + '.xml')))) { Undo-Tweak $t } else { $ok = $false }
+            }
+            'reaplicar' { $t = Get-Tweak $d.Id; if ($t) { Invoke-Tweak $t } else { $ok = $false } }
+            'reg' {
+                if ($d.Existia) {
+                    $v = $d.V
+                    if ($d.T -eq 'Binary' -and $v -is [string]) { $v = [Convert]::FromBase64String($v) }
+                    Set-RegValue $d.P $d.N $d.T $v
+                } else { Remove-RegValue $d.P $d.N }
+            }
+            'startup' {
+                if ($d.Existia -and $d.Bytes) { Set-RegValue $d.Apr $d.Nome 'Binary' ([Convert]::FromBase64String($d.Bytes)) }
+                elseif (-not $d.Existia) { Remove-RegValue $d.Apr $d.Nome }
+            }
+            'dns' {
+                foreach ($a in @($d.Adaptadores)) {
+                    $a = ConvertTo-Hash $a
+                    if ($a.Auto -or -not $a.Servidores) { Set-DnsClientServerAddress -InterfaceIndex ([int]$a.Idx) -ResetServerAddresses -ErrorAction SilentlyContinue }
+                    else { Set-DnsClientServerAddress -InterfaceIndex ([int]$a.Idx) -ServerAddresses @($a.Servidores) -ErrorAction SilentlyContinue }
+                }
+                Clear-DnsClientCache -ErrorAction SilentlyContinue
+            }
+            'modo' { Set-Modo ([string]$d.Modo) $true }
+            'resfriar' { Set-Resfriamento ([bool]$d.Ligar) $true }
+            default { $ok = $false }
+        }
+    } catch { $ok = $false; Write-Log 'ERRO' ('Desfazer ' + $e.item + ': ' + $_.Exception.Message) }
+    if ($ok) {
+        try { Add-Content -LiteralPath $script:ArqDesfeitos -Value $e.id -Encoding UTF8 } catch {}
+        # Otimização, modo e resfriamento já se registram sozinhos ao mudar; os outros ganham uma linha aqui
+        if ([string]$d.Tipo -notin @('tweak', 'reaplicar', 'modo', 'resfriar')) {
+        [void](Add-Diario 'Restauração' $e.item ('Desfeito: ' + $e.acao) $e.depois $e.antes 'ok' $null ('Desfez a alteração de ' + ([datetime]$e.data).ToString('dd/MM HH:mm')))
+        }
+    }
+    return $ok
+}
+
+# ---------- Trava: uma operação grande por vez (Boost, perfil, desfazer tudo, desfazer conjunto) ----------
+$script:OperacaoAtual = $null
+$script:OperacaoDesde = [datetime]::MinValue
+function Enter-Operacao([string]$Nome) {
+    # Trava esquecida por um erro no meio não pode bloquear o app para sempre
+    if ($script:OperacaoAtual -and ((Get-Date) - $script:OperacaoDesde).TotalMinutes -gt 4) {
+        Write-Log 'AVISO' ('Trava de "' + $script:OperacaoAtual + '" liberada por tempo')
+        $script:OperacaoAtual = $null
+    }
+    if ($script:OperacaoAtual) {
+        try { Show-Toast ('Espere terminar: ' + $script:OperacaoAtual + '.') 'aviso' } catch {}
+        Write-Log 'AVISO' ('Bloqueado "' + $Nome + '" porque "' + $script:OperacaoAtual + '" está rodando')
+        return $false
+    }
+    $script:OperacaoAtual = $Nome
+    $script:OperacaoDesde = Get-Date
+    Start-Lote $Nome
+    return $true
+}
+function Exit-Operacao { $script:OperacaoAtual = $null; Stop-Lote }
+
+# ---------- Estado original guardado antes da primeira mudança ----------
+function Save-PlanoOriginal {
+    if (Get-Config 'plano_original' '') { return }
+    try {
+        $m = [regex]::Match((powercfg /getactivescheme | Out-String), '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}')
+        if ($m.Success) { Set-Config 'plano_original' $m.Value.ToLower(); Write-Log 'INFO' ('Plano de energia original guardado: ' + $m.Value) }
+    } catch {}
+}
+
+# ================================================================
 #  CATÁLOGO DE AJUSTES
 #  Ganho: Alto / Médio / Baixo / Duvidoso (honestidade acima de tudo)
 #  Rec = entra no Boost (recomendado)
@@ -745,6 +905,7 @@ $script:Tweaks = @(
     @{ Id = 'vbs'; Cat = 'Memória'; Ganho = 'Médio'; Rec = $false; Reiniciar = $true
        Nome = 'Desligar a Integridade de Memória (VBS/HVCI)'
        Desc = 'A própria Microsoft recomenda desligar para quem quer desempenho em jogos: ganha de 5 a 10% em alguns. Em troca, o PC fica menos protegido contra drivers maliciosos.'
+       Risco = 'Isso desliga uma proteção de segurança do Windows (Integridade de Memória). O PC fica mais exposto a drivers maliciosos. Só ligue se você joga e sabe de onde vêm os seus programas. Dá para desfazer a qualquer momento.'
        Reg = @(@{ P = 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; N = 'Enabled'; T = 'DWord'; V = 0 }) }
 
     # ---------------- JOGOS E VÍDEO ----------------
@@ -897,6 +1058,20 @@ $script:ArqSvcIgnorar = Join-Path $script:DataDir 'svc_ignorar.txt'
 $script:SvcIgnorar = @()
 if (Test-Path $script:ArqSvcIgnorar) { $script:SvcIgnorar = @(Get-Content -LiteralPath $script:ArqSvcIgnorar | Where-Object { $_ }) }
 $script:Estado = @{}
+# Otimizações que o Windows não deixa gravar neste PC (chave protegida). Saem da pontuação e do Boost
+# até alguma gravação dar certo, para o painel não ficar eternamente em "21 de 22".
+$script:ArqTwBloqueados = Join-Path $script:DataDir 'tw_bloqueados.txt'
+$script:TwBloqueados = @()
+if (Test-Path $script:ArqTwBloqueados) { $script:TwBloqueados = @(Get-Content -LiteralPath $script:ArqTwBloqueados | Where-Object { $_ }) }
+function Test-TweakBloqueado($t) { return ($script:TwBloqueados -contains $t.Id) }
+function Get-TweaksRec { return @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-TweakBloqueado $_) }) }
+function Set-TweakBloqueado($t, [bool]$Bloq) {
+    $tem = ($script:TwBloqueados -contains $t.Id)
+    if ($Bloq -and -not $tem) { $script:TwBloqueados += $t.Id }
+    elseif (-not $Bloq -and $tem) { $script:TwBloqueados = @($script:TwBloqueados | Where-Object { $_ -ne $t.Id }) }
+    else { return }
+    try { Set-Content -LiteralPath $script:ArqTwBloqueados -Value $script:TwBloqueados } catch {}
+}
 
 function Get-Tweak([string]$Id) { return ($script:Tweaks | Where-Object { $_.Id -eq $Id } | Select-Object -First 1) }
 
@@ -928,7 +1103,25 @@ function Test-Tweak($t) {
 }
 function Update-EstadoTweaks { $script:Estado = @{}; foreach ($t in $script:Tweaks) { $script:Estado[$t.Id] = Test-TweakReal $t } }
 
+# Fotografia do que a otimização mexe (para o diário: antes e depois)
+function Get-EstadoTweak($t) {
+    $l = @()
+    foreach ($r in @($t.Reg)) {
+        if (-not $r) { continue }
+        $v = '(não existe)'; if (Test-RegValue $r.P $r.N) { $x = Get-RegValue $r.P $r.N; if ($x -is [array]) { $v = ($x -join ',') } else { $v = [string]$x } }
+        $l += ('{0}\{1} = {2}' -f $r.P, $r.N, $v)
+    }
+    foreach ($s in @($t.Svc)) {
+        if (-not $s) { continue }
+        $svc = Get-Service -Name $s.N -ErrorAction SilentlyContinue
+        $l += ('Serviço {0} = {1}' -f $s.N, $(if ($svc) { $svc.StartType.ToString() } else { 'não existe' }))
+    }
+    if ($t.Check) { $l += ('Conferência própria = ' + $(try { [bool](& $t.Check) } catch { 'erro' })) }
+    return , $l
+}
+
 function Invoke-Tweak($t) {
+    $antesDiario = Get-EstadoTweak $t
     $arq = Join-Path $script:BackupDir ($t.Id + '.xml')
     if (-not (Test-Path $arq)) {
         $b = @{ Reg = @(); Svc = @(); Custom = $null }
@@ -947,9 +1140,14 @@ function Invoke-Tweak($t) {
         if ($t.Backup) { try { $b.Custom = & $t.Backup } catch {} }
         $b | Export-Clixml -LiteralPath $arq
     }
+    $falhasReg = @(); $partesReg = 0
     foreach ($r in @($t.Reg)) {
         if (-not $r) { continue }
-        try { Set-RegValue $r.P $r.N $r.T $r.V } catch { Write-ErroLog ("Registro bloqueado: {0}\{1} - {2}" -f $r.P, $r.N, $_.Exception.Message) }
+        $partesReg++
+        try { Set-RegValue $r.P $r.N $r.T $r.V } catch {
+            Write-ErroLog ("Registro bloqueado: {0}\{1} - {2}" -f $r.P, $r.N, $_.Exception.Message)
+            $falhasReg += ('{0}\{1}: {2}' -f $r.P, $r.N, $_.Exception.Message)
+        }
     }
     foreach ($s in @($t.Svc)) {
         if (-not $s) { continue }
@@ -964,12 +1162,27 @@ function Invoke-Tweak($t) {
             }
         }
     }
-    if ($t.Apply) { & $t.Apply }
+    $erroApply = $null
+    if ($t.Apply) { try { & $t.Apply } catch { $erroApply = $_.Exception.Message } }
     $script:Estado[$t.Id] = Test-TweakReal $t
     Write-Historico 'Aplicado' $t.Nome
+    $res = 'ok'; if (-not $script:Estado[$t.Id]) { $res = 'parcial' }; if ($erroApply) { $res = 'falhou' }
+    $obs = ''; if ($erroApply) { $obs = $erroApply } elseif ($res -eq 'parcial') { $obs = 'O Windows não aceitou todas as partes (veja "O que muda exatamente?").' }
+    if ($falhasReg.Count) { $obs = ($obs + ' Motivo: ' + ($falhasReg -join ' ; ')).Trim() }
+    # Todas as gravações de registro recusadas e nada mais a fazer: o Windows protege essa chave aqui
+    if ($script:Estado[$t.Id]) { Set-TweakBloqueado $t $false }
+    $naoPegou = @(@($t.Reg) | Where-Object { $_ -and [string](Get-RegValue $_.P $_.N) -ne [string]$_.V }).Count
+    if ($naoPegou -and -not $falhasReg.Count) { $obs += ' A gravação foi aceita, mas o valor sumiu logo depois (o Windows ou outro programa desfez).' }
+    if ($partesReg -gt 0 -and $naoPegou -eq $partesReg -and -not $t.Svc -and -not $t.Apply) {
+        Set-TweakBloqueado $t $true
+        $obs += ' O Windows protege essa configuração neste PC; ela saiu da pontuação e do Boost.'
+    }
+    [void](Add-Diario 'Otimização' $t.Nome 'Aplicada' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'tweak'; Id = $t.Id } $obs)
+    if ($erroApply) { throw $erroApply }
 }
 
 function Undo-Tweak($t) {
+    $antesDiario = Get-EstadoTweak $t
     $arq = Join-Path $script:BackupDir ($t.Id + '.xml')
     if (Test-Path $arq) {
         $b = Import-Clixml -LiteralPath $arq
@@ -992,10 +1205,32 @@ function Undo-Tweak($t) {
     }
     $script:Estado[$t.Id] = Test-TweakReal $t
     Write-Historico 'Desfeito' $t.Nome
+    $res = 'ok'; if ($script:Estado[$t.Id]) { $res = 'parcial' }
+    [void](Add-Diario 'Otimização' $t.Nome 'Desfeita' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'reaplicar'; Id = $t.Id })
+}
+
+# Autoteste: confere se cada otimização está bem escrita (registra no misa.log; não aplica nada)
+function Test-DefinicoesTweaks {
+    $prob = @(); $ids = @{}
+    foreach ($t in $script:Tweaks) {
+        if (-not $t.Id) { $prob += 'otimização sem Id'; continue }
+        if ($ids[$t.Id]) { $prob += ('Id repetido: ' + $t.Id) }; $ids[$t.Id] = $true
+        if (-not $t.Nome -or -not $t.Desc) { $prob += ($t.Id + ': sem nome ou descrição') }
+        if (-not $t.Reg -and -not $t.Svc -and -not $t.Apply) { $prob += ($t.Id + ': não mexe em nada') }
+        foreach ($r in @($t.Reg)) {
+            if (-not $r) { continue }
+            if ($r.P -notmatch '^(HKLM|HKCU):\\') { $prob += ($t.Id + ': caminho de registro inválido ' + $r.P) }
+            if ($r.T -notin @('DWord', 'QWord', 'String', 'ExpandString', 'Binary', 'MultiString')) { $prob += ($t.Id + ': tipo inválido ' + $r.T) }
+            if (-not $r.N) { $prob += ($t.Id + ': valor sem nome') }
+        }
+        foreach ($s in @($t.Svc)) { if ($s -and $s.Start -notin @('Automatic', 'Manual', 'Disabled')) { $prob += ($t.Id + ': início de serviço inválido ' + $s.Start) } }
+    }
+    if ($prob.Count) { foreach ($p in $prob) { Write-Log 'ERRO' ('Autoteste: ' + $p) } } else { Write-Log 'INFO' ('Autoteste: ' + $script:Tweaks.Count + ' otimizações válidas') }
+    return $prob
 }
 
 function Get-Pontuacao {
-    $rec = @($script:Tweaks | Where-Object { $_.Rec })
+    $rec = Get-TweaksRec
     if ($rec.Count -eq 0) { return 100 }
     $ok = @($rec | Where-Object { Test-Tweak $_ }).Count
     return [int][math]::Round(100 * $ok / $rec.Count)
@@ -2697,18 +2932,31 @@ $script:XamlTexto = Convert-XamlDinamico @'
 
           <!-- ========== RESTAURAÇÃO ========== -->
           <StackPanel x:Name="PagRestaurar" Visibility="Collapsed">
-            <TextBlock Text="Restauração" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Tudo o que o Misa Control mexeu fica registrado aqui e pode voltar ao que era." Style="{StaticResource Sub}"/>
-            <Border Style="{StaticResource Card}">
-              <WrapPanel>
-                <Button x:Name="BtnRestUndoAll" Style="{StaticResource BtnOuro}" Content="Desfazer todas as otimizações"/>
-                <Button x:Name="BtnRestPonto" Style="{StaticResource Btn}" Content="Criar ponto de restauração"/>
-                <Button x:Name="BtnRestRstrui" Style="{StaticResource Btn}" Content="Abrir Restauração do Sistema"/>
-              </WrapPanel>
-            </Border>
+            <TextBlock Text="Central de Restauração" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Cada mudança que o app faz fica registrada aqui: como estava antes, como ficou, quando e se deu certo. Dá para desfazer uma por uma ou o conjunto inteiro." Style="{StaticResource Sub}"/>
             <Border Style="{StaticResource Card}">
               <StackPanel>
-                <TextBlock Text="Histórico" Style="{StaticResource Secao}" Margin="0,0,0,12"/>
+                <TextBlock x:Name="RestResumo" Text="" FontSize="13.5" Foreground="#C9CED8" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                <WrapPanel>
+                  <Button x:Name="BtnRestUndoAll" Style="{StaticResource BtnOuro}" Content="Desfazer todas as otimizações"/>
+                  <Button x:Name="BtnRestPonto" Style="{StaticResource Btn}" Content="Criar ponto de restauração"/>
+                  <Button x:Name="BtnRestRstrui" Style="{StaticResource Btn}" Content="Abrir Restauração do Sistema"/>
+                  <Button x:Name="BtnRestExportar" Style="{StaticResource Btn}" Content="Exportar o registro"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+            <DockPanel Margin="2,6,0,10">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <RadioButton x:Name="RestFiltroTudo" Style="{StaticResource Pilula}" Content="Tudo" IsChecked="True" GroupName="RestFiltro"/>
+                <RadioButton x:Name="RestFiltroVolta" Style="{StaticResource Pilula}" Content="Dá para desfazer" GroupName="RestFiltro"/>
+              </StackPanel>
+              <TextBlock Text="ALTERAÇÕES REGISTRADAS" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <StackPanel x:Name="DiarioPanel"/>
+            <Border x:Name="HistAntigoCard" Style="{StaticResource Card}" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock Text="Histórico anterior" Style="{StaticResource Secao}" Margin="0,0,0,4"/>
+                <TextBlock Text="Ações de antes da Central de Restauração. Para desfazer, use Otimizações ou o botão acima." Foreground="#8B93A1" FontSize="12.5" Margin="0,0,0,12"/>
                 <StackPanel x:Name="HistPanel"/>
               </StackPanel>
             </Border>
@@ -3526,7 +3774,7 @@ $script:UI.LogoArea.Add_MouseLeftButtonUp({ Ir-Para 'NavPainel' })
 
 # ---------------- Pontuação ----------------
 function Get-PctAtual {
-    $rec = @($script:Tweaks | Where-Object { $_.Rec })
+    $rec = Get-TweaksRec
     if ($rec.Count -eq 0) { return 100 }
     $ok = @($rec | Where-Object { Test-Tweak $_ }).Count
     return [int][math]::Round(100 * $ok / $rec.Count)
@@ -3553,7 +3801,7 @@ function Set-Arco([int]$Pct) {
     $script:UI.ArcoScore.Data = Get-ArcoGeo 100 100 93 -90 (360 * $Pct / 100)
 }
 function Update-Score {
-    $rec = @($script:Tweaks | Where-Object { $_.Rec })
+    $rec = Get-TweaksRec
     $ok = @($rec | Where-Object { Test-Tweak $_ }).Count
     $pct = 100; if ($rec.Count -gt 0) { $pct = [int][math]::Round(100 * $ok / $rec.Count) }
     $script:UI.TxtScore.Text = "$pct"
@@ -3626,7 +3874,13 @@ function Set-Sobreposicao([string]$Guid) {
     try { $g = [Guid]$Guid; [void][Misa.Nativo]::PowerSetActiveOverlayScheme([ref]$g) } catch {}
 }
 function Reset-Energia {
-    powercfg -setactive $script:GuidEquilibrado 2>$null | Out-Null
+    # Volta para o plano que a pessoa usava antes do Misa (se ainda existir); senão, Equilibrado
+    $alvo = $script:GuidEquilibrado
+    $orig = Get-Config 'plano_original' ''
+    $lista = (powercfg /list | Out-String)
+    if ($orig -and $lista -match [regex]::Escape($orig) -and -not (($lista -split "`n" | Where-Object { $_ -match [regex]::Escape($orig) }) -match 'Misa')) { $alvo = $orig }
+    powercfg -setactive $alvo 2>$null | Out-Null
+    [void](Add-Diario 'Energia' 'Plano de energia' 'Plano original restaurado' '' $alvo 'ok' $null)
     Set-Sobreposicao $script:Sobreposicoes.equilibrio
     foreach ($l in (powercfg /list)) {
         if ($l -match 'Misa') {
@@ -3764,7 +4018,8 @@ function Set-Modo([string]$Modo, [bool]$Silencioso = $false) {
         $script:FxTelaModo = $Modo; $script:TimerFxDepois.Stop(); $script:TimerFxDepois.Start()
     }
     # 2) Depois que a animação andou: o trabalho no Windows (energia, serviços, memória)
-    $script:ModoDepois = @{ Modo = $Modo; Anterior = $anterior }
+    # Leva junto o lote aberto (ex.: Boost), porque o registro da troca só acontece daqui a meio segundo
+    $script:ModoDepois = @{ Modo = $Modo; Anterior = $anterior; Lote = $script:LoteAtual }
     $script:TimerModoDepois.Stop(); $script:TimerModoDepois.Start()
 }
 $script:TimerModoDepois = New-Object Windows.Threading.DispatcherTimer
@@ -3772,7 +4027,17 @@ $script:TimerModoDepois.Interval = [TimeSpan]::FromMilliseconds(560)
 $script:TimerModoDepois.Add_Tick({
     $this.Stop()
     $d = $script:ModoDepois; if (-not $d) { return }
-    if (($d.Modo -eq 'turbo' -or $d.Modo -eq 'gamer') -and (Test-Resfriando)) { Set-Config 'resfriar' ''; Update-BotaoResfriar }
+    Save-PlanoOriginal
+    $loteFora = $script:LoteAtual
+    if ($d.Lote -and -not $script:LoteAtual) { $script:LoteAtual = $d.Lote }
+    if (($d.Modo -eq 'turbo' -or $d.Modo -eq 'gamer') -and (Test-Resfriando)) {
+        Set-Config 'resfriar' ''; Update-BotaoResfriar
+        [void](Add-Diario 'Energia' 'Resfriamento' ('Desligado ao entrar no modo ' + $script:Modos[$d.Modo].Nome) 'ligado' 'desligado' 'ok' @{ Tipo = 'resfriar'; Ligar = $true })
+    }
+    if ($d.Modo -ne $d.Anterior) {
+        [void](Add-Diario 'Modo' ('Modo ' + $script:Modos[$d.Modo].Nome) 'Modo trocado' $script:Modos[$d.Anterior].Nome $script:Modos[$d.Modo].Nome 'ok' @{ Tipo = 'modo'; Modo = $d.Anterior })
+    }
+    $script:LoteAtual = $loteFora
     Invoke-ModoSistema @{ Modo = $d.Modo; Anterior = $d.Anterior; GuidEq = $script:GuidEquilibrado; Sobre = $script:Sobreposicoes }
     if ($d.Modo -eq 'turbo' -or $d.Modo -eq 'gamer') { Start-LimparRam $false $true }
     try { Update-Ganhos } catch {}
@@ -3799,10 +4064,11 @@ function Add-BoostLinha([string]$Texto, [string]$Tipo = 'ok') {
     $script:UI.BoostRolagem.ScrollToEnd()
 }
 function Start-Boost {
-    $pend = @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-Tweak $_) })
+    $pend = @(Get-TweaksRec | Where-Object { -not (Test-Tweak $_) })
     $txt = "Vou aplicar $($pend.Count) otimizações recomendadas e colocar o PC no modo Desempenho.`n`nAntes, crio um ponto de restauração do Windows, e cada ajuste pode ser desfeito depois em Otimizações ou Restauração."
     if ($pend.Count -eq 0) { $txt = "As otimizações recomendadas já estão todas ativas. Quer mesmo assim garantir o modo Desempenho e criar um ponto de restauração novo?" }
     if (-not (Confirmar $txt 'Aplicar o Boost?' 'Aplicar Boost')) { return }
+    if (-not (Enter-Operacao 'Boost')) { return }
     $script:BoostAntes = Get-PctAtual
     $script:BoostPend = $pend
     $o = $script:UI
@@ -3839,7 +4105,8 @@ function Start-Boost {
             Set-Modo 'desempenho' $true
             Add-BoostLinha 'Modo Desempenho ativado'
         }
-        $script:BoostFalhas = @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-Tweak $_) })
+        Exit-Operacao
+        $script:BoostFalhas = @(Get-TweaksRec | Where-Object { -not (Test-Tweak $_) })
         $o.BoostBarra.Value = 100
         $depois = Update-Score
         if ($script:Visitado['PagTweaks']) { Render-Tweaks }
@@ -4884,6 +5151,7 @@ function Render-Tweaks {
             $cg = $script:CoresGanho[$t.Ganho]
             [void]$topo.Children.Add((New-Selo ("Ganho: " + $t.Ganho) $cg[0] $cg[1]))
             if ($t.Rec) { [void]$topo.Children.Add((New-Selo 'Boost' '#2A2A2A' '#C9CED8')) }
+            if (Test-TweakBloqueado $t) { $sb = New-Selo 'Bloqueado pelo Windows neste PC' '#2B2410' '#F0B429'; $sb.ToolTip = 'O Windows não deixou gravar essa configuração aqui. Ela não conta na pontuação.'; [void]$topo.Children.Add($sb) }
             if ($t.Reiniciar) { [void]$topo.Children.Add((New-Selo 'Reiniciar' '#2A2A2A' '#C9CED8')) }
             $vd = Get-IaVeredito $t
             $ev = $script:EstiloVeredito[$vd[0]]
@@ -4908,6 +5176,10 @@ function Render-Tweaks {
             $script:ToggleTweak[$t.Id] = $tg
             $tg.Add_Click({
                 $tw = Get-Tweak $this.Tag
+                # Clique duplo rápido desfazia duas vezes (a segunda já sem a cópia original): ignora o segundo
+                if ($script:UltCliqueTweak -and ((Get-Date) - $script:UltCliqueTweak).TotalMilliseconds -lt 450) { $this.IsChecked = (Test-Tweak $tw); return }
+                $script:UltCliqueTweak = Get-Date
+                if ($this.IsChecked -and $tw.Risco -and -not (Confirmar $tw.Risco ('Ligar "' + $tw.Nome + '"?') 'Ligar mesmo assim')) { $this.IsChecked = $false; return }
                 try {
                     if ($this.IsChecked) { Invoke-Tweak $tw; Set-Status ("Aplicado: " + $tw.Nome) }
                     else { Undo-Tweak $tw; Set-Status ("Desfeito: " + $tw.Nome) }
@@ -4972,6 +5244,8 @@ function Undo-Tudo {
 }
 $script:BtnUndoAllAcao = {
     if (-not (Confirmar "Todas as otimizações do Misa Control voltam para como o Windows estava antes, e o modo de desempenho volta para Equilíbrio." 'Desfazer tudo?' 'Desfazer tudo')) { return }
+    if (-not (Enter-Operacao 'Desfazer tudo')) { return }
+    try {
     $n = Undo-Tudo
     try { Set-Resfriamento $false $true } catch {}
     Reset-Energia
@@ -4980,6 +5254,7 @@ $script:BtnUndoAllAcao = {
     if ($script:Visitado['PagTweaks']) { Render-Tweaks }
     if ($script:PaginaAtual -eq 'PagRestaurar') { Load-Historico }
     Update-Score | Out-Null
+    } finally { Exit-Operacao }
     Avisar "$n otimizações desfeitas e energia de volta ao padrão. Algumas mudanças voltam por completo depois de reiniciar." 'Pronto, tudo como antes' 'sucesso'
 }
 $script:UI.BtnTwUndo.Add_Click($script:BtnUndoAllAcao)
@@ -5014,10 +5289,14 @@ function Get-StartupItems {
     return $lista
 }
 function Set-StartupItem($item, [bool]$Ativo) {
+    $existia = Test-RegValue $item.Apr $item.Nome
+    $b0 = $null; if ($existia) { $x = Get-RegValue $item.Apr $item.Nome; if ($x -is [byte[]]) { $b0 = [Convert]::ToBase64String($x) } }
     if ($Ativo) { $bytes = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
     else { $bytes = [byte[]](@(3, 0, 0, 0) + [BitConverter]::GetBytes((Get-Date).ToFileTime())) }
     Set-RegValue $item.Apr $item.Nome 'Binary' $bytes
     if ($Ativo) { Write-Historico 'Inicialização ligada' $item.Nome } else { Write-Historico 'Inicialização desligada' $item.Nome }
+    $acao = $(if ($Ativo) { 'Ligado na inicialização' } else { 'Desligado da inicialização' })
+    [void](Add-Diario 'Inicialização' $item.Nome $acao $(if ($existia) { 'aprovação: ' + $b0 } else { 'sem registro de aprovação' }) $(if ($Ativo) { 'ligado' } else { 'desligado' }) 'ok' @{ Tipo = 'startup'; Apr = $item.Apr; Nome = $item.Nome; Existia = $existia; Bytes = $b0 })
 }
 function Load-Startup {
     $p = $script:UI.StartupPanel
@@ -5082,6 +5361,9 @@ function Load-Startup {
             $tg.Tag = $chave; $tg.IsChecked = $it.Ativo
             $tg.Add_Click({
                 $item = $script:StartupItens[$this.Tag]
+                # Clique duplo rápido virava "desliga e liga" no mesmo segundo: ignora o segundo clique
+                if ($script:UltCliqueStartup -and ((Get-Date) - $script:UltCliqueStartup).TotalMilliseconds -lt 450) { $this.IsChecked = $item.Ativo; return }
+                $script:UltCliqueStartup = Get-Date
                 try { Set-StartupItem $item ([bool]$this.IsChecked); $item.Ativo = [bool]$this.IsChecked } catch { Set-Status ("Erro: " + $_.Exception.Message) }
                 $at = @($script:StartupItens.Values | Where-Object { $_.Ativo }).Count
                 $script:UI.TxtStartupInfo.Text = "$at de $($script:StartupItens.Count) programas abrem com o Windows."
@@ -5145,16 +5427,16 @@ $script:UI.BtnBloatEssencial.Add_Click({ foreach ($cb in (Get-BloatChecks)) { $c
 $script:UI.BtnBloatNenhum.Add_Click({ foreach ($cb in (Get-BloatChecks)) { $cb.IsChecked = $false } })
 $script:WorkRemoverAppx = {
     param($a)
-    $n = 0
+    $n = 0; $ok = @(); $falha = @()
     foreach ($pkg in $a.Pkgs) {
         $pk = Get-AppxPackage -Name $pkg -ErrorAction SilentlyContinue
-        if ($pk) { try { $pk | Remove-AppxPackage -ErrorAction Stop; $n++ } catch {} }
+        if ($pk) { try { $pk | Remove-AppxPackage -ErrorAction Stop; $n++; $ok += $pkg } catch { $falha += $pkg } }
         if ($a.Prov) {
             Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $pkg } |
                 ForEach-Object { try { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction Stop | Out-Null } catch {} }
         }
     }
-    return @{ N = $n }
+    return @{ N = $n; Ok = $ok; Falha = $falha }
 }
 $script:UI.BtnBloatRemover.Add_Click({
     $sel = @(Get-BloatChecks | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag })
@@ -5166,7 +5448,11 @@ $script:UI.BtnBloatRemover.Add_Click({
     Start-Async -Work $script:WorkRemoverAppx -Arg @{ Pkgs = @($sel | ForEach-Object { $_.Pkg }); Prov = [bool]$script:UI.ChkBloatProv.IsChecked } -Done {
         param($r)
         $script:UI.BtnBloatRemover.IsEnabled = $true
-        foreach ($b in $script:BloatSel) { Write-Historico 'App removido' $b.Nome }
+        foreach ($b in $script:BloatSel) {
+            Write-Historico 'App removido' $b.Nome
+            $res = 'ok'; if ($r -and @($r.Falha) -contains $b.Pkg) { $res = 'falhou' } elseif ($r -and @($r.Ok) -notcontains $b.Pkg) { $res = 'parcial' }
+            [void](Add-Diario 'Apps' $b.Nome 'Removido' 'instalado' $(if ($res -eq 'ok') { 'removido' } else { 'não removido' }) $res $null 'Não volta pelo Misa: reinstale pela Microsoft Store se sentir falta.')
+        }
         $n = 0; if ($r) { $n = $r.N }
         Show-Toast "$n apps removidos."
         Load-Bloat
@@ -5199,6 +5485,8 @@ function Load-Prio {
         $btn = New-Btn 'Remover' $false $k.PSChildName {
             $exe = $this.Tag
             $base = Join-Path $script:IFEO $exe
+            $v0 = Get-RegValue (Join-Path $base 'PerfOptions') 'CpuPriorityClass'
+            if ($null -ne $v0) { [void](Add-Diario 'Prioridade' $exe 'Prioridade removida' "CpuPriorityClass = $v0" 'normal (sem ajuste)' 'ok' @{ Tipo = 'reg'; P = (Join-Path $base 'PerfOptions'); N = 'CpuPriorityClass'; T = 'DWord'; Existia = $true; V = $v0 }) }
             Remove-Item -LiteralPath (Join-Path $base 'PerfOptions') -Recurse -Force -ErrorAction SilentlyContinue
             $kk = Get-Item -LiteralPath $base -ErrorAction SilentlyContinue
             if ($kk -and $kk.ValueCount -eq 0 -and $kk.SubKeyCount -eq 0) { Remove-Item -LiteralPath $base -Force -ErrorAction SilentlyContinue }
@@ -5224,8 +5512,11 @@ $script:UI.BtnPrioAdd.Add_Click({
     if ($bloqueados -contains $exe.ToLower()) { Avisar "$exe é um processo do Windows e não deve ter a prioridade alterada." 'Esse não pode' 'aviso'; return }
     $val = 6
     if ($script:UI.PrioAlta.IsChecked) { $val = 3 } elseif ($script:UI.PrioAbaixo.IsChecked) { $val = 5 }
-    Set-RegValue (Join-Path (Join-Path $script:IFEO $exe) 'PerfOptions') 'CpuPriorityClass' 'DWord' $val
+    $pp = Join-Path (Join-Path $script:IFEO $exe) 'PerfOptions'
+    $existia = Test-RegValue $pp 'CpuPriorityClass'; $v0 = Get-RegValue $pp 'CpuPriorityClass'
+    Set-RegValue $pp 'CpuPriorityClass' 'DWord' $val
     Write-Historico ('Prioridade ' + $script:PrioNomes[$val]) $exe
+    [void](Add-Diario 'Prioridade' $exe ('Prioridade ' + $script:PrioNomes[$val]) $(if ($existia) { "CpuPriorityClass = $v0" } else { 'normal (sem ajuste)' }) "CpuPriorityClass = $val" 'ok' @{ Tipo = 'reg'; P = $pp; N = 'CpuPriorityClass'; T = 'DWord'; Existia = $existia; V = $v0 })
     Show-Toast "$exe vai abrir sempre com prioridade $($script:PrioNomes[$val]). Feche e abra o programa para valer."
     Load-Prio
 })
@@ -5623,7 +5914,7 @@ $script:UI.BtnRapLimpar.Add_Click({
             foreach ($c in $script:LimpSel) { $depois += [double]$script:LimpTam[$c.Id] }
             $lib = [math]::Max(0, $script:LimpAntes - $depois)
             $script:UI.BtnRapLimpar.IsEnabled = $true
-            Write-Historico 'Limpeza rápida' (Format-Bytes $lib)
+            Write-Historico 'Limpeza rápida' (Format-Bytes $lib); [void](Add-Diario 'Limpeza' 'Limpeza rápida' 'Arquivos apagados' '' (Format-Bytes $lib) 'ok' $null 'Temporários e caches não voltam (e não fazem falta).')
             Add-Ganho 'limpeza' $lib
             Show-Toast ("Limpeza rápida: " + (Format-Bytes $lib) + " liberados.")
         }
@@ -5650,7 +5941,7 @@ $script:UI.BtnLimpRun.Add_Click({
             foreach ($c in $script:LimpSel) { $depois += [double]$script:LimpTam[$c.Id] }
             $lib = [math]::Max(0, $script:LimpAntes - $depois)
             $script:LimpLib = $lib
-            Write-Historico 'Limpeza' (Format-Bytes $lib)
+            Write-Historico 'Limpeza' (Format-Bytes $lib); [void](Add-Diario 'Limpeza' 'Limpeza' 'Arquivos apagados' '' (Format-Bytes $lib) 'ok' $null 'Temporários e caches não voltam (e não fazem falta).')
             Add-Ganho 'limpeza' $lib
             # A lixeira anima pelo menos 2 s (limpeza rápida não corta a animação no meio)
             $falta = 2000 - ((Get-Date) - $script:LixoInicio).TotalMilliseconds
@@ -5897,12 +6188,22 @@ function Load-Dns {
     }
 }
 function Set-Dns($servidores, [string]$Rotulo) {
+    # Guarda o DNS de cada adaptador antes (automático ou fixo) para dar para voltar certinho
+    $antes = @(); $txtAntes = @()
+    foreach ($a in (Get-AdaptadoresAtivos)) {
+        $srv = @(); try { $srv = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction Stop).ServerAddresses) } catch {}
+        $auto = $true
+        try { $ns = Get-RegValue ('HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\' + $a.InterfaceGuid) 'NameServer'; if ($ns) { $auto = $false } } catch {}
+        $antes += @{ Idx = $a.ifIndex; Servidores = $srv; Auto = $auto }
+        $txtAntes += ('{0}: {1}' -f $a.Name, $(if ($auto) { 'automático (' + ($srv -join ', ') + ')' } else { $srv -join ', ' }))
+    }
     foreach ($a in (Get-AdaptadoresAtivos)) {
         if ($servidores) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $servidores -ErrorAction SilentlyContinue }
         else { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses -ErrorAction SilentlyContinue }
     }
     Clear-DnsClientCache -ErrorAction SilentlyContinue
     Write-Historico 'DNS' $Rotulo
+    [void](Add-Diario 'Rede' ('DNS ' + $Rotulo) 'Trocado' $txtAntes $Rotulo 'ok' @{ Tipo = 'dns'; Adaptadores = $antes })
     Load-Dns
     Show-Toast "DNS agora: $Rotulo."
 }
@@ -5913,6 +6214,8 @@ $script:UI.BtnDnsFlush.Add_Click({ Clear-DnsClientCache -ErrorAction SilentlyCon
 
 # ---------------- PERFIS ----------------
 function Set-Perfil($ids, [string]$Nome) {
+    if (-not (Enter-Operacao ('Perfil ' + $Nome))) { return }
+    try {
     Set-Status "Aplicando perfil $Nome..."
     foreach ($t in $script:Tweaks) {
         $quer = ($ids -contains $t.Id)
@@ -5923,6 +6226,7 @@ function Set-Perfil($ids, [string]$Nome) {
         } catch {}
     }
     Write-Historico 'Perfil aplicado' $Nome
+    } finally { Exit-Operacao }
     Update-Score | Out-Null
     if ($script:Visitado['PagTweaks']) { Render-Tweaks }
     Show-Toast "Perfil $Nome aplicado."
@@ -5994,12 +6298,13 @@ $script:UI.BtnPerfImport.Add_Click({
 })
 
 # ---------------- RESTAURAÇÃO ----------------
-function Load-Historico {
+function Load-HistoricoAntigo {
     $p = $script:UI.HistPanel
     $p.Children.Clear()
     $h = @(Get-Historico)
-    if ($h.Count -eq 0) { [void]$p.Children.Add((New-Tb 'Nada registrado ainda.' 13 'Normal' '#8B93A1')); return }
-    $ult = @($h | Select-Object -Last 150)
+    if ($h.Count -eq 0) { $script:UI.HistAntigoCard.Visibility = 'Collapsed'; return }
+    $script:UI.HistAntigoCard.Visibility = 'Visible'
+    $ult = @($h | Select-Object -Last 60)
     [array]::Reverse($ult)
     foreach ($l in $ult) {
         $g = New-Object Windows.Controls.Grid; $g.Margin = '0,3,0,3'
@@ -6013,6 +6318,136 @@ function Load-Historico {
         [void]$p.Children.Add($g)
     }
 }
+
+# ---------------- CENTRAL DE RESTAURAÇÃO ----------------
+$script:CorCat = @{ 'Otimização' = '#5AA9F0'; 'Modo' = '#E5B256'; 'Energia' = '#F0B429'; 'Inicialização' = '#3DD68C'; 'Prioridade' = '#C08CF0'; 'Rede' = '#5AD6D6'; 'Apps' = '#F0616D'; 'Limpeza' = '#8B93A1'; 'Restauração' = '#8B93A1' }
+function Format-Valor($v) {
+    if ($null -eq $v -or [string]$v -eq '') { return '' }
+    if ($v -is [array] -or $v -is [System.Collections.IEnumerable] -and $v -isnot [string]) { return ((@($v) | ForEach-Object { [string]$_ }) -join "`n") }
+    return [string]$v
+}
+function New-LinhaDiario($e) {
+    $g = New-Object Windows.Controls.Grid; $g.Margin = '0,6,0,6'
+    foreach ($w in @('96', '*', 'Auto')) { $c = New-Object Windows.Controls.ColumnDefinition; $c.Width = $w; $g.ColumnDefinitions.Add($c) }
+    $quando = ''; try { $quando = ([datetime]$e.data).ToString('dd/MM  HH:mm') } catch {}
+    $t1 = New-Tb $quando 12 'Normal' '#6E7684'; $t1.VerticalAlignment = 'Top'; $t1.Margin = '0,2,0,0'
+    $sp = New-Object Windows.Controls.StackPanel
+    $topo = New-Object Windows.Controls.WrapPanel
+    $cor = $script:CorCat[[string]$e.cat]; if (-not $cor) { $cor = '#8B93A1' }
+    $chip = New-Selo ([string]$e.cat) '#20242B' $cor; $chip.Margin = '0,0,8,0'
+    [void]$topo.Children.Add($chip)
+    $tit = New-Tb ('{0}: {1}' -f $e.acao, $e.item) 13 'SemiBold' '#ECEEF2'; $tit.TextWrapping = 'Wrap'
+    if ($e.desfeito) { $tit.Opacity = 0.55; $tit.TextDecorations = [Windows.TextDecorations]::Strikethrough }
+    [void]$topo.Children.Add($tit)
+    [void]$sp.Children.Add($topo)
+    $a = Format-Valor $e.antes; $d = Format-Valor $e.depois
+    if ($a -or $d) {
+        $txt = ''
+        if ($a) { $txt += 'Antes: ' + $a }
+        if ($d) { if ($txt) { $txt += "`n" }; $txt += 'Depois: ' + $d }
+        $det = New-Tb $txt 11.5 'Normal' '#8B93A1'; $det.Margin = '0,4,0,0'; $det.TextWrapping = 'Wrap'
+        $det.FontFamily = New-Object Windows.Media.FontFamily 'Cascadia Mono, Consolas'
+        [void]$sp.Children.Add($det)
+    }
+    $res = [string]$e.resultado
+    if ($res -ne 'ok' -or $e.obs) {
+        $cr = '#8B93A1'; $pre = ''
+        if ($res -eq 'falhou') { $cr = '#F0616D'; $pre = 'Não deu certo. ' } elseif ($res -eq 'parcial') { $cr = '#F0B429'; $pre = 'Em parte. ' }
+        $ob = New-Tb ($pre + [string]$e.obs) 11.5 'Normal' $cr; $ob.Margin = '0,3,0,0'; $ob.TextWrapping = 'Wrap'
+        [void]$sp.Children.Add($ob)
+    }
+    [Windows.Controls.Grid]::SetColumn($sp, 1)
+    [void]$g.Children.Add($t1); [void]$g.Children.Add($sp)
+    if ($e.desfeito) {
+        $x = New-Tb 'Desfeito' 12 'SemiBold' '#5AA9F0'
+    } elseif ($e.desfazer) {
+        $x = New-Btn 'Desfazer' $false $e { Invoke-DesfazerDiario @($this.Tag) ('"' + $this.Tag.item + '"') }
+    } elseif ($e.cat -ne 'Restauração') {
+        $x = New-Tb 'Não volta pelo app' 11.5 'Normal' '#6E7684'
+    } else { $x = $null }
+    if ($x) { $x.Margin = '14,0,0,0'; $x.VerticalAlignment = 'Top'; [Windows.Controls.Grid]::SetColumn($x, 2); [void]$g.Children.Add($x) }
+    return $g
+}
+function Invoke-DesfazerDiario($Itens, [string]$Rotulo) {
+    $lista = @($Itens | Where-Object { $_.desfazer -and -not $_.desfeito })
+    if ($lista.Count -eq 0) { return }
+    $txt = $(if ($lista.Count -eq 1) { 'Volta ' + $Rotulo + ' para como estava antes.' } else { ('Volta {0} alterações de {1} para como estavam, da mais nova para a mais antiga.' -f $lista.Count, $Rotulo) })
+    if (-not (Confirmar $txt 'Desfazer?' 'Desfazer')) { return }
+    if (-not (Enter-Operacao ('Desfazer ' + $Rotulo))) { return }
+    $ok = 0; $falhou = 0
+    try {
+        foreach ($e in ($lista | Sort-Object { $_.data } -Descending)) { if (Undo-Diario $e) { $ok++ } else { $falhou++ } }
+    } finally { Exit-Operacao }
+    Update-EstadoTweaks
+    try { Sync-Tweaks } catch {}
+    Update-Score | Out-Null
+    if ($script:Visitado['PagTweaks']) { Render-Tweaks }
+    Load-Historico
+    if ($falhou -gt 0) { Avisar ("$ok desfeito(s). $falhou não puderam voltar (provavelmente já tinham sido desfeitos de outro jeito).") 'Quase tudo' 'aviso' }
+    else { Show-Toast $(if ($ok -eq 1) { 'Desfeito. Está como antes.' } else { "$ok alterações desfeitas." }) }
+}
+function Load-Historico {
+    $o = $script:UI
+    $p = $o.DiarioPanel
+    $p.Children.Clear()
+    $todas = @(Get-Diario 500)
+    $volta = @($todas | Where-Object { $_.desfazer -and -not $_.desfeito })
+    $o.RestResumo.Text = $(if ($todas.Count -eq 0) { 'Ainda não há alterações registradas. A partir de agora, cada mudança aparece aqui.' } else { ('{0} alterações registradas · {1} podem ser desfeitas. Pontos de restauração do Windows: {2}.' -f $todas.Count, $volta.Count, (Get-QtdPontosRestauracao)) })
+    $lista = $todas
+    if ($o.RestFiltroVolta.IsChecked) { $lista = $volta }
+    [array]::Reverse($lista)
+    $lista = @($lista | Select-Object -First 200)
+    if ($lista.Count -eq 0) {
+        $c = New-Card; $c.Child = New-Tb $(if ($todas.Count) { 'Nada para desfazer agora.' } else { 'Nada registrado ainda.' }) 13 'Normal' '#8B93A1'
+        [void]$p.Children.Add($c)
+    }
+    # Agrupa as alterações feitas juntas (mesmo lote: Boost, perfil...) num cartão só
+    $i = 0
+    while ($i -lt $lista.Count) {
+        $e = $lista[$i]
+        $grupo = @($e); $j = $i + 1
+        if ($e.lote) { while ($j -lt $lista.Count -and $lista[$j].lote -eq $e.lote) { $grupo += $lista[$j]; $j++ } }
+        $c = New-Card
+        $sp = New-Object Windows.Controls.StackPanel
+        if ($e.lote -and $grupo.Count -gt 1) {
+            $cab = New-Object Windows.Controls.DockPanel; $cab.Margin = '0,0,0,6'
+            $pend = @($grupo | Where-Object { $_.desfazer -and -not $_.desfeito })
+            if ($pend.Count -gt 1) {
+                $bt = New-Btn ('Desfazer o conjunto (' + $pend.Count + ')') $true @{ G = $grupo; N = $e.loteNome } { Invoke-DesfazerDiario $this.Tag.G $this.Tag.N }
+                [Windows.Controls.DockPanel]::SetDock($bt, 'Right'); [void]$cab.Children.Add($bt)
+            }
+            $tt = New-Object Windows.Controls.StackPanel
+            [void]$tt.Children.Add((New-Tb ([string]$e.loteNome) 14.5 'SemiBold' '#ECEEF2'))
+            $quando = ''; try { $quando = ([datetime]$grupo[-1].data).ToString('dd/MM/yyyy HH:mm') } catch {}
+            [void]$tt.Children.Add((New-Tb ('{0} · {1} alterações' -f $quando, $grupo.Count) 12 'Normal' '#8B93A1'))
+            [void]$cab.Children.Add($tt)
+            [void]$sp.Children.Add($cab)
+            [void]$sp.Children.Add((New-Separador))
+        }
+        foreach ($x in $grupo) { [void]$sp.Children.Add((New-LinhaDiario $x)) }
+        $c.Child = $sp
+        [void]$p.Children.Add($c)
+        $i = $j
+    }
+    Load-HistoricoAntigo
+}
+$script:UI.RestFiltroTudo.Add_Click({ Load-Historico })
+$script:UI.RestFiltroVolta.Add_Click({ Load-Historico })
+$script:UI.BtnRestExportar.Add_Click({
+    try {
+        $l = @('Registro de alterações do Misa Control - ' + (Get-Date).ToString('dd/MM/yyyy HH:mm'), '')
+        foreach ($e in @(Get-Diario 5000)) {
+            $l += ('[{0}] {1} | {2}: {3} | resultado: {4}{5}' -f $e.data, $e.cat, $e.acao, $e.item, $e.resultado, $(if ($e.desfeito) { ' | DESFEITO' } else { '' }))
+            if (Format-Valor $e.antes) { $l += ('    antes:  ' + ((Format-Valor $e.antes) -replace "`n", ' ; ')) }
+            if (Format-Valor $e.depois) { $l += ('    depois: ' + ((Format-Valor $e.depois) -replace "`n", ' ; ')) }
+            if ($e.obs) { $l += ('    obs:    ' + $e.obs) }
+        }
+        $arq = Join-Path (Get-PastaSegura) ('Registro Misa Control ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt')
+        [IO.File]::WriteAllLines($arq, $l, (New-Object Text.UTF8Encoding $true))
+        Start-Process explorer.exe ('/select,"' + $arq + '"')
+        Show-Toast ('Registro salvo em ' + (Split-Path $arq -Parent) + '.')
+    } catch { Avisar ('Não consegui exportar: ' + $_.Exception.Message) 'Não deu certo' 'aviso' }
+})
 $script:UI.BtnRestUndoAll.Add_Click($script:BtnUndoAllAcao)
 $script:UI.BtnRestPonto.Add_Click({
     $script:UI.BtnRestPonto.IsEnabled = $false
@@ -6323,7 +6758,7 @@ $script:UI.BtnInstUpgrade.Add_Click({
 # ---- Windows recém-formatado ----
 function Invoke-Recomendados {
     $n = 0
-    foreach ($t in @($script:Tweaks | Where-Object { $_.Rec })) {
+    foreach ($t in (Get-TweaksRec)) {
         if (-not (Test-Tweak $t)) { try { Invoke-Tweak $t; $n++ } catch {} }
     }
     return $n
@@ -7982,6 +8417,7 @@ $script:UI.BtnTwIa.Add_Click({
     if ($lista.Count -gt 0) { $txt += "Ligar:`n" + (($lista | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
     if ($desfazer.Count -gt 0) { if ($txt) { $txt += "`n`n" }; $txt += "Desfazer (melhor não no seu caso):`n" + (($desfazer | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
     if (-not (Confirmar $txt 'Deixar o PC como a Misa IA recomenda?' 'Aplicar')) { return }
+    if (-not (Enter-Operacao 'Sugestões da Misa IA')) { return }
     $script:IaTwLista = $lista; $script:IaTwDesfazer = $desfazer
     Show-Toast 'Criando ponto de restauração antes...' 'info'
     Start-PontoRestauracao 'Misa Control - sugestões da Misa IA' {
@@ -7989,6 +8425,7 @@ $script:UI.BtnTwIa.Add_Click({
         $n = 0; $rein = $false
         foreach ($t in $script:IaTwLista) { try { Invoke-Tweak $t; $n++; if ($t.Reiniciar) { $rein = $true } } catch {} }
         foreach ($t in $script:IaTwDesfazer) { try { Undo-Tweak $t; $n++; if ($t.Reiniciar) { $rein = $true } } catch {} }
+        Exit-Operacao
         Update-EstadoTweaks
         Sync-Tweaks
         Update-Score | Out-Null
@@ -9054,6 +9491,9 @@ $script:WorkAtualizar = {
         $wc.Headers.Add('User-Agent', 'MisaControl/' + $a.Versao)
         $m = $wc.DownloadString($a.Canal + '?t=' + [DateTime]::UtcNow.Ticks) | ConvertFrom-Json
         $r.Relatorio = [string]$m.relatorio
+        # O canal pode mandar o app mudar de canal (ex.: fim dos testes, volta para o oficial).
+        # Só aceita endereços do repositório do Misa.
+        if ($m.canal -and [string]$m.canal -match '^https://raw\.githubusercontent\.com/misael080103-dotcom/misa-control/' -and [string]$m.canal -ne $a.Canal) { $r.NovoCanal = [string]$m.canal }
         $nova = [string]$m.versao
         if (-not $nova -or ([version]$nova -le [version]$a.Versao)) { return $r }
         $r.Nova = $nova; $r.Notas = [string]$m.notas
@@ -9099,6 +9539,9 @@ function Start-VerificarAtualizacao([bool]$Manual = $false) {
         param($r)
         $script:AtuRodando = $false
         if ($r -and $r.Relatorio -match '^https://script\.google\.com/') { Set-Config 'url_relatorio' $r.Relatorio; Update-RelAuto }
+        if ($r -and $r.NovoCanal) {
+            try { Set-Content -LiteralPath $script:ArqCanal -Value $r.NovoCanal -Encoding ASCII; Write-Log 'INFO' ('Canal de atualização trocado para ' + $r.NovoCanal) } catch { Write-ErroLog ('Trocar canal: ' + $_.Exception.Message) }
+        }
         Set-Config 'atu_verificado' (Get-Date).ToString('dd/MM/yyyy HH:mm')
         $script:UI.BtnAtualizar.IsEnabled = $true
         if (-not $r -or $r.Erro) {
@@ -9242,6 +9685,8 @@ function Set-Resfriamento([bool]$Ligar, [bool]$Silencioso = $false) {
         Set-Config 'boost_orig' ([string]$r.Mapa)
         if ($r.Erro) { Write-ErroLog ('Resfriamento: ' + $r.Erro) }
         Update-TextoVentoinha
+        $lig = Test-Resfriando
+        [void](Add-Diario 'Energia' 'Resfriamento' $(if ($lig) { 'Ligado' } else { 'Desligado' }) $(if ($lig) { 'Turbo Boost normal' } else { 'Turbo Boost pausado' }) $(if ($lig) { 'Turbo Boost pausado, ventoinha forte' } else { 'valores originais devolvidos' }) $(if ($r.Erro) { 'falhou' } else { 'ok' }) @{ Tipo = 'resfriar'; Ligar = (-not $lig) } ([string]$r.Erro))
         if ($script:ResfriarSilencioso) { return }
         if (Test-Resfriando) {
             $t = 'Resfriamento ligado: o processador para de acelerar acima do normal'
@@ -10545,7 +10990,7 @@ $script:W.Add_SourceInitialized({
 # Ícone da janela
 $ico = Join-Path $script:AppDir 'misa.ico'
 if (Test-Path $ico) { try { $script:W.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $ico)) } catch {} }
-$script:UI.TxtVersao.Text = "versão $($script:Versao)"
+$script:UI.TxtVersao.Text = "versão $($script:Versao)" + $(if ($script:Beta) { ' beta' } else { '' })
 if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) · MODO TESTE"; $script:W.Title = 'Misa Control (modo teste)' }
 
 # ---------------- Visual RGB do Modo Gamer ----------------
@@ -10555,6 +11000,9 @@ Set-VisualGamer ($script:TemaAtivo -eq 'gamer')
 Set-Splash 'Lendo o estado do Windows...'
 $velho = Join-Path $script:BackupDir 'plano_energia.xml'
 if (Test-Path $velho) { Remove-Item -LiteralPath $velho -Force -ErrorAction SilentlyContinue }
+Write-Log 'INFO' ('Abrindo v' + $script:Versao + $(if (Test-Admin) { ' (administrador)' } else { ' (sem administrador)' }))
+[void](Test-DefinicoesTweaks)
+Save-PlanoOriginal
 Update-EstadoTweaks
 try { Repair-Grades $script:W } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
 try { Set-LarguraAuto $script:UI.ManutPanel 300 14 } catch {}
