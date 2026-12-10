@@ -100,7 +100,7 @@ $script:UI.BtnRapLimpar.Add_Click({
         Start-ScanLimpeza {
             $depois = 0.0
             foreach ($c in $script:LimpSel) { $depois += [double]$script:LimpTam[$c.Id] }
-            $lib = [math]::Max(0, $script:LimpAntes - $depois)
+            $lib = [math]::Max([double]0, [double]$script:LimpAntes - [double]$depois)
             $script:UI.BtnRapLimpar.IsEnabled = $true
             Write-Historico 'Limpeza rápida' (Format-Bytes $lib); [void](Add-Diario 'Limpeza' 'Limpeza rápida' 'Arquivos apagados' '' (Format-Bytes $lib) 'ok' $null 'Temporários e caches não voltam (e não fazem falta).')
             Add-Ganho 'limpeza' $lib
@@ -127,7 +127,7 @@ $script:UI.BtnLimpRun.Add_Click({
         Start-ScanLimpeza {
             $depois = 0.0
             foreach ($c in $script:LimpSel) { $depois += [double]$script:LimpTam[$c.Id] }
-            $lib = [math]::Max(0, $script:LimpAntes - $depois)
+            $lib = [math]::Max([double]0, [double]$script:LimpAntes - [double]$depois)
             $script:LimpLib = $lib
             Write-Historico 'Limpeza' (Format-Bytes $lib); [void](Add-Diario 'Limpeza' 'Limpeza' 'Arquivos apagados' '' (Format-Bytes $lib) 'ok' $null 'Temporários e caches não voltam (e não fazem falta).')
             Add-Ganho 'limpeza' $lib

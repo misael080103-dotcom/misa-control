@@ -1,6 +1,6 @@
 {
-  "versao": "4.5",
+  "versao": "4.5.1",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "0DE8EE86BFC2C5F5661E8526B2058A11C4198B154ABEA1C538B5CB0D72D646DC",
-  "notas": "Beta 4.5: motor inteligente (só libera o que serve para o seu PC, com a ficha de cada otimização) e sugestões da Misa IA no Painel conforme o momento."
+  "sha256": "4625624457731B60E6603C80D6D55F6F59BCF658D5E4EB6B95D88EF5A2D435F6",
+  "notas": "Beta 4.5.1: corrige o erro ao liberar memória (números grandes), autocuidado de memória do app e o motor no Relatório do PC."
 }

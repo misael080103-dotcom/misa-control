@@ -133,3 +133,22 @@ $script:TimerSugestao.Add_Tick({
     Update-Sugestao
 })
 $script:TimerSugestao.Start()
+
+# ---------- Autocuidado do próprio app ----------
+# Em 08/12 o Windows recusou desenhar a janela por falta de memória (OutOfMemory no WPF) depois de
+# muito tempo na bandeja. A cada 10 min o app anota quanto usa e, se passar de 900 MB enquanto só
+# está na bandeja, reinicia a si mesmo em silêncio (as configurações ficam todas).
+$script:TimerAutocuidado = New-Object Windows.Threading.DispatcherTimer
+$script:TimerAutocuidado.Interval = [TimeSpan]::FromMinutes(10)
+$script:TimerAutocuidado.Add_Tick({
+    try {
+        $eu = Get-Process -Id $PID
+        $mb = [math]::Round($eu.PrivateMemorySize64 / 1MB)
+        Write-Log 'INFO' ('Memória do app: {0} MB (janela {1})' -f $mb, $(if ($script:W.IsVisible) { 'aberta' } else { 'na bandeja' }))
+        if ($mb -gt 900 -and -not $script:W.IsVisible -and -not $script:OperacaoAtual -and -not $script:ModoTeste) {
+            Write-Log 'AVISO' ("Autocuidado: $mb MB na bandeja, reiniciando para liberar")
+            Restart-App $true
+        }
+    } catch {}
+})
+$script:TimerAutocuidado.Start()

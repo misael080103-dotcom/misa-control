@@ -750,7 +750,7 @@ function Start-LimparRam([bool]$Forte = $true, [bool]$Silencioso = $false) {
         param($r)
         $script:RamOcupado = $false
         $script:UI.BtnLimparRam.IsEnabled = $true
-        $lib = 0; if ($r) { $lib = [math]::Max(0, $r.Liberado) }
+        $lib = 0; if ($r) { $lib = [math]::Max([double]0, [double]$r.Liberado) }
         try { Add-Ganho 'ram' $lib } catch {}
         if (-not $script:RamSilencioso) { Show-Toast ("Memória liberada: " + (Format-Bytes $lib) + ".") }
         else { Set-Status ("Memória liberada: " + (Format-Bytes $lib) + ".") }

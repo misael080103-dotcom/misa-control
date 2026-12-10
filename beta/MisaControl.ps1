@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.5'
+$script:Versao = '4.5.1'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -4334,7 +4334,7 @@ function Start-LimparRam([bool]$Forte = $true, [bool]$Silencioso = $false) {
         param($r)
         $script:RamOcupado = $false
         $script:UI.BtnLimparRam.IsEnabled = $true
-        $lib = 0; if ($r) { $lib = [math]::Max(0, $r.Liberado) }
+        $lib = 0; if ($r) { $lib = [math]::Max([double]0, [double]$r.Liberado) }
         try { Add-Ganho 'ram' $lib } catch {}
         if (-not $script:RamSilencioso) { Show-Toast ("Memória liberada: " + (Format-Bytes $lib) + ".") }
         else { Set-Status ("Memória liberada: " + (Format-Bytes $lib) + ".") }
@@ -6094,7 +6094,7 @@ $script:UI.BtnRapLimpar.Add_Click({
         Start-ScanLimpeza {
             $depois = 0.0
             foreach ($c in $script:LimpSel) { $depois += [double]$script:LimpTam[$c.Id] }
-            $lib = [math]::Max(0, $script:LimpAntes - $depois)
+            $lib = [math]::Max([double]0, [double]$script:LimpAntes - [double]$depois)
             $script:UI.BtnRapLimpar.IsEnabled = $true
             Write-Historico 'Limpeza rápida' (Format-Bytes $lib); [void](Add-Diario 'Limpeza' 'Limpeza rápida' 'Arquivos apagados' '' (Format-Bytes $lib) 'ok' $null 'Temporários e caches não voltam (e não fazem falta).')
             Add-Ganho 'limpeza' $lib
@@ -6121,7 +6121,7 @@ $script:UI.BtnLimpRun.Add_Click({
         Start-ScanLimpeza {
             $depois = 0.0
             foreach ($c in $script:LimpSel) { $depois += [double]$script:LimpTam[$c.Id] }
-            $lib = [math]::Max(0, $script:LimpAntes - $depois)
+            $lib = [math]::Max([double]0, [double]$script:LimpAntes - [double]$depois)
             $script:LimpLib = $lib
             Write-Historico 'Limpeza' (Format-Bytes $lib); [void](Add-Diario 'Limpeza' 'Limpeza' 'Arquivos apagados' '' (Format-Bytes $lib) 'ok' $null 'Temporários e caches não voltam (e não fazem falta).')
             Add-Ganho 'limpeza' $lib
@@ -10007,6 +10007,18 @@ function Get-BlocosRelatorio {
     $l = @('Modo atual: ' + (Get-ModoAtual) + '   Resfriamento: ' + $(if (Test-Resfriando) { 'ligado' } else { 'desligado' }))
     $l += ('Pontuação: ' + (Get-Pontuacao))
     $b += @{ T = 'MISA'; L = $l }
+    # O que o motor sabe deste PC e o que ele travou
+    $l = @()
+    $P = $script:PerfilPc
+    if ($P) {
+        $l += ('Medido em: {0}' -f $P.Data)
+        $l += ('{0} · {1} GB de RAM · {2} ({3} núcleos/{4} threads)' -f $(if ($P.Notebook) { 'Notebook' } else { 'Desktop' }), $P.RamGB, $P.Cpu, $P.Nucleos, $P.Threads)
+        $l += ('Vídeo: ' + ((@($P.Gpus) | ForEach-Object { '{0} (WDDM {1}{2})' -f $_.Nome, $_.Wddm, $(if ($_.Dedicada) { ', dedicada' } else { '' }) }) -join ' + '))
+        $l += ('Disco do Windows: {0} · Windows build {1} {2} · HVCI: {3} · Hibernação: {4}' -f $P.Disco, $P.Build, $P.Edicao, $P.Hvci, $P.Hibernacao)
+    } else { $l += '(perfil ainda não medido)' }
+    foreach ($t in $script:Tweaks) { $cp = Get-Compat $t; if ($cp[0] -ne 'ok') { $l += ('{0}: {1} - {2}' -f $(if ($cp[0] -eq 'nao') { 'NÃO SERVE' } else { 'ressalva' }), $t.Nome, $cp[1]) } }
+    try { $l += ('Memória do próprio app: {0} MB' -f [math]::Round((Get-Process -Id $PID).PrivateMemorySize64 / 1MB)) } catch {}
+    $b += @{ T = 'MOTOR (perfil do PC e compatibilidade)'; L = $l }
     $l = @()
     foreach ($t in $script:Tweaks) {
         $on = $false; try { $on = Test-TweakReal $t } catch {}
@@ -11296,6 +11308,25 @@ $script:TimerSugestao.Add_Tick({
     Update-Sugestao
 })
 $script:TimerSugestao.Start()
+
+# ---------- Autocuidado do próprio app ----------
+# Em 08/12 o Windows recusou desenhar a janela por falta de memória (OutOfMemory no WPF) depois de
+# muito tempo na bandeja. A cada 10 min o app anota quanto usa e, se passar de 900 MB enquanto só
+# está na bandeja, reinicia a si mesmo em silêncio (as configurações ficam todas).
+$script:TimerAutocuidado = New-Object Windows.Threading.DispatcherTimer
+$script:TimerAutocuidado.Interval = [TimeSpan]::FromMinutes(10)
+$script:TimerAutocuidado.Add_Tick({
+    try {
+        $eu = Get-Process -Id $PID
+        $mb = [math]::Round($eu.PrivateMemorySize64 / 1MB)
+        Write-Log 'INFO' ('Memória do app: {0} MB (janela {1})' -f $mb, $(if ($script:W.IsVisible) { 'aberta' } else { 'na bandeja' }))
+        if ($mb -gt 900 -and -not $script:W.IsVisible -and -not $script:OperacaoAtual -and -not $script:ModoTeste) {
+            Write-Log 'AVISO' ("Autocuidado: $mb MB na bandeja, reiniciando para liberar")
+            Restart-App $true
+        }
+    } catch {}
+})
+$script:TimerAutocuidado.Start()
 
 # ================================================================
 #  INICIALIZAÇÃO DO APP

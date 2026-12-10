@@ -88,6 +88,18 @@ function Get-BlocosRelatorio {
     $l = @('Modo atual: ' + (Get-ModoAtual) + '   Resfriamento: ' + $(if (Test-Resfriando) { 'ligado' } else { 'desligado' }))
     $l += ('Pontuação: ' + (Get-Pontuacao))
     $b += @{ T = 'MISA'; L = $l }
+    # O que o motor sabe deste PC e o que ele travou
+    $l = @()
+    $P = $script:PerfilPc
+    if ($P) {
+        $l += ('Medido em: {0}' -f $P.Data)
+        $l += ('{0} · {1} GB de RAM · {2} ({3} núcleos/{4} threads)' -f $(if ($P.Notebook) { 'Notebook' } else { 'Desktop' }), $P.RamGB, $P.Cpu, $P.Nucleos, $P.Threads)
+        $l += ('Vídeo: ' + ((@($P.Gpus) | ForEach-Object { '{0} (WDDM {1}{2})' -f $_.Nome, $_.Wddm, $(if ($_.Dedicada) { ', dedicada' } else { '' }) }) -join ' + '))
+        $l += ('Disco do Windows: {0} · Windows build {1} {2} · HVCI: {3} · Hibernação: {4}' -f $P.Disco, $P.Build, $P.Edicao, $P.Hvci, $P.Hibernacao)
+    } else { $l += '(perfil ainda não medido)' }
+    foreach ($t in $script:Tweaks) { $cp = Get-Compat $t; if ($cp[0] -ne 'ok') { $l += ('{0}: {1} - {2}' -f $(if ($cp[0] -eq 'nao') { 'NÃO SERVE' } else { 'ressalva' }), $t.Nome, $cp[1]) } }
+    try { $l += ('Memória do próprio app: {0} MB' -f [math]::Round((Get-Process -Id $PID).PrivateMemorySize64 / 1MB)) } catch {}
+    $b += @{ T = 'MOTOR (perfil do PC e compatibilidade)'; L = $l }
     $l = @()
     foreach ($t in $script:Tweaks) {
         $on = $false; try { $on = Test-TweakReal $t } catch {}

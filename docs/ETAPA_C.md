@@ -76,3 +76,11 @@ A cada 45 s, só com a janela aberta, ele faz uma leitura leve do momento: tomad
 - A temperatura vem do sensor ACPI. Em PCs sem ele, a regra de calor nunca dispara.
 - O jogo só é reconhecido se estiver na biblioteca de Jogos (Steam, Epic ou adicionado à mão).
 - WDDM pela versão do driver é uma convenção da Microsoft que os fabricantes seguem. Um driver fora do padrão pode dar uma leitura errada (nesse caso, a regra só mostra "com ressalva", porque o 0 é ignorado).
+
+## Primeiro relatório da 4.5 no PC (10/12/2026 20:42)
+
+- Pontuação 100 (Widgets bloqueado fora da conta) ✅. Ventoinha ASUS respondendo em cada troca de modo ✅.
+- **Erro antigo achado no erro.log** (desde 08/12, várias vezes ao dia): `[math]::Max(0, bytes)` na liberação de memória. O PowerShell escolhe a versão inteira (Int32) e estoura com 2 a 7 GB. Resultado: o aviso "Memória liberada" e a soma dos ganhos falhavam. Corrigido na 4.5.1 (conta em double, também na Limpeza).
+- **OutOfMemory no desenho da janela (08/12 15:45)** depois de muito tempo na bandeja. Na 4.5.1, o app anota a própria memória a cada 10 min no `misa.log` e, acima de 900 MB só na bandeja, reinicia a si mesmo em silêncio. É uma proteção; a causa precisa das medições para ser achada.
+- O Relatório do PC ganhou o bloco **MOTOR**: perfil medido, o que não serve e o que tem ressalva, e a memória do próprio app.
+- Observação do relatório: o boot medido piorou de 41 s para 55 s. A **Inicialização Rápida está desligada** (não foi o Misa: não há backup dela) e isso, por definição, alonga o boot. Também estão desligados SysMain, indexação e compressão de memória, que em SSD com 20 GB não ganham nada. Fica a decisão do Misael em Otimizações (a IA marca SysMain e indexação como "melhor não").
