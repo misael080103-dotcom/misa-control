@@ -470,6 +470,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavManut" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Manutenção"/>
             <RadioButton x:Name="NavDrivers" Style="{StaticResource Nav}" Tag="&#xE964;" Content="Drivers"/>
             <RadioButton x:Name="NavInstalar" Style="{StaticResource Nav}" Tag="&#xE896;" Content="Instalar programas"/>
+            <RadioButton x:Name="NavBench" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Benchmark"/>
+            <RadioButton x:Name="NavHistDes" Style="{StaticResource Nav}" Tag="&#xE9D2;" Content="Histórico de desempenho"/>
             <RadioButton x:Name="NavVelocidade" Style="{StaticResource Nav}" Tag="&#xEC4A;" Content="Teste de velocidade"/>
             <RadioButton x:Name="NavRede" Style="{StaticResource Nav}" Tag="&#xE774;" Content="Rede e ping"/>
             <TextBlock Text="SISTEMA" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
@@ -1567,6 +1569,80 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <StackPanel x:Name="HistPanel"/>
               </StackPanel>
             </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="PagBench" Visibility="Collapsed">
+            <TextBlock Text="Benchmark" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Testes reais do processador, da memória e do disco, medidos agora neste PC. Cada resultado guarda as condições do teste e é comparado com a sua referência (o primeiro teste, ou o que você escolher)." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnBenchCpu" Style="{StaticResource Btn}" Content="Só processador"/>
+                    <Button x:Name="BtnBenchRam" Style="{StaticResource Btn}" Content="Só memória"/>
+                    <Button x:Name="BtnBenchDisco" Style="{StaticResource Btn}" Content="Só disco"/>
+                    <Button x:Name="BtnBenchTudo" Style="{StaticResource BtnOuro}" Content="Testar tudo" Margin="0"/>
+                  </StackPanel>
+                  <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="BenchTitulo" Text="Pronto para testar" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="BenchSub" Text="Leva uns 40 segundos. Para comparar de verdade, teste sempre do mesmo jeito: na tomada, no mesmo modo e com os mesmos programas abertos." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Grid x:Name="BenchBarraLinha" Visibility="Collapsed" Margin="0,14,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <ProgressBar x:Name="BenchBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
+                  <TextBlock x:Name="BenchFase" Grid.Column="1" Text="" MinWidth="220" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <UniformGrid x:Name="BenchGrade" Columns="3" Margin="0,0,0,0"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Placa de vídeo" Style="{StaticResource Secao}"/>
+                <TextBlock Text="A placa de vídeo não tem um teste sintético aqui de propósito: número de teste sintético quase nunca bate com o jogo. O jeito confiável é medir o FPS e o 1% low num jogo real, no mesmo trecho, antes e depois (Jogos &gt; FPS na tela)." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Testes anteriores" Style="{StaticResource Secao}" Margin="0,0,0,10"/>
+                <StackPanel x:Name="BenchHist"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="PagHistDes" Visibility="Collapsed">
+            <TextBlock Text="Histórico de desempenho" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Processador, memória e temperatura ao longo do tempo, em médias de 5 minutos. Usa a mesma medição do Monitor, sem custo extra: o app só guarda uma leitura a cada 10 segundos enquanto está aberto (inclusive na bandeja) e apaga o que passar de 30 dias." Style="{StaticResource Sub}"/>
+            <StackPanel Orientation="Horizontal" Margin="2,0,0,12">
+              <RadioButton x:Name="HistP24" Style="{StaticResource Pilula}" Content="24 horas" IsChecked="True" GroupName="HistPer"/>
+              <RadioButton x:Name="HistP7" Style="{StaticResource Pilula}" Content="7 dias" GroupName="HistPer"/>
+              <RadioButton x:Name="HistP30" Style="{StaticResource Pilula}" Content="30 dias" GroupName="HistPer"/>
+            </StackPanel>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                  <Rectangle Width="12" Height="3" Fill="#5AA9F0" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Processador (%)" FontSize="12" Foreground="#C9CED8" Margin="0,0,18,0"/>
+                  <Rectangle Width="12" Height="3" Fill="#C08CF0" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Memória (%)" FontSize="12" Foreground="#C9CED8" Margin="0,0,18,0"/>
+                  <Rectangle Width="12" Height="3" Fill="#F0B429" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Temperatura (°C)" FontSize="12" Foreground="#C9CED8"/>
+                </StackPanel>
+                <Grid Height="240">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <Grid>
+                    <TextBlock Text="100" FontSize="10.5" Foreground="#6E7684" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,-6,6,0"/>
+                    <TextBlock Text="50" FontSize="10.5" Foreground="#6E7684" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0"/>
+                    <TextBlock Text="0" FontSize="10.5" Foreground="#6E7684" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,6,-6"/>
+                  </Grid>
+                  <Border Grid.Column="1" BorderBrush="#2A2E36" BorderThickness="0,0,0,1">
+                    <Canvas x:Name="HistGrafico" ClipToBounds="True"/>
+                  </Border>
+                </Grid>
+                <Grid Margin="34,6,0,0">
+                  <TextBlock x:Name="HistIni" Text="" FontSize="11" Foreground="#6E7684" HorizontalAlignment="Left"/>
+                  <TextBlock x:Name="HistFim" Text="agora" FontSize="11" Foreground="#6E7684" HorizontalAlignment="Right"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <UniformGrid x:Name="HistResumo" Columns="4"/>
           </StackPanel>
 
           <!-- ========== VELOCIDADE ========== -->

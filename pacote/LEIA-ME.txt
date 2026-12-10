@@ -1,4 +1,4 @@
-﻿MISA CONTROL 4.5 BETA
+﻿MISA CONTROL 4.6 BETA
 Otimizador do Windows 10 e 11. Gratuito, sem assinatura, sem login e tudo que ele muda pode ser desfeito.
 Criado por Misael Rodrigues.
 
@@ -66,6 +66,14 @@ Mande para o Misael o arquivo erro.log. Para achar: aperte Windows + R, cole
 %LOCALAPPDATA%\MisaControl e dê Enter.
 
 Requisitos: Windows 10 ou 11 (64 bits). Não precisa instalar mais nada.
+
+NOVIDADES DA 4.6 (BETA, CANAL DE TESTES)
+- Benchmark (Ferramentas): mede de verdade o processador (1 núcleo e todos), a memória e o disco
+  (sem o cache do Windows). Cada teste guarda as condições (modo, tomada, temperatura) e é
+  comparado com a sua referência. Até 5% de diferença é variação normal.
+  A placa de vídeo não tem teste sintético de propósito: meça o FPS num jogo real.
+- Histórico de desempenho (Ferramentas): processador, memória e temperatura em 24 horas, 7 e 30 dias.
+- Corrige o erro ao liberar memória com números grandes (4.5.1).
 
 NOVIDADES DA 4.5 (BETA, CANAL DE TESTES)
 - Motor inteligente: o app mede o seu PC (RAM, vídeo, disco, Windows, bateria) e só libera as

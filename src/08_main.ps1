@@ -148,6 +148,7 @@ $script:W.Add_Closing({
 $script:W.Add_Closed({
     $script:Sync.Run = $false
     try { Save-Ganhos } catch {}
+    try { Save-AmostraHist } catch {}
     $script:TimerUI.Stop()
     try { [void](Stop-Fps) } catch {}
     try { if ($script:Overlay) { $script:Overlay.Close() } } catch {}

@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.5.1'
+$script:Versao = '4.6'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -2044,6 +2044,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavManut" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Manutenção"/>
             <RadioButton x:Name="NavDrivers" Style="{StaticResource Nav}" Tag="&#xE964;" Content="Drivers"/>
             <RadioButton x:Name="NavInstalar" Style="{StaticResource Nav}" Tag="&#xE896;" Content="Instalar programas"/>
+            <RadioButton x:Name="NavBench" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Benchmark"/>
+            <RadioButton x:Name="NavHistDes" Style="{StaticResource Nav}" Tag="&#xE9D2;" Content="Histórico de desempenho"/>
             <RadioButton x:Name="NavVelocidade" Style="{StaticResource Nav}" Tag="&#xEC4A;" Content="Teste de velocidade"/>
             <RadioButton x:Name="NavRede" Style="{StaticResource Nav}" Tag="&#xE774;" Content="Rede e ping"/>
             <TextBlock Text="SISTEMA" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
@@ -3143,6 +3145,80 @@ $script:XamlTexto = Convert-XamlDinamico @'
             </Border>
           </StackPanel>
 
+          <StackPanel x:Name="PagBench" Visibility="Collapsed">
+            <TextBlock Text="Benchmark" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Testes reais do processador, da memória e do disco, medidos agora neste PC. Cada resultado guarda as condições do teste e é comparado com a sua referência (o primeiro teste, ou o que você escolher)." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnBenchCpu" Style="{StaticResource Btn}" Content="Só processador"/>
+                    <Button x:Name="BtnBenchRam" Style="{StaticResource Btn}" Content="Só memória"/>
+                    <Button x:Name="BtnBenchDisco" Style="{StaticResource Btn}" Content="Só disco"/>
+                    <Button x:Name="BtnBenchTudo" Style="{StaticResource BtnOuro}" Content="Testar tudo" Margin="0"/>
+                  </StackPanel>
+                  <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="BenchTitulo" Text="Pronto para testar" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="BenchSub" Text="Leva uns 40 segundos. Para comparar de verdade, teste sempre do mesmo jeito: na tomada, no mesmo modo e com os mesmos programas abertos." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Grid x:Name="BenchBarraLinha" Visibility="Collapsed" Margin="0,14,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <ProgressBar x:Name="BenchBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
+                  <TextBlock x:Name="BenchFase" Grid.Column="1" Text="" MinWidth="220" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <UniformGrid x:Name="BenchGrade" Columns="3" Margin="0,0,0,0"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Placa de vídeo" Style="{StaticResource Secao}"/>
+                <TextBlock Text="A placa de vídeo não tem um teste sintético aqui de propósito: número de teste sintético quase nunca bate com o jogo. O jeito confiável é medir o FPS e o 1% low num jogo real, no mesmo trecho, antes e depois (Jogos &gt; FPS na tela)." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Testes anteriores" Style="{StaticResource Secao}" Margin="0,0,0,10"/>
+                <StackPanel x:Name="BenchHist"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="PagHistDes" Visibility="Collapsed">
+            <TextBlock Text="Histórico de desempenho" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Processador, memória e temperatura ao longo do tempo, em médias de 5 minutos. Usa a mesma medição do Monitor, sem custo extra: o app só guarda uma leitura a cada 10 segundos enquanto está aberto (inclusive na bandeja) e apaga o que passar de 30 dias." Style="{StaticResource Sub}"/>
+            <StackPanel Orientation="Horizontal" Margin="2,0,0,12">
+              <RadioButton x:Name="HistP24" Style="{StaticResource Pilula}" Content="24 horas" IsChecked="True" GroupName="HistPer"/>
+              <RadioButton x:Name="HistP7" Style="{StaticResource Pilula}" Content="7 dias" GroupName="HistPer"/>
+              <RadioButton x:Name="HistP30" Style="{StaticResource Pilula}" Content="30 dias" GroupName="HistPer"/>
+            </StackPanel>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                  <Rectangle Width="12" Height="3" Fill="#5AA9F0" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Processador (%)" FontSize="12" Foreground="#C9CED8" Margin="0,0,18,0"/>
+                  <Rectangle Width="12" Height="3" Fill="#C08CF0" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Memória (%)" FontSize="12" Foreground="#C9CED8" Margin="0,0,18,0"/>
+                  <Rectangle Width="12" Height="3" Fill="#F0B429" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Temperatura (°C)" FontSize="12" Foreground="#C9CED8"/>
+                </StackPanel>
+                <Grid Height="240">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <Grid>
+                    <TextBlock Text="100" FontSize="10.5" Foreground="#6E7684" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,-6,6,0"/>
+                    <TextBlock Text="50" FontSize="10.5" Foreground="#6E7684" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0"/>
+                    <TextBlock Text="0" FontSize="10.5" Foreground="#6E7684" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,6,-6"/>
+                  </Grid>
+                  <Border Grid.Column="1" BorderBrush="#2A2E36" BorderThickness="0,0,0,1">
+                    <Canvas x:Name="HistGrafico" ClipToBounds="True"/>
+                  </Border>
+                </Grid>
+                <Grid Margin="34,6,0,0">
+                  <TextBlock x:Name="HistIni" Text="" FontSize="11" Foreground="#6E7684" HorizontalAlignment="Left"/>
+                  <TextBlock x:Name="HistFim" Text="agora" FontSize="11" Foreground="#6E7684" HorizontalAlignment="Right"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <UniformGrid x:Name="HistResumo" Columns="4"/>
+          </StackPanel>
+
           <!-- ========== VELOCIDADE ========== -->
           <StackPanel x:Name="PagVelocidade" Visibility="Collapsed">
             <TextBlock Text="Teste de velocidade" Style="{StaticResource Titulo}"/>
@@ -3819,7 +3895,7 @@ $script:Paginas = [ordered]@{
     NavPainel = 'PagPainel'; NavPC = 'PagPC'; NavMonitor = 'PagMonitor'; NavTweaks = 'PagTweaks'
     NavStartup = 'PagStartup'; NavBloat = 'PagBloat'; NavPrio = 'PagPrio'; NavLimpeza = 'PagLimpeza'
     NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
-    NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'
+    NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'; NavBench = 'PagBench'; NavHistDes = 'PagHistDes'
     NavDrivers = 'PagDrivers'; NavRaioX = 'PagRaioX'; NavIA = 'PagIA'
 }
 $script:Visitado = @{}
@@ -3943,6 +4019,8 @@ function Invoke-CarregarPagina {
         'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {} }
         'PagRestaurar'  { Load-Historico }
         'PagJogos'      { if ($primeira) { Load-Jogos } }
+        'PagBench'      { Load-Bench }
+        'PagHistDes'    { Render-HistDes }
         'PagVelocidade' { if ($primeira) { Initialize-Velocimetro }; Load-VelHist }
         'PagFormatacao' { if ($primeira) { Render-Formatacao } }
     }
@@ -4548,6 +4626,7 @@ $script:TimerUI.Add_Tick({
     }
 
     try { Add-AmostraModo $s } catch {}
+    try { Add-AmostraHist $s } catch {}
     try { Test-TempAlta $s.Temp } catch {}
     if (-not $s.Ativo) { return }
     Push-Hist $script:Hist.Cpu $s.Cpu; Push-Hist $script:Hist.Ram $ramPct
@@ -11329,6 +11408,436 @@ $script:TimerAutocuidado.Add_Tick({
 $script:TimerAutocuidado.Start()
 
 # ================================================================
+#  BENCHMARK (testes reais de processador, memória e disco)
+#  O código de medição é C#, compilado só na primeira vez que o teste roda
+#  (se o Windows recusar, só o benchmark fica indisponível; o app segue).
+#  - Processador: SHA-256 em 1 MB, em MB/s, num núcleo e em todos ao mesmo tempo.
+#  - Memória: cópia de 256 MB, em GB/s.
+#  - Disco: arquivo de 512 MB no disco do Windows, SEM o cache do Windows
+#    (gravação e leitura sequenciais em MB/s e leitura aleatória de 4 KB em IOPS).
+#  Cada teste guarda as condições: modo, tomada/bateria, temperatura, pontuação.
+#  Comparação sempre contra a referência; variação de até 5% é ruído normal.
+# ================================================================
+$script:CodigoBench = @'
+using System;
+using System.Runtime.InteropServices;
+namespace Misa {
+  // Testes de desempenho de verdade (sem números inventados): processador, memória e disco
+  public static class Bench {
+    static double HashPorSeg(int ms) {
+      var sha = System.Security.Cryptography.SHA256.Create();
+      byte[] b = new byte[1 << 20]; new Random(7).NextBytes(b);
+      sha.ComputeHash(b);
+      var sw = System.Diagnostics.Stopwatch.StartNew(); long n = 0;
+      while (sw.ElapsedMilliseconds < ms) { sha.ComputeHash(b); n++; }
+      return n / sw.Elapsed.TotalSeconds; // MB/s de SHA-256
+    }
+    public static double CpuUm(int ms) { return HashPorSeg(ms); }
+    public static double CpuTodos(int ms) {
+      int t = Environment.ProcessorCount; double[] r = new double[t];
+      var th = new System.Threading.Thread[t];
+      for (int i = 0; i < t; i++) { int k = i; th[k] = new System.Threading.Thread(() => { r[k] = HashPorSeg(ms); }); th[k].Start(); }
+      double soma = 0; for (int i = 0; i < t; i++) { th[i].Join(); soma += r[i]; }
+      return soma;
+    }
+    // Cópia de memória: GB/s (lê + grava conta uma vez, como os testes "copy")
+    public static double Ram(int mb, int ms) {
+      byte[] a = new byte[mb << 20], b = new byte[mb << 20];
+      Buffer.BlockCopy(a, 0, b, 0, a.Length);
+      var sw = System.Diagnostics.Stopwatch.StartNew(); long bytes = 0;
+      while (sw.ElapsedMilliseconds < ms) { Buffer.BlockCopy(a, 0, b, 0, a.Length); bytes += a.Length; }
+      return bytes / sw.Elapsed.TotalSeconds / 1e9;
+    }
+    // Disco sem o cache do Windows (FILE_FLAG_NO_BUFFERING + buffer alinhado de VirtualAlloc)
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern IntPtr CreateFile(string n, uint acc, uint share, IntPtr sec, uint disp, uint flags, IntPtr tpl);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool ReadFile(IntPtr h, IntPtr buf, uint n, out uint lidos, IntPtr ov);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool WriteFile(IntPtr h, IntPtr buf, uint n, out uint esc, IntPtr ov);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetFilePointerEx(IntPtr h, long dist, IntPtr novo, uint modo);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll")] static extern bool FlushFileBuffers(IntPtr h);
+    [DllImport("kernel32.dll")] static extern IntPtr VirtualAlloc(IntPtr a, UIntPtr t, uint tipo, uint prot);
+    [DllImport("kernel32.dll")] static extern bool VirtualFree(IntPtr a, UIntPtr t, uint tipo);
+    const uint LER = 0x80000000, GRAVAR = 0x40000000, SEM_CACHE = 0x20000000, DIRETO = 0x80000000;
+    // Devolve { gravação MB/s, leitura MB/s, leitura aleatória 4K IOPS }
+    public static double[] Disco(string arquivo, int mb, int msAleatorio) {
+      double[] r = new double[3];
+      uint bloco = 4u << 20;
+      IntPtr buf = VirtualAlloc(IntPtr.Zero, (UIntPtr)bloco, 0x3000, 0x04);
+      if (buf == IntPtr.Zero) throw new Exception("sem memória para o teste");
+      try {
+        byte[] lixo = new byte[bloco]; new Random(3).NextBytes(lixo); Marshal.Copy(lixo, 0, buf, (int)bloco);
+        int blocos = Math.Max(1, (mb << 20) / (int)bloco);
+        IntPtr h = CreateFile(arquivo, GRAVAR, 0, IntPtr.Zero, 2, SEM_CACHE | DIRETO, IntPtr.Zero);
+        if (h == new IntPtr(-1)) throw new Exception("não consegui criar o arquivo de teste (" + Marshal.GetLastWin32Error() + ")");
+        var sw = System.Diagnostics.Stopwatch.StartNew(); uint x;
+        for (int i = 0; i < blocos; i++) { if (!WriteFile(h, buf, bloco, out x, IntPtr.Zero)) { CloseHandle(h); throw new Exception("falha ao gravar (" + Marshal.GetLastWin32Error() + ")"); } }
+        FlushFileBuffers(h); r[0] = (double)blocos * 4 / sw.Elapsed.TotalSeconds; CloseHandle(h);
+        h = CreateFile(arquivo, LER, 1, IntPtr.Zero, 3, SEM_CACHE, IntPtr.Zero);
+        if (h == new IntPtr(-1)) throw new Exception("não consegui abrir o arquivo de teste");
+        sw.Restart();
+        for (int i = 0; i < blocos; i++) { if (!ReadFile(h, buf, bloco, out x, IntPtr.Zero) || x == 0) break; }
+        r[1] = (double)blocos * 4 / sw.Elapsed.TotalSeconds;
+        var rnd = new Random(11); long setores = ((long)blocos * bloco) / 4096; long ops = 0;
+        sw.Restart();
+        while (sw.ElapsedMilliseconds < msAleatorio) {
+          long pos = (long)(rnd.NextDouble() * setores) * 4096;
+          SetFilePointerEx(h, pos, IntPtr.Zero, 0);
+          if (!ReadFile(h, buf, 4096, out x, IntPtr.Zero)) break; ops++;
+        }
+        r[2] = ops / sw.Elapsed.TotalSeconds;
+        CloseHandle(h);
+      } finally {
+        VirtualFree(buf, UIntPtr.Zero, 0x8000);
+        try { System.IO.File.Delete(arquivo); } catch { }
+      }
+      return r;
+    }
+  }
+}
+'@
+$script:ArqBench = Join-Path $script:DataDir 'benchmark.jsonl'
+$script:BenchSync = [hashtable]::Synchronized(@{ Pct = 0; Fase = '' })
+
+function Initialize-BenchTipo {
+    if ('Misa.Bench' -as [type]) { return $true }
+    try { Add-Type -TypeDefinition $script:CodigoBench -ErrorAction Stop; return $true }
+    catch { $script:BenchErro = $_.Exception.Message; Write-ErroLog ('Benchmark (compilar): ' + $_.Exception.Message); return $false }
+}
+
+$script:WorkBench = {
+    param($a)
+    $S = $a.Sync
+    $r = @{ Erro = $null }
+    try {
+        if ($a.Cpu) {
+            $S.Fase = 'Processador: um núcleo...'; $S.Pct = 5
+            $r.Cpu1 = [math]::Round([Misa.Bench]::CpuUm(4000), 1)
+            $S.Fase = 'Processador: todos os núcleos...'; $S.Pct = 25
+            $r.CpuN = [math]::Round([Misa.Bench]::CpuTodos(5000), 1)
+        }
+        if ($a.Ram) {
+            $S.Fase = 'Memória...'; $S.Pct = 50
+            $r.Ram = [math]::Round([Misa.Bench]::Ram(256, 3000), 2)
+            [GC]::Collect()
+        }
+        if ($a.Disco) {
+            $S.Fase = 'Disco: gravando e lendo 512 MB...'; $S.Pct = 62
+            $livre = (Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':')) -ErrorAction SilentlyContinue).Free
+            if ($livre -and $livre -lt 2GB) { throw 'menos de 2 GB livres no disco do Windows; libere espaço para testar o disco' }
+            $arq = Join-Path $env:TEMP ('misa_bench_' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.tmp')
+            $d = [Misa.Bench]::Disco($arq, 512, 4000)
+            $r.DiscoGrava = [math]::Round($d[0]); $r.DiscoLe = [math]::Round($d[1]); $r.Iops = [math]::Round($d[2])
+        }
+        $S.Pct = 100; $S.Fase = 'Pronto'
+    } catch { $r.Erro = $_.Exception.Message }
+    return $r
+}
+
+$script:ItensBench = @(
+    @{ K = 'Cpu1'; T = 'Processador · 1 núcleo'; U = 'MB/s'; Ic = 0xE950; Dica = 'Rapidez de um núcleo: abrir programas, jogos que usam poucos núcleos, plugins de áudio.' }
+    @{ K = 'CpuN'; T = 'Processador · todos'; U = 'MB/s'; Ic = 0xE950; Dica = 'Todos os núcleos juntos: renderizar, exportar, compactar, muitas faixas na DAW.' }
+    @{ K = 'Ram'; T = 'Memória'; U = 'GB/s'; Ic = 0xE964; Dica = 'Velocidade da RAM. Dual channel e frequência mudam muito este número.' }
+    @{ K = 'DiscoLe'; T = 'Disco · leitura'; U = 'MB/s'; Ic = 0xEDA2; Dica = 'Leitura sequencial sem cache: abrir arquivos grandes, carregar jogos.' }
+    @{ K = 'DiscoGrava'; T = 'Disco · gravação'; U = 'MB/s'; Ic = 0xEDA2; Dica = 'Gravação sequencial sem cache: copiar, salvar e exportar arquivos grandes.' }
+    @{ K = 'Iops'; T = 'Disco · aleatório 4K'; U = 'IOPS'; Ic = 0xEDA2; Dica = 'Leituras pequenas espalhadas: é o que deixa o Windows "esperto" no dia a dia.' }
+)
+
+function Get-BenchHist {
+    if (-not (Test-Path $script:ArqBench)) { return @() }
+    $l = @(); foreach ($x in @(Get-Content -LiteralPath $script:ArqBench -Encoding UTF8 -ErrorAction SilentlyContinue)) { if ($x) { try { $l += ($x | ConvertFrom-Json) } catch {} } }
+    return $l
+}
+# Referência: a escolhida pelo usuário ou o primeiro teste que mediu aquele item
+function Get-BenchRef([string]$K, $Hist) {
+    $id = Get-Config 'bench_ref' ''
+    if ($id) { $x = $Hist | Where-Object { $_.id -eq $id } | Select-Object -First 1; if ($x -and $null -ne $x.$K) { return $x } }
+    return ($Hist | Where-Object { $null -ne $_.$K } | Select-Object -First 1)
+}
+
+function Start-Bench([bool]$Cpu, [bool]$Ram, [bool]$Disco) {
+    $o = $script:UI
+    if ($script:BenchRodando) { return }
+    if (-not (Initialize-BenchTipo)) { Avisar ('O teste não pôde ser preparado neste PC: ' + $script:BenchErro) 'Benchmark indisponível' 'aviso'; return }
+    if (-not (Enter-Operacao 'Benchmark')) { return }
+    $script:BenchRodando = $true
+    foreach ($b in @($o.BtnBenchTudo, $o.BtnBenchCpu, $o.BtnBenchRam, $o.BtnBenchDisco)) { $b.IsEnabled = $false }
+    $o.BenchTitulo.Text = 'Testando... não mexa no PC até terminar'
+    $o.BenchSub.Text = 'Abrir programas durante o teste deixa o resultado menor do que o real.'
+    $o.BenchBarra.Value = 0; $o.BenchBarraLinha.Visibility = 'Visible'
+    $script:BenchSync.Pct = 0; $script:BenchSync.Fase = 'Começando...'
+    $script:BenchCond = @{
+        modo = (Get-ModoAtual); tomada = $null; temp0 = $script:Sync.Temp; pontuacao = (Get-Pontuacao)
+        resfriando = (Test-Resfriando)
+    }
+    try { $script:BenchCond.tomada = ([System.Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus.ToString() -eq 'Online') } catch {}
+    $script:TimerBench.Start()
+    Start-Async -Work $script:WorkBench -Arg @{ Sync = $script:BenchSync; Cpu = $Cpu; Ram = $Ram; Disco = $Disco } -Done {
+        param($r)
+        $script:BenchRodando = $false
+        $script:TimerBench.Stop()
+        Exit-Operacao
+        $o = $script:UI
+        foreach ($b in @($o.BtnBenchTudo, $o.BtnBenchCpu, $o.BtnBenchRam, $o.BtnBenchDisco)) { $b.IsEnabled = $true }
+        $o.BenchBarraLinha.Visibility = 'Collapsed'
+        if (-not $r -or $r.Erro) {
+            $e = 'o teste parou no meio'; if ($r -and $r.Erro) { $e = $r.Erro }
+            $o.BenchTitulo.Text = 'O teste não terminou'
+            $o.BenchSub.Text = $e
+            Write-ErroLog ('Benchmark: ' + $e)
+            return
+        }
+        $c = $script:BenchCond
+        $reg = [ordered]@{ id = ([guid]::NewGuid().ToString('N')).Substring(0, 8); data = (Get-Date).ToString('s'); versao = $script:Versao
+            modo = $c.modo; tomada = $c.tomada; resfriando = $c.resfriando; temp0 = $c.temp0; temp1 = $script:Sync.Temp; pontuacao = $c.pontuacao }
+        foreach ($i in $script:ItensBench) { if ($null -ne $r[$i.K]) { $reg[$i.K] = $r[$i.K] } }
+        try { Add-Content -LiteralPath $script:ArqBench -Value ($reg | ConvertTo-Json -Compress) -Encoding UTF8 } catch {}
+        Write-Log 'INFO' ('Benchmark: ' + (($script:ItensBench | Where-Object { $null -ne $r[$_.K] } | ForEach-Object { '{0}={1} {2}' -f $_.K, $r[$_.K], $_.U }) -join ', ') + " | modo $($c.modo)")
+        $o.BenchTitulo.Text = 'Teste concluído'
+        $o.BenchSub.Text = 'Resultados abaixo, comparados com a sua referência. Até 5% de diferença é variação normal entre um teste e outro.'
+        Load-Bench
+    }
+}
+$script:TimerBench = New-Object Windows.Threading.DispatcherTimer
+$script:TimerBench.Interval = [TimeSpan]::FromMilliseconds(300)
+$script:TimerBench.Add_Tick({
+    $o = $script:UI
+    $o.BenchBarra.BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty, (New-Anim $o.BenchBarra.Value ([double]$script:BenchSync.Pct) 280))
+    $o.BenchFase.Text = [string]$script:BenchSync.Fase
+})
+
+function Format-NumBench($v, [string]$U) {
+    if ($null -eq $v) { return '—' }
+    if ($U -eq 'GB/s') { return ('{0:N1}' -f [double]$v) }
+    return ('{0:N0}' -f [double]$v)
+}
+function Load-Bench {
+    $o = $script:UI
+    $h = @(Get-BenchHist)
+    $ult = $h | Select-Object -Last 1
+    $o.BenchGrade.Children.Clear()
+    foreach ($i in $script:ItensBench) {
+        $c = New-Card; $c.Margin = '0,0,0,12'
+        $sp = New-Object Windows.Controls.StackPanel
+        $topo = New-Object Windows.Controls.StackPanel; $topo.Orientation = 'Horizontal'
+        $ic = New-Icone $i.Ic 13 '#8B93A1'; $ic.Margin = '0,1,8,0'
+        [void]$topo.Children.Add($ic); [void]$topo.Children.Add((New-Tb $i.T.ToUpper() 11 'SemiBold' '#8B93A1'))
+        [void]$sp.Children.Add($topo)
+        $v = $null; if ($ult) { $v = $ult.($i.K) }
+        $linha = New-Object Windows.Controls.StackPanel; $linha.Orientation = 'Horizontal'; $linha.Margin = '0,8,0,0'
+        [void]$linha.Children.Add((New-Tb (Format-NumBench $v $i.U) 26 'Bold'))
+        $un = New-Tb (' ' + $i.U) 12.5 'Normal' '#8B93A1'; $un.VerticalAlignment = 'Bottom'; $un.Margin = '4,0,0,5'
+        [void]$linha.Children.Add($un)
+        [void]$sp.Children.Add($linha)
+        $ref = Get-BenchRef $i.K $h
+        $txt = 'Ainda sem teste.'; $cor = '#6E7684'
+        if ($null -ne $v -and $ref -and $ref.id -ne $ult.id -and [double]$ref.($i.K) -gt 0) {
+            $d = 100 * ([double]$v - [double]$ref.($i.K)) / [double]$ref.($i.K)
+            if ([math]::Abs($d) -lt 5) { $txt = ('{0:+0;-0;0}% contra a referência: dentro da variação normal' -f $d); $cor = '#8B93A1' }
+            elseif ($d -gt 0) { $txt = ('{0:+0}% melhor que a referência ({1})' -f $d, (Format-NumBench $ref.($i.K) $i.U)); $cor = '#3DD68C' }
+            else { $txt = ('{0:0}% pior que a referência ({1})' -f $d, (Format-NumBench $ref.($i.K) $i.U)); $cor = '#F0B429' }
+        } elseif ($null -ne $v) { $txt = 'Este é a referência. Teste de novo depois de otimizar para comparar.' }
+        $t = New-Tb $txt 11.5 'Normal' $cor; $t.Margin = '0,6,0,0'; $t.TextWrapping = 'Wrap'
+        [void]$sp.Children.Add($t)
+        $c.Child = $sp; $c.ToolTip = $i.Dica
+        [void]$o.BenchGrade.Children.Add($c)
+    }
+    Set-EspacoGrade $o.BenchGrade 12
+    # Histórico
+    $p = $o.BenchHist; $p.Children.Clear()
+    if ($h.Count -eq 0) { [void]$p.Children.Add((New-Tb 'Nenhum teste ainda.' 13 'Normal' '#8B93A1')); return }
+    $refId = Get-Config 'bench_ref' ''
+    $lista = @($h); [array]::Reverse($lista)
+    foreach ($x in ($lista | Select-Object -First 20)) {
+        $g = New-Object Windows.Controls.Grid; $g.Margin = '0,5,0,5'
+        foreach ($w in @('*', 'Auto')) { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $w; $g.ColumnDefinitions.Add($cd) }
+        $sp = New-Object Windows.Controls.StackPanel
+        $quando = ''; try { $quando = ([datetime]$x.data).ToString('dd/MM/yyyy HH:mm') } catch {}
+        $nomeModo = $script:Modos[[string]$x.modo].Nome; if (-not $nomeModo) { $nomeModo = [string]$x.modo }
+        $cond = '{0} · modo {1} · {2}{3}{4}' -f $quando, $nomeModo, $(if ($x.tomada) { 'na tomada' } elseif ($x.tomada -eq $false) { 'na bateria' } else { '' }), $(if ($x.temp0) { (' · ' + $x.temp0 + ' → ' + $x.temp1 + ' °C') } else { '' }), $(if ($x.resfriando) { ' · resfriando' } else { '' })
+        $tt = New-Tb $cond 12.5 'SemiBold' '#ECEEF2'
+        if ($x.id -eq $refId -or (-not $refId -and $x.id -eq $h[0].id)) { $tt.Text += '   (referência)'; $tt.Foreground = Brush '#E5B256' }
+        [void]$sp.Children.Add($tt)
+        $vals = @(); foreach ($i in $script:ItensBench) { if ($null -ne $x.($i.K)) { $vals += ('{0}: {1} {2}' -f $i.T, (Format-NumBench $x.($i.K) $i.U), $i.U) } }
+        $vv = New-Tb ($vals -join '   ·   ') 11.5 'Normal' '#8B93A1'; $vv.TextWrapping = 'Wrap'; $vv.Margin = '0,2,0,0'
+        [void]$sp.Children.Add($vv)
+        [void]$g.Children.Add($sp)
+        $b = New-Btn 'Usar como referência' $false $x.id { Set-Config 'bench_ref' ([string]$this.Tag); Show-Toast 'Referência trocada.' 'info'; Load-Bench }
+        $b.VerticalAlignment = 'Center'; $b.Margin = '12,0,0,0'
+        [Windows.Controls.Grid]::SetColumn($b, 1); [void]$g.Children.Add($b)
+        [void]$p.Children.Add($g)
+    }
+}
+$script:UI.BtnBenchTudo.Add_Click({ Start-Bench $true $true $true })
+$script:UI.BtnBenchCpu.Add_Click({ Start-Bench $true $false $false })
+$script:UI.BtnBenchRam.Add_Click({ Start-Bench $false $true $false })
+$script:UI.BtnBenchDisco.Add_Click({ Start-Bench $false $false $true })
+
+# ================================================================
+#  HISTÓRICO DE DESEMPENHO
+#  Aproveita a leitura que o Monitor já faz (nada de medição extra):
+#  guarda uma amostra a cada 10 s e grava a média a cada 5 minutos
+#  em historico_desempenho.csv. Mantém 30 dias.
+# ================================================================
+$script:ArqHistDes = Join-Path $script:DataDir 'historico_desempenho.csv'
+$script:HistAcc = @{ N = 0; Cpu = 0.0; Ram = 0.0; TempS = 0.0; TempN = 0; TempMax = $null; GpuS = 0.0; GpuN = 0; CpuMax = 0.0 }
+$script:HistUltAmostra = [datetime]::MinValue
+$script:HistUltGravacao = Get-Date
+$script:HistPeriodo = 24
+
+function Add-AmostraHist($s) {
+    if ($null -eq $s.Cpu) { return }
+    $agora = Get-Date
+    if (($agora - $script:HistUltAmostra).TotalSeconds -lt 10) { return }
+    $script:HistUltAmostra = $agora
+    $a = $script:HistAcc
+    $a.N++; $a.Cpu += [double]$s.Cpu
+    if ([double]$s.Cpu -gt $a.CpuMax) { $a.CpuMax = [double]$s.Cpu }
+    if ($s.RamTotal -gt 0) { $a.Ram += 100 * [double]$s.RamUso / [double]$s.RamTotal }
+    if ($s.Temp -and [double]$s.Temp -gt 15 -and [double]$s.Temp -lt 110) {
+        $a.TempS += [double]$s.Temp; $a.TempN++
+        if ($null -eq $a.TempMax -or [double]$s.Temp -gt $a.TempMax) { $a.TempMax = [double]$s.Temp }
+    }
+    if ($null -ne $s.Gpu) { $a.GpuS += [double]$s.Gpu; $a.GpuN++ }
+    if (($agora - $script:HistUltGravacao).TotalMinutes -ge 5 -and $a.N -ge 3) { Save-AmostraHist }
+}
+function Save-AmostraHist {
+    $a = $script:HistAcc
+    if ($a.N -lt 1) { return }
+    $ci = [Globalization.CultureInfo]::InvariantCulture
+    $t = ''; $tm = ''; $g = ''
+    if ($a.TempN -gt 0) { $t = ($a.TempS / $a.TempN).ToString('0.0', $ci); $tm = ([double]$a.TempMax).ToString('0', $ci) }
+    if ($a.GpuN -gt 0) { $g = ($a.GpuS / $a.GpuN).ToString('0.0', $ci) }
+    $linha = '{0};{1};{2};{3};{4};{5};{6};{7}' -f (Get-Date).ToString('s'), ($a.Cpu / $a.N).ToString('0.0', $ci), $a.CpuMax.ToString('0', $ci), ($a.Ram / $a.N).ToString('0.0', $ci), $t, $tm, $g, (Get-ModoAtual)
+    try {
+        if (-not (Test-Path $script:ArqHistDes)) { Set-Content -LiteralPath $script:ArqHistDes -Value 'data;cpu;cpu_max;ram;temp;temp_max;gpu;modo' -Encoding UTF8 }
+        Add-Content -LiteralPath $script:ArqHistDes -Value $linha -Encoding UTF8
+    } catch {}
+    $script:HistAcc = @{ N = 0; Cpu = 0.0; Ram = 0.0; TempS = 0.0; TempN = 0; TempMax = $null; GpuS = 0.0; GpuN = 0; CpuMax = 0.0 }
+    $script:HistUltGravacao = Get-Date
+    if ($script:PaginaAtual -eq 'PagHistDes') { Render-HistDes }
+}
+# Uma vez por abertura: tira o que passou de 30 dias
+function Optimize-HistDes {
+    try {
+        if (-not (Test-Path $script:ArqHistDes)) { return }
+        $l = @(Get-Content -LiteralPath $script:ArqHistDes -Encoding UTF8)
+        if ($l.Count -lt 2) { return }
+        $corte = (Get-Date).AddDays(-30).ToString('s')
+        $novas = @($l[0]) + @($l | Select-Object -Skip 1 | Where-Object { $_ -and $_.Substring(0, [math]::Min(19, $_.Length)) -ge $corte })
+        if ($novas.Count -lt $l.Count) { Set-Content -LiteralPath $script:ArqHistDes -Value $novas -Encoding UTF8 }
+    } catch {}
+}
+function Get-HistDes([int]$Horas) {
+    $r = New-Object System.Collections.Generic.List[object]
+    if (-not (Test-Path $script:ArqHistDes)) { return , $r }
+    $ci = [Globalization.CultureInfo]::InvariantCulture
+    $desde = (Get-Date).AddHours(-$Horas)
+    foreach ($x in (Get-Content -LiteralPath $script:ArqHistDes -Encoding UTF8 | Select-Object -Skip 1)) {
+        $c = $x.Split(';'); if ($c.Count -lt 8) { continue }
+        $d = [datetime]::MinValue; if (-not [datetime]::TryParse($c[0], $ci, 'None', [ref]$d)) { continue }
+        if ($d -lt $desde) { continue }
+        $n = { param($v) if ($v -eq '') { $null } else { [double]::Parse($v, $ci) } }
+        $r.Add(@{ D = $d; Cpu = (& $n $c[1]); CpuMax = (& $n $c[2]); Ram = (& $n $c[3]); Temp = (& $n $c[4]); TempMax = (& $n $c[5]); Gpu = (& $n $c[6]); Modo = $c[7] })
+    }
+    return , $r
+}
+# Junta pontos em blocos para o gráfico não passar de ~240 pontos
+function Group-HistDes($Pts, [int]$Horas) {
+    $min = [math]::Max(5, [math]::Ceiling($Horas * 60 / 240))
+    if ($min -le 5) { return , $Pts }
+    $out = New-Object System.Collections.Generic.List[object]
+    $grupo = $null; $chave = $null
+    foreach ($p in $Pts) {
+        $k = [math]::Floor($p.D.Ticks / ([TimeSpan]::FromMinutes($min).Ticks))
+        if ($k -ne $chave) {
+            if ($grupo) { $out.Add($grupo) }
+            $grupo = @{ D = $p.D; N = 0; Cpu = 0.0; Ram = 0.0; TempS = 0.0; TempN = 0 }; $chave = $k
+        }
+        $grupo.N++; $grupo.Cpu += $p.Cpu; $grupo.Ram += $p.Ram
+        if ($null -ne $p.Temp) { $grupo.TempS += $p.Temp; $grupo.TempN++ }
+    }
+    if ($grupo) { $out.Add($grupo) }
+    $res = New-Object System.Collections.Generic.List[object]
+    foreach ($g in $out) {
+        $t = $null; if ($g.TempN -gt 0) { $t = $g.TempS / $g.TempN }
+        $res.Add(@{ D = $g.D; Cpu = $g.Cpu / $g.N; Ram = $g.Ram / $g.N; Temp = $t })
+    }
+    return , $res
+}
+function Render-HistDes {
+    $o = $script:UI
+    $cv = $o.HistGrafico
+    $cv.Children.Clear()
+    $o.HistResumo.Children.Clear()
+    $h = $script:HistPeriodo
+    $pts = Get-HistDes $h
+    $o.HistIni.Text = $(if ($h -le 24) { 'há 24 horas' } elseif ($h -le 168) { 'há 7 dias' } else { 'há 30 dias' })
+    $w = $cv.ActualWidth; $alt = $cv.ActualHeight
+    if ($w -lt 20 -or $alt -lt 20) { $script:HistRedesenhar = $true; return }
+    if ($pts.Count -lt 2) {
+        $t = New-Tb 'Ainda juntando dados. O primeiro ponto aparece 5 minutos depois de abrir o app; com algumas horas o gráfico fica completo.' 13 'Normal' '#8B93A1'
+        $t.Width = $w; $t.TextAlignment = 'Center'; $t.TextWrapping = 'Wrap'
+        [Windows.Controls.Canvas]::SetTop($t, $alt / 2 - 20); [void]$cv.Children.Add($t)
+        return
+    }
+    $g = Group-HistDes $pts $h
+    $ini = (Get-Date).AddHours(-$h); $span = [double]((Get-Date) - $ini).TotalSeconds
+    $lacuna = [math]::Max(16, [math]::Ceiling($h * 60 / 240) * 3)
+    # linhas de grade (25, 50, 75)
+    foreach ($y in @(0.25, 0.5, 0.75)) {
+        $ln = New-Object Windows.Shapes.Line; $ln.X1 = 0; $ln.X2 = $w; $ln.Y1 = $alt * $y; $ln.Y2 = $alt * $y
+        $ln.Stroke = Brush '#22262D'; $ln.StrokeThickness = 1; $ln.StrokeDashArray = New-Object Windows.Media.DoubleCollection (@(4.0, 4.0))
+        [void]$cv.Children.Add($ln)
+    }
+    foreach ($serie in @(@{ K = 'Ram'; C = '#C08CF0' }, @{ K = 'Temp'; C = '#F0B429' }, @{ K = 'Cpu'; C = '#5AA9F0' })) {
+        $pl = $null; $ultD = $null
+        foreach ($p in $g) {
+            $v = $p[$serie.K]
+            if ($null -eq $v -or ($ultD -and ($p.D - $ultD).TotalMinutes -gt $lacuna)) { $pl = $null }
+            $ultD = $p.D
+            if ($null -eq $v) { continue }
+            if (-not $pl) {
+                $pl = New-Object Windows.Shapes.Polyline; $pl.Stroke = Brush $serie.C; $pl.StrokeThickness = 1.8
+                $pl.StrokeLineJoin = 'Round'; [void]$cv.Children.Add($pl)
+            }
+            $x = $w * ($p.D - $ini).TotalSeconds / $span
+            $yv = $alt - ($alt * [math]::Min(100, [math]::Max(0, [double]$v)) / 100)
+            $pl.Points.Add((New-Object Windows.Point ($x, $yv)))
+        }
+    }
+    # Resumo do período
+    $cpu = ($pts | ForEach-Object { $_.Cpu } | Measure-Object -Average).Average
+    $cpuMax = ($pts | ForEach-Object { $_.CpuMax } | Measure-Object -Maximum).Maximum
+    $ram = ($pts | ForEach-Object { $_.Ram } | Measure-Object -Average).Average
+    $tv = @($pts | Where-Object { $null -ne $_.Temp })
+    $tMed = $null; $tMax = $null
+    if ($tv.Count) { $tMed = ($tv | ForEach-Object { $_.Temp } | Measure-Object -Average).Average; $tMax = ($tv | ForEach-Object { $_.TempMax } | Measure-Object -Maximum).Maximum }
+    $horas = $pts.Count * 5 / 60
+    $cards = @(
+        @('PROCESSADOR', ('{0:0}%' -f $cpu), ('pico de {0:0}%' -f $cpuMax), '#5AA9F0')
+        @('MEMÓRIA', ('{0:0}%' -f $ram), 'média em uso', '#C08CF0')
+        @('TEMPERATURA', $(if ($null -ne $tMed) { '{0:0} °C' -f $tMed } else { '—' }), $(if ($null -ne $tMax) { 'máxima de {0:0} °C' -f $tMax } else { 'sensor não informa' }), '#F0B429')
+        @('TEMPO MEDIDO', $(if ($horas -lt 1) { '{0:0} min' -f ($horas * 60) } else { '{0:0.#} h' -f $horas }), 'com o app aberto', '#8B93A1')
+    )
+    foreach ($c in $cards) {
+        $b = New-Card; $b.Margin = '0,0,0,12'
+        $sp = New-Object Windows.Controls.StackPanel; $sp.HorizontalAlignment = 'Center'
+        $t1 = New-Tb $c[0] 11 'SemiBold' $c[3]; $t1.HorizontalAlignment = 'Center'
+        $t2 = New-Tb $c[1] 24 'Bold'; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,6,0,0'
+        $t3 = New-Tb $c[2] 11.5 'Normal' '#8B93A1'; $t3.HorizontalAlignment = 'Center'; $t3.Margin = '0,2,0,0'
+        [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3)
+        $b.Child = $sp; [void]$o.HistResumo.Children.Add($b)
+    }
+    Set-EspacoGrade $o.HistResumo 12
+}
+$script:UI.HistGrafico.Add_SizeChanged({ if ($script:PaginaAtual -eq 'PagHistDes') { Render-HistDes } })
+$script:UI.HistP24.Add_Checked({ $script:HistPeriodo = 24; Render-HistDes })
+$script:UI.HistP7.Add_Checked({ $script:HistPeriodo = 168; Render-HistDes })
+$script:UI.HistP30.Add_Checked({ $script:HistPeriodo = 720; Render-HistDes })
+Optimize-HistDes
+
+# ================================================================
 #  INICIALIZAÇÃO DO APP
 # ================================================================
 Set-Splash 'Quase pronto...'
@@ -11478,6 +11987,7 @@ $script:W.Add_Closing({
 $script:W.Add_Closed({
     $script:Sync.Run = $false
     try { Save-Ganhos } catch {}
+    try { Save-AmostraHist } catch {}
     $script:TimerUI.Stop()
     try { [void](Stop-Fps) } catch {}
     try { if ($script:Overlay) { $script:Overlay.Close() } } catch {}

@@ -235,7 +235,7 @@ $script:Paginas = [ordered]@{
     NavPainel = 'PagPainel'; NavPC = 'PagPC'; NavMonitor = 'PagMonitor'; NavTweaks = 'PagTweaks'
     NavStartup = 'PagStartup'; NavBloat = 'PagBloat'; NavPrio = 'PagPrio'; NavLimpeza = 'PagLimpeza'
     NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
-    NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'
+    NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'; NavBench = 'PagBench'; NavHistDes = 'PagHistDes'
     NavDrivers = 'PagDrivers'; NavRaioX = 'PagRaioX'; NavIA = 'PagIA'
 }
 $script:Visitado = @{}
@@ -359,6 +359,8 @@ function Invoke-CarregarPagina {
         'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {} }
         'PagRestaurar'  { Load-Historico }
         'PagJogos'      { if ($primeira) { Load-Jogos } }
+        'PagBench'      { Load-Bench }
+        'PagHistDes'    { Render-HistDes }
         'PagVelocidade' { if ($primeira) { Initialize-Velocimetro }; Load-VelHist }
         'PagFormatacao' { if ($primeira) { Render-Formatacao } }
     }
@@ -964,6 +966,7 @@ $script:TimerUI.Add_Tick({
     }
 
     try { Add-AmostraModo $s } catch {}
+    try { Add-AmostraHist $s } catch {}
     try { Test-TempAlta $s.Temp } catch {}
     if (-not $s.Ativo) { return }
     Push-Hist $script:Hist.Cpu $s.Cpu; Push-Hist $script:Hist.Ram $ramPct

@@ -1,6 +1,6 @@
 {
-  "versao": "4.5.1",
+  "versao": "4.6",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "4625624457731B60E6603C80D6D55F6F59BCF658D5E4EB6B95D88EF5A2D435F6",
-  "notas": "Beta 4.5.1: corrige o erro ao liberar memória (números grandes), autocuidado de memória do app e o motor no Relatório do PC."
+  "sha256": "6AAD568EA71113483ACBC9431549F1209C931098B8C53276B427DA04984904E6",
+  "notas": "Beta 4.6: Benchmark real (processador, memória e disco, com comparação contra a referência) e Histórico de desempenho (24 h, 7 e 30 dias). Inclui as correções da 4.5.1."
 }
