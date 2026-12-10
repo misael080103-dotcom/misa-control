@@ -52,3 +52,23 @@ Branch `feature/cloud-boost-evolution`. Nada disso está na `main`, então os us
 - O botão "Desfazer" de uma otimização usa o backup original. Se ela já foi desfeita por outro caminho, o diário avisa que não pôde voltar, e não força nada.
 - Remoção de apps continua sem volta automática (nenhuma API do Windows reinstala um app da Store de forma confiável sem a Store).
 - O registro só começa nesta versão: o que foi feito antes aparece no "Histórico anterior", sem antes e depois.
+
+## Resultado do primeiro teste no PC (10/12/2026, 4.4 beta)
+
+Registro exportado pelo Misael (ASUS VivoBook, Windows 11 Pro build 26300):
+
+| Item testado | Resultado |
+|---|---|
+| Diário: modos (Equilíbrio, Desempenho, Turbo) | ✅ anotado com antes e depois |
+| Desfazer troca de modo | ✅ (as linhas viraram "DESFEITO" e o modo voltou) |
+| Diário: Inicialização (atalho do Ableton) | ✅ guardou os bytes originais de aprovação |
+| Desfazer Inicialização (ligar e desligar) | ✅ voltou aos bytes originais |
+| Exportar o registro | ✅ |
+| Otimização "Desligar Widgets" | ❌ o valor `HKLM\SOFTWARE\Policies\Microsoft\Dsh\AllowNewsAndInterests` não grava neste PC (continua "não existe" depois de aplicar). É o "21 de 22" que aparecia desde as versões antigas. |
+| Clique duplo na Inicialização | ⚠️ gerou "desligado" e "ligado" no mesmo segundo |
+
+Correções na 4.4.1 beta:
+- Quando nenhuma parte de uma otimização (só de registro) grava, ela é marcada **"Bloqueado pelo Windows neste PC"**, sai da pontuação e do Boost, e o diário traz o motivo (o erro do Windows ou "o valor sumiu logo depois"). Se um dia gravar, ela volta a contar sozinha.
+- O toggle da Inicialização ignora um segundo clique em menos de 0,45 s.
+
+Ainda falta testar: Boost com "Desfazer o conjunto", DNS, Integridade de Memória, trava de operação e autoteste no `misa.log`.

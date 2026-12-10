@@ -296,7 +296,7 @@ $script:UI.BtnInstUpgrade.Add_Click({
 # ---- Windows recém-formatado ----
 function Invoke-Recomendados {
     $n = 0
-    foreach ($t in @($script:Tweaks | Where-Object { $_.Rec })) {
+    foreach ($t in (Get-TweaksRec)) {
         if (-not (Test-Tweak $t)) { try { Invoke-Tweak $t; $n++ } catch {} }
     }
     return $n

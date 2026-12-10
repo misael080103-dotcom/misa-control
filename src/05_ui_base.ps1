@@ -371,7 +371,7 @@ $script:UI.LogoArea.Add_MouseLeftButtonUp({ Ir-Para 'NavPainel' })
 
 # ---------------- Pontuação ----------------
 function Get-PctAtual {
-    $rec = @($script:Tweaks | Where-Object { $_.Rec })
+    $rec = Get-TweaksRec
     if ($rec.Count -eq 0) { return 100 }
     $ok = @($rec | Where-Object { Test-Tweak $_ }).Count
     return [int][math]::Round(100 * $ok / $rec.Count)
@@ -398,7 +398,7 @@ function Set-Arco([int]$Pct) {
     $script:UI.ArcoScore.Data = Get-ArcoGeo 100 100 93 -90 (360 * $Pct / 100)
 }
 function Update-Score {
-    $rec = @($script:Tweaks | Where-Object { $_.Rec })
+    $rec = Get-TweaksRec
     $ok = @($rec | Where-Object { Test-Tweak $_ }).Count
     $pct = 100; if ($rec.Count -gt 0) { $pct = [int][math]::Round(100 * $ok / $rec.Count) }
     $script:UI.TxtScore.Text = "$pct"
@@ -657,7 +657,7 @@ function Add-BoostLinha([string]$Texto, [string]$Tipo = 'ok') {
     $script:UI.BoostRolagem.ScrollToEnd()
 }
 function Start-Boost {
-    $pend = @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-Tweak $_) })
+    $pend = @(Get-TweaksRec | Where-Object { -not (Test-Tweak $_) })
     $txt = "Vou aplicar $($pend.Count) otimizações recomendadas e colocar o PC no modo Desempenho.`n`nAntes, crio um ponto de restauração do Windows, e cada ajuste pode ser desfeito depois em Otimizações ou Restauração."
     if ($pend.Count -eq 0) { $txt = "As otimizações recomendadas já estão todas ativas. Quer mesmo assim garantir o modo Desempenho e criar um ponto de restauração novo?" }
     if (-not (Confirmar $txt 'Aplicar o Boost?' 'Aplicar Boost')) { return }
@@ -699,7 +699,7 @@ function Start-Boost {
             Add-BoostLinha 'Modo Desempenho ativado'
         }
         Exit-Operacao
-        $script:BoostFalhas = @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-Tweak $_) })
+        $script:BoostFalhas = @(Get-TweaksRec | Where-Object { -not (Test-Tweak $_) })
         $o.BoostBarra.Value = 100
         $depois = Update-Score
         if ($script:Visitado['PagTweaks']) { Render-Tweaks }

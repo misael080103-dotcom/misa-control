@@ -1,6 +1,6 @@
 {
-  "versao": "4.4",
+  "versao": "4.4.1",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "FC71025F5150C6D9F5D5F484DEDC52CFECDDA1F23FB9DDC55A7092557D7B0E54",
-  "notas": "Beta 4.4: Central de Restauração com registro de tudo o que muda e desfazer item a item ou em conjunto."
+  "sha256": "0504B456D45B7A27E9FC903011F4D3FC1C3305FC818A833B762E817086EE00F2",
+  "notas": "Beta 4.4.1: otimização que o Windows protege neste PC (ex.: Widgets) sai da pontuação e do Boost, com o motivo no registro. Clique duplo na Inicialização não liga e desliga junto."
 }

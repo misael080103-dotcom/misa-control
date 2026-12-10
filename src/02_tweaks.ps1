@@ -259,6 +259,20 @@ $script:ArqSvcIgnorar = Join-Path $script:DataDir 'svc_ignorar.txt'
 $script:SvcIgnorar = @()
 if (Test-Path $script:ArqSvcIgnorar) { $script:SvcIgnorar = @(Get-Content -LiteralPath $script:ArqSvcIgnorar | Where-Object { $_ }) }
 $script:Estado = @{}
+# Otimizações que o Windows não deixa gravar neste PC (chave protegida). Saem da pontuação e do Boost
+# até alguma gravação dar certo, para o painel não ficar eternamente em "21 de 22".
+$script:ArqTwBloqueados = Join-Path $script:DataDir 'tw_bloqueados.txt'
+$script:TwBloqueados = @()
+if (Test-Path $script:ArqTwBloqueados) { $script:TwBloqueados = @(Get-Content -LiteralPath $script:ArqTwBloqueados | Where-Object { $_ }) }
+function Test-TweakBloqueado($t) { return ($script:TwBloqueados -contains $t.Id) }
+function Get-TweaksRec { return @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-TweakBloqueado $_) }) }
+function Set-TweakBloqueado($t, [bool]$Bloq) {
+    $tem = ($script:TwBloqueados -contains $t.Id)
+    if ($Bloq -and -not $tem) { $script:TwBloqueados += $t.Id }
+    elseif (-not $Bloq -and $tem) { $script:TwBloqueados = @($script:TwBloqueados | Where-Object { $_ -ne $t.Id }) }
+    else { return }
+    try { Set-Content -LiteralPath $script:ArqTwBloqueados -Value $script:TwBloqueados } catch {}
+}
 
 function Get-Tweak([string]$Id) { return ($script:Tweaks | Where-Object { $_.Id -eq $Id } | Select-Object -First 1) }
 
@@ -327,9 +341,14 @@ function Invoke-Tweak($t) {
         if ($t.Backup) { try { $b.Custom = & $t.Backup } catch {} }
         $b | Export-Clixml -LiteralPath $arq
     }
+    $falhasReg = @(); $partesReg = 0
     foreach ($r in @($t.Reg)) {
         if (-not $r) { continue }
-        try { Set-RegValue $r.P $r.N $r.T $r.V } catch { Write-ErroLog ("Registro bloqueado: {0}\{1} - {2}" -f $r.P, $r.N, $_.Exception.Message) }
+        $partesReg++
+        try { Set-RegValue $r.P $r.N $r.T $r.V } catch {
+            Write-ErroLog ("Registro bloqueado: {0}\{1} - {2}" -f $r.P, $r.N, $_.Exception.Message)
+            $falhasReg += ('{0}\{1}: {2}' -f $r.P, $r.N, $_.Exception.Message)
+        }
     }
     foreach ($s in @($t.Svc)) {
         if (-not $s) { continue }
@@ -350,6 +369,15 @@ function Invoke-Tweak($t) {
     Write-Historico 'Aplicado' $t.Nome
     $res = 'ok'; if (-not $script:Estado[$t.Id]) { $res = 'parcial' }; if ($erroApply) { $res = 'falhou' }
     $obs = ''; if ($erroApply) { $obs = $erroApply } elseif ($res -eq 'parcial') { $obs = 'O Windows não aceitou todas as partes (veja "O que muda exatamente?").' }
+    if ($falhasReg.Count) { $obs = ($obs + ' Motivo: ' + ($falhasReg -join ' ; ')).Trim() }
+    # Todas as gravações de registro recusadas e nada mais a fazer: o Windows protege essa chave aqui
+    if ($script:Estado[$t.Id]) { Set-TweakBloqueado $t $false }
+    $naoPegou = @(@($t.Reg) | Where-Object { $_ -and [string](Get-RegValue $_.P $_.N) -ne [string]$_.V }).Count
+    if ($naoPegou -and -not $falhasReg.Count) { $obs += ' A gravação foi aceita, mas o valor sumiu logo depois (o Windows ou outro programa desfez).' }
+    if ($partesReg -gt 0 -and $naoPegou -eq $partesReg -and -not $t.Svc -and -not $t.Apply) {
+        Set-TweakBloqueado $t $true
+        $obs += ' O Windows protege essa configuração neste PC; ela saiu da pontuação e do Boost.'
+    }
     [void](Add-Diario 'Otimização' $t.Nome 'Aplicada' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'tweak'; Id = $t.Id } $obs)
     if ($erroApply) { throw $erroApply }
 }
@@ -403,7 +431,7 @@ function Test-DefinicoesTweaks {
 }
 
 function Get-Pontuacao {
-    $rec = @($script:Tweaks | Where-Object { $_.Rec })
+    $rec = Get-TweaksRec
     if ($rec.Count -eq 0) { return 100 }
     $ok = @($rec | Where-Object { Test-Tweak $_ }).Count
     return [int][math]::Round(100 * $ok / $rec.Count)

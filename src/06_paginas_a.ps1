@@ -289,6 +289,7 @@ function Render-Tweaks {
             $cg = $script:CoresGanho[$t.Ganho]
             [void]$topo.Children.Add((New-Selo ("Ganho: " + $t.Ganho) $cg[0] $cg[1]))
             if ($t.Rec) { [void]$topo.Children.Add((New-Selo 'Boost' '#2A2A2A' '#C9CED8')) }
+            if (Test-TweakBloqueado $t) { $sb = New-Selo 'Bloqueado pelo Windows neste PC' '#2B2410' '#F0B429'; $sb.ToolTip = 'O Windows não deixou gravar essa configuração aqui. Ela não conta na pontuação.'; [void]$topo.Children.Add($sb) }
             if ($t.Reiniciar) { [void]$topo.Children.Add((New-Selo 'Reiniciar' '#2A2A2A' '#C9CED8')) }
             $vd = Get-IaVeredito $t
             $ev = $script:EstiloVeredito[$vd[0]]
@@ -495,6 +496,9 @@ function Load-Startup {
             $tg.Tag = $chave; $tg.IsChecked = $it.Ativo
             $tg.Add_Click({
                 $item = $script:StartupItens[$this.Tag]
+                # Clique duplo rápido virava "desliga e liga" no mesmo segundo: ignora o segundo clique
+                if ($script:UltCliqueStartup -and ((Get-Date) - $script:UltCliqueStartup).TotalMilliseconds -lt 450) { $this.IsChecked = $item.Ativo; return }
+                $script:UltCliqueStartup = Get-Date
                 try { Set-StartupItem $item ([bool]$this.IsChecked); $item.Ativo = [bool]$this.IsChecked } catch { Set-Status ("Erro: " + $_.Exception.Message) }
                 $at = @($script:StartupItens.Values | Where-Object { $_.Ativo }).Count
                 $script:UI.TxtStartupInfo.Text = "$at de $($script:StartupItens.Count) programas abrem com o Windows."
