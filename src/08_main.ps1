@@ -34,6 +34,7 @@ Write-Log 'INFO' ('Abrindo v' + $script:Versao + $(if (Test-Admin) { ' (administ
 [void](Test-DefinicoesTweaks)
 Save-PlanoOriginal
 Update-EstadoTweaks
+Start-PerfilPc
 try { Repair-Grades $script:W } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
 try { Set-LarguraAuto $script:UI.ManutPanel 300 14 } catch {}
 Initialize-RamPente

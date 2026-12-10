@@ -536,6 +536,25 @@ $script:XamlTexto = Convert-XamlDinamico @'
               </Grid>
             </Border>
 
+            <Border x:Name="SugCard" Style="{StaticResource Card}" BorderBrush="#2E4A66" Background="#141C26" Visibility="Collapsed" Margin="0,0,0,18">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border Width="42" Height="42" CornerRadius="21" Background="#1B2836" VerticalAlignment="Center" Margin="0,0,16,0">
+                  <TextBlock x:Name="SugIcone" Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#5AA9F0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="SUGESTÃO DA MISA IA" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
+                  <TextBlock x:Name="SugTitulo" Text="" FontSize="14.5" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="SugTexto" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                  <Button x:Name="BtnSugAplicar" Style="{StaticResource BtnOuro}" Content="Fazer isso"/>
+                  <Button x:Name="BtnSugIgnorar" Style="{StaticResource Btn}" Content="Agora não"/>
+                  <Button x:Name="BtnSugNunca" Style="{StaticResource BtnLink}" Content="Não sugerir isso" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
             <TextBlock Text="MODO DE DESEMPENHO" Style="{StaticResource Rotulo}" Margin="2,0,0,10"/>
             <UniformGrid Columns="5" Margin="0,0,-12,18">
               <RadioButton x:Name="ModoEconomia" Style="{StaticResource Modo}" Tag="economia">
@@ -1447,6 +1466,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Animações dos modos" FontSize="13.5" FontWeight="SemiBold"/>
                     <TextBlock Text="Plantinhas, ventinho, raios, chamas e brilhos. Aparecem por alguns segundos quando você troca de modo e depois param." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,16,0,0">
+                  <CheckBox x:Name="ChkSugestoes" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Sugestões da Misa IA no Painel" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock Text="Quando fizer sentido (bateria baixa, PC quente, memória cheia, DAW ou jogo aberto), aparece uma sugestão no Painel. Nada muda sem você clicar. Ligar de novo traz de volta as sugestões que você calou." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
                 <DockPanel Margin="0,16,0,0">

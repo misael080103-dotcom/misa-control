@@ -8,8 +8,8 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.4.4'
-$script:Beta = $false
+$script:Versao = '4.5'
+$script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -1064,7 +1064,7 @@ $script:ArqTwBloqueados = Join-Path $script:DataDir 'tw_bloqueados.txt'
 $script:TwBloqueados = @()
 if (Test-Path $script:ArqTwBloqueados) { $script:TwBloqueados = @(Get-Content -LiteralPath $script:ArqTwBloqueados | Where-Object { $_ }) }
 function Test-TweakBloqueado($t) { return ($script:TwBloqueados -contains $t.Id) }
-function Get-TweaksRec { return @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-TweakBloqueado $_) }) }
+function Get-TweaksRec { return @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-TweakBloqueado $_) -and -not (Test-TweakIncompativel $_) }) }
 function Set-TweakBloqueado($t, [bool]$Bloq) {
     $tem = ($script:TwBloqueados -contains $t.Id)
     if ($Bloq -and -not $tem) { $script:TwBloqueados += $t.Id }
@@ -1121,6 +1121,12 @@ function Get-EstadoTweak($t) {
 }
 
 function Invoke-Tweak($t) {
+    # O motor nunca aplica o que não serve para este PC (vale para Boost, perfis, IA e botão)
+    $cp = Get-Compat $t
+    if ($cp[0] -eq 'nao') {
+        [void](Add-Diario 'Otimização' $t.Nome 'Não aplicada' '' '' 'falhou' $null ('Não serve para este PC: ' + $cp[1]))
+        throw ('Não serve para este PC: ' + $cp[1])
+    }
     $antesDiario = Get-EstadoTweak $t
     $arq = Join-Path $script:BackupDir ($t.Id + '.xml')
     if (-not (Test-Path $arq)) {
@@ -1257,6 +1263,155 @@ function Get-DetalheTweak($t) {
     if ($t.Reiniciar) { $linhas += ''; $linhas += 'Precisa reiniciar o PC para valer.' }
     $linhas += ''; $linhas += 'Antes de aplicar, o Misa Control guarda o valor original para poder desfazer.'
     return ($linhas -join "`n")
+}
+
+# ================================================================
+#  MOTOR INTELIGENTE
+#  1) Perfil do PC: o hardware e o Windows medidos de verdade (em segundo
+#     plano ao abrir, guardado em perfil_pc.json para valer já na próxima vez).
+#  2) Ficha de cada otimização: justificativa técnica, benefício, risco e
+#     uma regra de compatibilidade que olha o perfil do PC.
+#  3) Regra "nao" = incompatível: nunca é aplicada (nem pelo Boost, perfis
+#     ou IA) e não conta na pontuação. "cuidado" = pode, mas com ressalva.
+# ================================================================
+$script:ArqPerfilPc = Join-Path $script:DataDir 'perfil_pc.json'
+$script:PerfilPc = $null
+try { if (Test-Path $script:ArqPerfilPc) { $script:PerfilPc = Get-Content -LiteralPath $script:ArqPerfilPc -Raw -Encoding UTF8 | ConvertFrom-Json } } catch {}
+
+$script:WorkPerfilPc = {
+    $P = @{ Data = (Get-Date).ToString('s') }
+    try {
+        $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop
+        $bat = @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue)
+        $P.Bateria = ($bat.Count -gt 0)
+        $P.Notebook = ($cs.PCSystemType -eq 2) -or $P.Bateria
+        $P.RamGB = [int][math]::Round([double]$cs.TotalPhysicalMemory / 1GB)
+        $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+        $P.Cpu = ([string]$cpu.Name).Trim(); $P.Nucleos = [int]$cpu.NumberOfCores; $P.Threads = [int]$cpu.NumberOfLogicalProcessors
+        $P.CpuMarca = $(if ($P.Cpu -match 'AMD') { 'AMD' } elseif ($P.Cpu -match 'Intel') { 'Intel' } else { 'outra' })
+        # Vídeo: o primeiro número da versão do driver é a versão do WDDM (ex.: 31.0.101... = WDDM 3.1)
+        $gpus = @()
+        foreach ($g in @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue)) {
+            if ([string]$g.Name -match 'Basic Display|Remote|Virtual|Parsec|Meta') { continue }
+            $w = 0; try { $w = [int](([string]$g.DriverVersion).Split('.')[0]) } catch {}
+            $gpus += @{ Nome = [string]$g.Name; Wddm = $w; Dedicada = ([string]$g.Name -match 'NVIDIA|Radeon RX|Radeon Pro|Radeon \(TM\) RX|Arc\(TM\) A|Arc A|Arc B') }
+        }
+        $P.Gpus = $gpus
+        $P.GpuDedicada = (@($gpus | Where-Object { $_.Dedicada }).Count -gt 0)
+        $P.WddmMax = 0; foreach ($g in $gpus) { if ($g.Wddm -gt $P.WddmMax) { $P.WddmMax = $g.Wddm } }
+        # Disco do Windows
+        try {
+            $part = Get-Partition -DriveLetter C -ErrorAction Stop
+            $d = Get-PhysicalDisk | Where-Object { $_.DeviceId -eq [string]$part.DiskNumber } | Select-Object -First 1
+            $P.Disco = ('{0} ({1}, {2})' -f $d.FriendlyName, $d.MediaType, $d.BusType)
+            $P.Ssd = ([string]$d.MediaType -eq 'SSD' -or [string]$d.BusType -eq 'NVMe')
+            $P.Hdd = ([string]$d.MediaType -eq 'HDD')
+        } catch { $P.Ssd = $true; $P.Hdd = $false }
+        # Windows
+        $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
+        $P.Build = [int]$cv.CurrentBuildNumber
+        $P.Win11 = ($P.Build -ge 22000)
+        $P.Edicao = [string]$cv.EditionID
+        $P.Versao = [string]$cv.DisplayVersion
+        # Integridade de Memória (HVCI) rodando agora?
+        try { $dg = Get-CimInstance -Namespace root/Microsoft/Windows/DeviceGuard -ClassName Win32_DeviceGuard -ErrorAction Stop; $P.Hvci = (@($dg.SecurityServicesRunning) -contains 2) } catch { $P.Hvci = $null }
+        # Hibernação (sem ela a Inicialização Rápida não existe)
+        try { $h = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -ErrorAction Stop).HibernateEnabled; $P.Hibernacao = ($h -ne 0) } catch { $P.Hibernacao = $true }
+    } catch { $P.Erro = $_.Exception.Message }
+    return $P
+}
+
+function Start-PerfilPc {
+    Start-Async -Work $script:WorkPerfilPc -Done {
+        param($P)
+        if (-not $P -or $P.Erro) { if ($P) { Write-Log 'AVISO' ('Perfil do PC: ' + $P.Erro) }; return }
+        try { ($P | ConvertTo-Json -Depth 5) | Set-Content -LiteralPath $script:ArqPerfilPc -Encoding UTF8 } catch {}
+        $script:PerfilPc = (($P | ConvertTo-Json -Depth 5) | ConvertFrom-Json)
+        Write-Log 'INFO' ('Perfil do PC: {0} GB, {1}, vídeo {2} (WDDM {3}), {4}, build {5}, {6}' -f $P.RamGB, $(if ($P.Notebook) { 'notebook' } else { 'desktop' }), (($P.Gpus | ForEach-Object { $_.Nome }) -join ' + '), $P.WddmMax, $(if ($P.Ssd) { 'SSD' } else { 'HD' }), $P.Build, $P.Edicao)
+        try { Update-EstadoTweaks; Update-Score | Out-Null; if ($script:Visitado['PagTweaks']) { Render-Tweaks } } catch {}
+    }
+}
+
+# ---------- Ficha técnica de cada otimização ----------
+# Compat recebe o perfil ($P) e devolve @('ok'|'cuidado'|'nao', 'motivo para este PC')
+$script:Fichas = @{
+    power_throttling = @{ Por = 'O Windows reduz a frequência (EcoQoS) de programas que considera em segundo plano. Um app minimizado, como DAW, render ou download, fica mais lento.'; Benef = 'Sem travadinhas em programas que trabalham minimizados.'; Risco = 'Um pouco mais de consumo de bateria.'
+        Compat = { param($P) if ($P.Notebook) { @('cuidado', 'Notebook: na bateria gasta um pouco mais (o modo Economia compensa).') } else { @('ok', 'PC de mesa: sem contra.') } } }
+    responsividade = @{ Por = 'SystemResponsiveness define quanto do processador o agendador multimídia (MMCSS) reserva para tarefas de fundo; o padrão é 20%. NetworkThrottlingIndex limita a rede durante mídia.'; Benef = 'Mais processador para o programa em uso e rede sem limite durante mídia e jogos.'; Risco = 'Praticamente nenhum.' }
+    prioridade_jogos = @{ Por = 'A categoria "Games" do MMCSS passa a ter prioridade alta de CPU e de GPU.'; Benef = 'Jogos que usam o MMCSS ganham prioridade.'; Risco = 'Nenhum relevante.' }
+    win32prio = @{ Por = 'Win32PrioritySeparation = 0x26: fatias de tempo curtas e variáveis, com reforço triplo para o programa em primeiro plano.'; Benef = 'O programa em foco responde mais rápido.'; Risco = 'Tarefas em segundo plano andam um pouco mais devagar.' }
+    menus_rapidos = @{ Por = 'MenuShowDelay: o Windows espera 400 ms antes de abrir um submenu.'; Benef = 'Submenus abrem na hora.'; Risco = 'Nenhum.' }
+    visual_leve = @{ Por = 'Transparência, sombras e animações são desenhadas pela placa de vídeo (DWM) a cada quadro.'; Benef = 'Resposta visual mais imediata; alivia vídeo integrado e pouca RAM.'; Risco = 'Visual mais simples.'
+        Compat = { param($P) if (-not $P.GpuDedicada -or $P.RamGB -lt 12) { @('ok', 'Vídeo integrado ou pouca RAM: aqui faz diferença.') } else { @('ok', 'Com placa de vídeo dedicada o ganho é pequeno.') } } }
+    animacoes = @{ Por = 'Efeitos de animação do Windows (SPI de animação de janelas, menus e rolagem).'; Benef = 'Janelas e menus aparecem na hora.'; Risco = 'Visual mais "seco".' }
+    transparencia = @{ Por = 'EnableTransparency: efeito de vidro (desfoque) no Iniciar e na barra de tarefas.'; Benef = 'Alivia o vídeo integrado.'; Risco = 'Muda o visual.' }
+    apps_fundo = @{ Por = 'GlobalUserDisabled impede apps da Microsoft Store de rodar em segundo plano.'; Benef = 'Menos processos e memória ocupada.'; Risco = 'Apps da Loja (WhatsApp, Teams) param de avisar mensagens com a janela fechada.' }
+    inicio_rapido = @{ Por = 'A Inicialização Rápida hiberna o núcleo do Windows ao desligar. Desligando, cada boot recarrega os drivers do zero.'; Benef = 'Boot limpo: interfaces de áudio USB e drivers voltam certinhos.'; Risco = 'Ligar leva alguns segundos a mais.'
+        Compat = { param($P) if ($P.Hibernacao -eq $false) { @('nao', 'A hibernação está desligada neste PC, então a Inicialização Rápida já não funciona.') } else { @('ok', '') } } }
+    sysmain = @{ Por = 'O SysMain (Superfetch) carrega na RAM os programas que você mais usa, antes de você abrir.'; Benef = 'Em HD que vive em 100% de uso, alivia o disco.'; Risco = 'Programas abrem mais devagar.'
+        Compat = { param($P) if ($P.Ssd) { @('cuidado', 'Windows em SSD: desligar não ganha nada.') } else { @('ok', 'Windows em HD: pode ajudar se o disco vive em 100%.') } } }
+    indexacao = @{ Por = 'O Windows Search lê os seus arquivos para a pesquisa do Iniciar ser instantânea.'; Benef = 'Alivia o disco, principalmente em HD.'; Risco = 'A pesquisa do Iniciar fica bem mais lenta.'
+        Compat = { param($P) if ($P.Ssd) { @('cuidado', 'Em SSD a indexação quase não pesa.') } else { @('ok', 'Em HD alivia o disco.') } } }
+    compressao_mem = @{ Por = 'O gerenciador de memória comprime páginas na RAM em vez de mandá-las para o disco, gastando processador.'; Benef = 'Menos processador gasto quando sobra RAM.'; Risco = 'Com pouca RAM, mais uso do disco e travadas.'
+        Compat = { param($P) if ($P.RamGB -lt 16) { @('nao', "Precisa de 16 GB de RAM; este PC tem $($P.RamGB) GB.") } else { @('ok', "$($P.RamGB) GB de RAM: seguro.") } } }
+    paginacao_kernel = @{ Por = 'DisablePagingExecutive mantém o código do núcleo do Windows sempre na RAM.'; Benef = 'Pequeno ganho de resposta.'; Risco = 'Ocupa memória fixa.'
+        Compat = { param($P) if ($P.RamGB -lt 16) { @('nao', "Precisa de 16 GB de RAM; este PC tem $($P.RamGB) GB.") } else { @('ok', "$($P.RamGB) GB de RAM: seguro.") } } }
+    vbs = @{ Por = 'A Integridade de Memória (HVCI) verifica drivers dentro de um hipervisor, o que custa desempenho.'; Benef = '5 a 10% em alguns jogos.'; Risco = 'Menos proteção contra drivers maliciosos.'
+        Compat = { param($P) if ($P.Hvci -eq $false -and -not (Test-Path (Join-Path $script:BackupDir 'vbs.xml'))) { @('nao', 'A Integridade de Memória já está desligada neste PC: não há o que desligar.') } else { @('cuidado', 'Reduz uma proteção do Windows.') } } }
+    gamedvr = @{ Por = 'O Game DVR do Xbox Game Bar grava continuamente os últimos minutos.'; Benef = 'Libera vídeo e disco.'; Risco = 'Perde o "gravar o que acabou de acontecer".' }
+    modo_jogo = @{ Por = 'O Modo de Jogo segura atualizações e tarefas de fundo com um jogo aberto.'; Benef = 'Menos interrupções durante o jogo.'; Risco = 'Nenhum relevante.' }
+    janela_otimizada = @{ Por = 'Jogos DirectX 10/11 em janela passam a usar o modelo de apresentação "flip" (menos atraso, VRR).'; Benef = 'Menos atraso em jogos em janela ou sem borda.'; Risco = 'Raro: algum jogo antigo pode piscar.'
+        Compat = { param($P) if ($P.Build -lt 22621) { @('nao', 'Recurso do Windows 11 22H2 em diante.') } else { @('ok', '') } } }
+    hags = @{ Por = 'Com o agendamento por hardware, a própria placa de vídeo gerencia a fila de quadros. Precisa de WDDM 2.7 ou mais novo.'; Benef = 'Menos atraso em alguns jogos.'; Risco = 'Em alguns PCs piora (estalos de áudio, travadas). Teste e compare.'
+        Compat = { param($P) if ($P.WddmMax -and $P.WddmMax -lt 27) { @('nao', "O driver de vídeo deste PC é WDDM $([math]::Floor($P.WddmMax / 10)).$($P.WddmMax % 10); precisa de 2.7 ou mais novo.") } else { @('cuidado', 'Compatível, mas o efeito varia: teste e compare.') } } }
+    fse = @{ Por = 'Desliga as "otimizações de tela cheia", voltando à tela cheia exclusiva antiga.'; Benef = 'Alguns jogos antigos ficam mais leves.'; Risco = 'Alt+Tab mais lento; jogos modernos não mudam.'
+        Compat = { param($P) @('cuidado', 'Só ajuda jogos antigos.') } }
+    mouse_accel = @{ Por = '"Aumentar precisão do ponteiro" aplica uma curva de aceleração ao movimento.'; Benef = 'Mira consistente: a mesma distância na mesa vira a mesma distância na tela.'; Risco = 'O mouse parece mais lento no começo.' }
+    mouse_fila = @{ Por = 'MouseDataQueueSize: tamanho da fila do driver do mouse.'; Benef = 'Nenhum comprovado.'; Risco = 'Pede reinício e não muda nada medível.'
+        Compat = { param($P) @('cuidado', 'Placebo conhecido.') } }
+    teclado_rapido = @{ Por = 'KeyboardDelay e KeyboardSpeed: atraso e velocidade da repetição de teclas.'; Benef = 'Repetição de tecla mais rápida.'; Risco = 'Nenhum.' }
+    teclas_aderencia = @{ Por = 'Desliga o atalho de Shift 5 vezes das Teclas de Aderência.'; Benef = 'Sem pop-up no meio do jogo ou da música.'; Risco = 'Quem usa o recurso precisa ligar pelas Configurações.' }
+    telemetria = @{ Por = 'AllowTelemetry 0 e o serviço DiagTrack desligado. No Home e no Pro, o Windows trata 0 como o nível mínimo permitido ("Obrigatório").'; Benef = 'Menos dados enviados e um serviço a menos rodando.'; Risco = 'Nenhum para o uso normal.' }
+    copilot = @{ Por = 'Política TurnOffWindowsCopilot.'; Benef = 'Tira o Copilot da barra e do atalho.'; Risco = 'Quem usa o Copilot perde o atalho.'
+        Compat = { param($P) if (-not $P.Win11) { @('nao', 'O Copilot do Windows é do Windows 11.') } else { @('ok', '') } } }
+    recall = @{ Por = 'Política DisableAIDataAnalysis: impede o Recall de salvar fotos da tela.'; Benef = 'Privacidade e menos uso de disco.'; Risco = 'Nenhum.'
+        Compat = { param($P) if ($P.Build -lt 26100) { @('nao', 'O Recall só existe no Windows 11 24H2 em diante.') } else { @('ok', 'Só tem efeito em PCs Copilot+, mas não atrapalha nos outros.') } } }
+    ia_apps = @{ Por = 'Políticas do Paint, do Bloco de Notas, do "Clique para Fazer" e da barra lateral do Edge.'; Benef = 'Menos processos de IA rodando.'; Risco = 'Perde os recursos de IA desses apps.'
+        Compat = { param($P) if (-not $P.Win11) { @('nao', 'Esses recursos são do Windows 11.') } else { @('ok', '') } } }
+    propagandas = @{ Por = 'Políticas de "experiências do consumidor" e sugestões do Windows.'; Benef = 'Nada de apps patrocinados instalados sozinhos nem anúncios no Iniciar.'; Risco = 'Nenhum.' }
+    bing_iniciar = @{ Por = 'Políticas que tiram a pesquisa na web do Iniciar.'; Benef = 'Pesquisa mais rápida e local.'; Risco = 'Perde os resultados da web no Iniciar.' }
+    widgets = @{ Por = 'Política AllowNewsAndInterests = 0.'; Benef = 'Um painel a menos carregando em segundo plano.'; Risco = 'Perde o painel de notícias e clima.' }
+    atividades = @{ Por = 'Política PublishUserActivities = 0.'; Benef = 'O Windows não guarda nem envia a lista do que você abriu.'; Risco = 'Nenhum.' }
+    sem_reinicio = @{ Por = 'Política NoAutoRebootWithLoggedOnUsers do Windows Update.'; Benef = 'Nenhum reinício surpresa no meio do trabalho, do jogo ou da gravação.'; Risco = 'Atualizações de segurança só entram quando você reiniciar.' }
+    p2p_update = @{ Por = 'A Otimização de Entrega (DODownloadMode) usa o seu upload para mandar atualizações a outros PCs.'; Benef = 'Upload livre e menos uso de disco.'; Risco = 'Nenhum.' }
+    servicos_extras = @{ Por = 'Mapas offline, Fax, Demonstração de loja e Relatório de erros passam de automático para manual.'; Benef = 'Menos serviços rodando à toa.'; Risco = 'Nenhum: eles iniciam se algum programa pedir.' }
+}
+foreach ($t in $script:Tweaks) {
+    $f = $script:Fichas[$t.Id]
+    if (-not $f) { continue }
+    $t.Por = $f.Por; $t.Benef = $f.Benef; $t.Risco2 = $f.Risco
+    if ($f.Compat) { $t.Compat = $f.Compat }
+}
+
+# Compatibilidade da otimização com ESTE PC. Sem perfil ainda: tudo "ok" (não bloqueia nada por falta de dado).
+function Get-Compat($t) {
+    if (-not $t.Compat -or -not $script:PerfilPc) { return @('ok', '') }
+    try { $r = @(& $t.Compat $script:PerfilPc); if ($r.Count -ge 2) { return @([string]$r[0], [string]$r[1]) } } catch {}
+    return @('ok', '')
+}
+function Test-TweakIncompativel($t) { return ((Get-Compat $t)[0] -eq 'nao') }
+
+# Ficha completa (usada no "O que muda exatamente?")
+function Get-FichaTweak($t) {
+    $l = @()
+    if ($t.Por) { $l += 'POR QUE: ' + $t.Por }
+    if ($t.Benef) { $l += 'BENEFÍCIO: ' + $t.Benef }
+    if ($t.Risco2) { $l += 'RISCO: ' + $t.Risco2 }
+    $c = Get-Compat $t
+    $txtC = @{ ok = 'compatível'; cuidado = 'compatível, com ressalva'; nao = 'NÃO serve para este PC' }[$c[0]]
+    $l += ('NESTE PC: ' + $txtC + $(if ($c[1]) { ' (' + $c[1] + ')' } else { '' }))
+    $l += ('ESTADO: ' + $(if (Test-Tweak $t) { 'ligada' } else { 'desligada' }) + $(if (Test-Path (Join-Path $script:BackupDir ($t.Id + '.xml'))) { ', com cópia do valor original guardada' } else { '' }))
+    return ($l -join "`n`n")
 }
 
 # ================================================================
@@ -1951,6 +2106,25 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <Button x:Name="BtnIaPerfil" Style="{StaticResource BtnOuro}" Content="Montar meu perfil"/>
                   <Button x:Name="BtnIaVer" Style="{StaticResource Btn}" Content="Ver análise"/>
                   <Button x:Name="BtnIaFechar" Style="{StaticResource BtnLink}" Content="Agora não" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border x:Name="SugCard" Style="{StaticResource Card}" BorderBrush="#2E4A66" Background="#141C26" Visibility="Collapsed" Margin="0,0,0,18">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border Width="42" Height="42" CornerRadius="21" Background="#1B2836" VerticalAlignment="Center" Margin="0,0,16,0">
+                  <TextBlock x:Name="SugIcone" Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#5AA9F0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="SUGESTÃO DA MISA IA" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
+                  <TextBlock x:Name="SugTitulo" Text="" FontSize="14.5" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="SugTexto" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                  <Button x:Name="BtnSugAplicar" Style="{StaticResource BtnOuro}" Content="Fazer isso"/>
+                  <Button x:Name="BtnSugIgnorar" Style="{StaticResource Btn}" Content="Agora não"/>
+                  <Button x:Name="BtnSugNunca" Style="{StaticResource BtnLink}" Content="Não sugerir isso" VerticalAlignment="Center" Margin="6,0,0,0"/>
                 </StackPanel>
               </Grid>
             </Border>
@@ -2866,6 +3040,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Animações dos modos" FontSize="13.5" FontWeight="SemiBold"/>
                     <TextBlock Text="Plantinhas, ventinho, raios, chamas e brilhos. Aparecem por alguns segundos quando você troca de modo e depois param." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,16,0,0">
+                  <CheckBox x:Name="ChkSugestoes" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Sugestões da Misa IA no Painel" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock Text="Quando fizer sentido (bateria baixa, PC quente, memória cheia, DAW ou jogo aberto), aparece uma sugestão no Painel. Nada muda sem você clicar. Ligar de novo traz de volta as sugestões que você calou." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
                 <DockPanel Margin="0,16,0,0">
@@ -5167,12 +5348,13 @@ function Render-Tweaks {
             $g.Tag = $vd[0]
             $mais = New-Tb 'O que muda exatamente?' 12 'SemiBold' '#D9A441'
             $mais.Margin = '0,5,0,0'; $mais.Cursor = 'Hand'; $mais.Tag = $t.Id; $mais.HorizontalAlignment = 'Left'
-            $mais.Add_MouseLeftButtonUp({ $tw = Get-Tweak $this.Tag; Avisar (Get-DetalheTweak $tw) $tw.Nome 'info' })
+            $mais.Add_MouseLeftButtonUp({ $tw = Get-Tweak $this.Tag; Avisar ((Get-FichaTweak $tw) + "`n`n— O QUE MUDA NO WINDOWS —`n" + (Get-DetalheTweak $tw)) $tw.Nome 'info' })
             [void]$esq.Children.Add($mais)
             $tg = New-Object Windows.Controls.CheckBox
             $tg.Style = $script:W.FindResource('Toggle'); $tg.VerticalAlignment = 'Center'
             $tg.Tag = $t.Id
             $tg.IsChecked = (Test-Tweak $t)
+            if ($vd[0] -eq 'incompat' -and -not $tg.IsChecked) { $tg.IsEnabled = $false; $tg.Opacity = 0.45; [Windows.Controls.ToolTipService]::SetShowOnDisabled($tg, $true); $tg.ToolTip = 'Não serve para este PC: ' + $vd[1] }
             $script:ToggleTweak[$t.Id] = $tg
             $tg.Add_Click({
                 $tw = Get-Tweak $this.Tag
@@ -5208,7 +5390,7 @@ function Update-FiltroTweaks {
         $vis = 0; $ultimoVisivel = $null
         foreach ($el in $gr[2].Children) {
             if ($el -is [Windows.Controls.Grid]) {
-                $mostra = ($f -eq 'todos' -or $el.Tag -eq $f)
+                $mostra = ($f -eq 'todos' -or $el.Tag -eq $f -or ($f -eq 'evitar' -and $el.Tag -eq 'incompat'))
                 if ($mostra) { $el.Visibility = 'Visible'; $vis++ } else { $el.Visibility = 'Collapsed' }
             }
         }
@@ -7175,6 +7357,7 @@ function Load-PerfilCabecalho {
     $o.ChkCorModo.IsChecked = ((Get-Config 'corpormodo' '1') -eq '1')
     $o.ChkEfeitos.IsChecked = ((Get-Config 'efeitos' '1') -eq '1')
     $o.ChkBandeja.IsChecked = ((Get-Config 'bandeja' '1') -eq '1')
+    $o.ChkSugestoes.IsChecked = ((Get-Config 'sugestoes' '1') -eq '1')
 }
 
 $script:UI.BtnPerfFoto.Add_Click({
@@ -7227,6 +7410,11 @@ $script:UI.ChkBandeja.Add_Click({
 $script:UI.ChkEfeitos.Add_Click({
     if ($this.IsChecked) { Set-Config 'efeitos' '1' } else { Set-Config 'efeitos' '0' }
     Update-FxCard
+})
+
+$script:UI.ChkSugestoes.Add_Click({
+    if ($this.IsChecked) { Set-Config 'sugestoes' '1'; Set-Config 'sug_off' ''; Show-Toast 'Sugestões ligadas (inclusive as que você tinha calado).' 'info' }
+    else { Set-Config 'sugestoes' '0'; try { Hide-Sugestao } catch {} }
 })
 
 # ================================================================
@@ -8329,8 +8517,12 @@ $script:EstiloVeredito = @{
     rec    = @('IA: recomendo', '#16291F', '#3DD68C')
     opc    = @('IA: opcional', '#1B2836', '#5AA9F0')
     evitar = @('IA: melhor não', '#2E1A1D', '#F0616D')
+    incompat = @('Não serve para este PC', '#20242B', '#8B93A1')
 }
 function Get-IaVeredito($t) {
+    # Primeiro o motor: se o hardware não permite, nem chega a ser opção
+    $cp = Get-Compat $t
+    if ($cp[0] -eq 'nao') { return @('incompat', $cp[1]) }
     $c = Get-ContextoIa
     $audio = ($c.Cat -eq 'audio'); $jogos = ($c.Cat -eq 'jogos')
     $uso = 'o seu uso'; if ($c.Cat) { $uso = $script:CategoriasUso[$c.Cat].Nome.ToLower() }
@@ -8388,11 +8580,11 @@ function Get-IaVeredito($t) {
 }
 function Update-ResumoIaTweaks {
     $c = Get-ContextoIa
-    $n = @{ rec = 0; opc = 0; evitar = 0 }; $faltam = 0; $contra = 0
+    $n = @{ rec = 0; opc = 0; evitar = 0; incompat = 0 }; $faltam = 0; $contra = 0
     foreach ($t in $script:Tweaks) {
         $v = (Get-IaVeredito $t)[0]; $n[$v]++
         if ($v -eq 'rec' -and -not (Test-Tweak $t)) { $faltam++ }
-        if ($v -eq 'evitar' -and (Test-Tweak $t)) { $contra++ }
+        if ($v -in @('evitar', 'incompat') -and (Test-Tweak $t)) { $contra++ }
     }
     $quem = 'Ainda estou conhecendo o seu PC'
     if ($script:IaResultado) {
@@ -8404,6 +8596,7 @@ function Update-ResumoIaTweaks {
     $txt = "$quem. Recomendo $($n.rec) otimizações"
     if ($faltam -eq 1) { $txt += ' (1 ainda desligada)' } elseif ($faltam -gt 1) { $txt += " ($faltam ainda desligadas)" } else { $txt += ' (todas já ativas)' }
     $txt += ", deixo $($n.opc) como opcionais e em $($n.evitar) é melhor não mexer no seu caso."
+    if ($n.incompat -eq 1) { $txt += ' 1 não serve para o hardware deste PC e fica travada.' } elseif ($n.incompat -gt 1) { $txt += " $($n.incompat) não servem para o hardware deste PC e ficam travadas." }
     if ($contra -eq 1) { $txt += ' Atenção: 1 delas está ligada e eu desligaria (veja em "Melhor não mexer").' }
     elseif ($contra -gt 1) { $txt += " Atenção: $contra delas estão ligadas e eu desligaria (veja em ""Melhor não mexer"")." }
     $script:UI.TwIaTexto.Text = $txt
@@ -8411,7 +8604,7 @@ function Update-ResumoIaTweaks {
 }
 $script:UI.BtnTwIa.Add_Click({
     $lista = @($script:Tweaks | Where-Object { (Get-IaVeredito $_)[0] -eq 'rec' -and -not (Test-Tweak $_) })
-    $desfazer = @($script:Tweaks | Where-Object { (Get-IaVeredito $_)[0] -eq 'evitar' -and (Test-Tweak $_) })
+    $desfazer = @($script:Tweaks | Where-Object { (Get-IaVeredito $_)[0] -in @('evitar', 'incompat') -and (Test-Tweak $_) })
     if ($lista.Count -eq 0 -and $desfazer.Count -eq 0) { Show-Toast 'O seu PC já está do jeito que eu recomendo.'; return }
     $txt = ''
     if ($lista.Count -gt 0) { $txt += "Ligar:`n" + (($lista | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
@@ -10969,6 +11162,142 @@ $script:UI.Pc3DHost.Add_MouseLeftButtonUp({
 })
 
 # ================================================================
+#  MOTOR ADAPTATIVO
+#  A cada 45 s olha o momento (tomada ou bateria, carga, temperatura,
+#  memória, DAW ou jogo aberto) e, se fizer sentido, mostra UMA sugestão
+#  no Painel. Nada muda sozinho: só com "Fazer isso". "Agora não" cala a
+#  sugestão por 1 hora; "Não sugerir isso" cala para sempre (dá para
+#  religar em Meu perfil). Leitura leve: nada de varrer o disco.
+# ================================================================
+$script:SugAtual = $null
+$script:SugSoneca = @{}
+
+function Get-SugOff { return @((Get-Config 'sug_off' '') -split ',' | Where-Object { $_ }) }
+
+$script:WorkContexto = {
+    param($a)
+    $c = @{}
+    try {
+        $pw = [System.Windows.Forms.SystemInformation]::PowerStatus
+        $c.Bateria = ($pw.BatteryChargeStatus.ToString() -notmatch 'NoSystemBattery')
+        $c.Tomada = ($pw.PowerLineStatus.ToString() -eq 'Online')
+        $c.Carga = [int][math]::Round($pw.BatteryLifePercent * 100)
+    } catch {}
+    try { $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop; $c.RamPct = [int][math]::Round((1 - $os.FreePhysicalMemory / $os.TotalVisibleMemorySize) * 100) } catch {}
+    $nomes = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName })
+    $daws = @{ 'Ableton Live' = 'Ableton Live'; 'FL64' = 'FL Studio'; 'FL' = 'FL Studio'; 'reaper' = 'REAPER'; 'Cubase' = 'Cubase'; 'Studio One' = 'Studio One'; 'Bitwig Studio' = 'Bitwig' }
+    foreach ($n in $nomes) { foreach ($k in $daws.Keys) { if ($n -like ($k + '*')) { $c.Daw = $daws[$k]; break } }; if ($c.Daw) { break } }
+    return $c
+}
+
+# Regras em ordem de prioridade. Cada uma: Id, teste (contexto + modo), textos e ação.
+$script:RegrasSug = @(
+    @{ Id = 'calor'; Ic = 0xE9CA
+       Teste = { param($c, $m) $c.Temp -ge 88 -and -not (Test-Resfriando) -and $m -ne 'gamer' }
+       Tit = { param($c) "O PC está a $($c.Temp) °C" }
+       Txt = { param($c) 'Acima de 90 °C o processador se freia sozinho. O Resfriamento pausa o Turbo Boost e põe a ventoinha no forte até você desligar.' }
+       Btn = 'Ligar o Resfriamento'; Acao = { Set-Resfriamento $true } }
+    @{ Id = 'bateria_baixa'; Ic = 0xEBA4
+       Teste = { param($c, $m) $c.Bateria -and -not $c.Tomada -and $c.Carga -le 30 -and $m -ne 'economia' }
+       Tit = { param($c) "Bateria em $($c.Carga)%" }
+       Txt = { param($c) 'O modo Economia segura o processador e abaixa um pouco o brilho: a bateria rende bem mais. Ao voltar para a tomada, eu sugiro sair dele.' }
+       Btn = 'Modo Economia'; Acao = { Set-Modo 'economia' } }
+    @{ Id = 'bateria_forte'; Ic = 0xEBA6
+       Teste = { param($c, $m) $c.Bateria -and -not $c.Tomada -and $c.Carga -gt 30 -and $m -in @('turbo', 'gamer') }
+       Tit = { param($c) 'Modo de tomada ligado na bateria' }
+       Txt = { param($c) "O modo $($script:Modos[(Get-ModoAtual)].Nome) gasta a bateria rápido e esquenta. Fora da tomada, o Equilíbrio é o melhor." }
+       Btn = 'Voltar ao Equilíbrio'; Acao = { Set-Modo 'equilibrio' } }
+    @{ Id = 'tomada'; Ic = 0xE83E
+       Teste = { param($c, $m) $c.Tomada -and $m -eq 'economia' }
+       Tit = { param($c) 'Voltou para a tomada' }
+       Txt = { param($c) 'Não precisa mais segurar o processador nem o brilho.' }
+       Btn = 'Voltar ao Equilíbrio'; Acao = { Set-Modo 'equilibrio' } }
+    @{ Id = 'ram'; Ic = 0xE964
+       Teste = { param($c, $m) $c.RamPct -ge 88 }
+       Tit = { param($c) "Memória em $($c.RamPct)%" }
+       Txt = { param($c) 'Perto do limite, o Windows começa a usar o disco como memória e tudo trava. Liberar agora tira a memória parada dos programas.' }
+       Btn = 'Liberar memória'; Acao = { Start-LimparRam $true $false } }
+    @{ Id = 'daw'; Ic = 0xE8D6
+       Teste = { param($c, $m) $c.Daw -and $m -in @('economia', 'equilibrio') }
+       Tit = { param($c) "$($c.Daw) aberto" }
+       Txt = { param($c) 'No modo Desempenho o processador responde na hora, e o áudio não engasga quando o projeto pesa.' }
+       Btn = 'Modo Desempenho'; Acao = { Set-Modo 'desempenho' } }
+    @{ Id = 'jogo'; Ic = 0xE7FC
+       Teste = { param($c, $m) $c.Jogo -and $m -notin @('turbo', 'gamer') }
+       Tit = { param($c) "$($c.Jogo) aberto" }
+       Txt = { param($c) 'O modo Gamer coloca o processador no máximo, limpa a memória e mostra o FPS por cima do jogo.' }
+       Btn = 'Modo Gamer'; Acao = { Set-Modo 'gamer' } }
+)
+
+function Show-Sugestao($Regra, $c) {
+    $o = $script:UI
+    $script:SugAtual = $Regra
+    $o.SugIcone.Text = [string][char][int]$Regra.Ic
+    $o.SugTitulo.Text = (& $Regra.Tit $c)
+    $o.SugTexto.Text = (& $Regra.Txt $c)
+    $o.BtnSugAplicar.Content = $Regra.Btn
+    if ($o.SugCard.Visibility -ne 'Visible') {
+        $o.SugCard.Opacity = 0; $o.SugCard.Visibility = 'Visible'
+        $o.SugCard.BeginAnimation([Windows.UIElement]::OpacityProperty, (New-Anim 0 1 320))
+    }
+}
+function Hide-Sugestao { $script:SugAtual = $null; $script:UI.SugCard.Visibility = 'Collapsed' }
+
+function Update-Sugestao {
+    if ((Get-Config 'sugestoes' '1') -ne '1' -or $script:ModoTeste) { Hide-Sugestao; return }
+    if ($script:SugLendo) { return }
+    $script:SugLendo = $true
+    Start-Async -Work $script:WorkContexto -Done {
+        param($c)
+        $script:SugLendo = $false
+        if (-not $c) { return }
+        $c.Temp = $script:Sync.Temp
+        if ($script:JogoAtivo) { $c.Jogo = $script:JogoAtivo.Jogo.Nome }
+        $m = Get-ModoAtual
+        $off = Get-SugOff
+        $esc = $null
+        foreach ($r in $script:RegrasSug) {
+            if ($off -contains $r.Id) { continue }
+            if ($script:SugSoneca[$r.Id] -and (Get-Date) -lt $script:SugSoneca[$r.Id]) { continue }
+            $ok = $false; try { $ok = [bool](& $r.Teste $c $m) } catch {}
+            if ($ok) { $esc = $r; break }
+        }
+        if ($esc) { Show-Sugestao $esc $c } elseif ($script:SugAtual) { Hide-Sugestao }
+    }
+}
+
+$script:UI.BtnSugAplicar.Add_Click({
+    $r = $script:SugAtual; if (-not $r) { return }
+    Write-Log 'INFO' ('Sugestão aceita: ' + $r.Id)
+    Hide-Sugestao
+    $script:SugSoneca[$r.Id] = (Get-Date).AddMinutes(20)
+    try { & $r.Acao } catch { Write-ErroLog ('Sugestão ' + $r.Id + ': ' + $_.Exception.Message) }
+})
+$script:UI.BtnSugIgnorar.Add_Click({
+    $r = $script:SugAtual; if (-not $r) { return }
+    $script:SugSoneca[$r.Id] = (Get-Date).AddHours(1)
+    Write-Log 'INFO' ('Sugestão adiada 1 h: ' + $r.Id)
+    Hide-Sugestao
+})
+$script:UI.BtnSugNunca.Add_Click({
+    $r = $script:SugAtual; if (-not $r) { return }
+    $off = @(Get-SugOff) + $r.Id
+    Set-Config 'sug_off' (($off | Select-Object -Unique) -join ',')
+    Write-Log 'INFO' ('Sugestão desligada: ' + $r.Id)
+    Hide-Sugestao
+    Show-Toast 'Combinado, não sugiro mais isso. Para voltar: Meu perfil > Sugestões da Misa IA.' 'info'
+})
+
+$script:TimerSugestao = New-Object Windows.Threading.DispatcherTimer
+$script:TimerSugestao.Interval = [TimeSpan]::FromSeconds(8)
+$script:TimerSugestao.Add_Tick({
+    $this.Interval = [TimeSpan]::FromSeconds(45)
+    if (-not $script:W.IsVisible) { return }
+    Update-Sugestao
+})
+$script:TimerSugestao.Start()
+
+# ================================================================
 #  INICIALIZAÇÃO DO APP
 # ================================================================
 Set-Splash 'Quase pronto...'
@@ -11004,6 +11333,7 @@ Write-Log 'INFO' ('Abrindo v' + $script:Versao + $(if (Test-Admin) { ' (administ
 [void](Test-DefinicoesTweaks)
 Save-PlanoOriginal
 Update-EstadoTweaks
+Start-PerfilPc
 try { Repair-Grades $script:W } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
 try { Set-LarguraAuto $script:UI.ManutPanel 300 14 } catch {}
 Initialize-RamPente

@@ -1,4 +1,4 @@
-﻿MISA CONTROL 4.4.4
+﻿MISA CONTROL 4.5 BETA
 Otimizador do Windows 10 e 11. Gratuito, sem assinatura, sem login e tudo que ele muda pode ser desfeito.
 Criado por Misael Rodrigues.
 
@@ -66,6 +66,16 @@ Mande para o Misael o arquivo erro.log. Para achar: aperte Windows + R, cole
 %LOCALAPPDATA%\MisaControl e dê Enter.
 
 Requisitos: Windows 10 ou 11 (64 bits). Não precisa instalar mais nada.
+
+NOVIDADES DA 4.5 (BETA, CANAL DE TESTES)
+- Motor inteligente: o app mede o seu PC (RAM, vídeo, disco, Windows, bateria) e só libera as
+  otimizações que servem para ele. As que não servem ficam travadas, com o motivo, e nunca são
+  aplicadas (nem pelo Boost).
+- Cada otimização tem a ficha completa em "O que muda exatamente?": por que, benefício, risco e
+  se serve para este PC.
+- Sugestões da Misa IA no Painel conforme o momento (bateria, calor, memória, DAW ou jogo aberto).
+  Nada muda sem você clicar. Liga e desliga em Meu perfil.
+Esta versão recebe atualizações do canal de testes, não do canal oficial.
 
 NOVIDADES DA 4.4
 - Central de Restauração (menu Sistema > Restauração): cada mudança fica registrada com o valor

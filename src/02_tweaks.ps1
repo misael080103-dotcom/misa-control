@@ -265,7 +265,7 @@ $script:ArqTwBloqueados = Join-Path $script:DataDir 'tw_bloqueados.txt'
 $script:TwBloqueados = @()
 if (Test-Path $script:ArqTwBloqueados) { $script:TwBloqueados = @(Get-Content -LiteralPath $script:ArqTwBloqueados | Where-Object { $_ }) }
 function Test-TweakBloqueado($t) { return ($script:TwBloqueados -contains $t.Id) }
-function Get-TweaksRec { return @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-TweakBloqueado $_) }) }
+function Get-TweaksRec { return @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-TweakBloqueado $_) -and -not (Test-TweakIncompativel $_) }) }
 function Set-TweakBloqueado($t, [bool]$Bloq) {
     $tem = ($script:TwBloqueados -contains $t.Id)
     if ($Bloq -and -not $tem) { $script:TwBloqueados += $t.Id }
@@ -322,6 +322,12 @@ function Get-EstadoTweak($t) {
 }
 
 function Invoke-Tweak($t) {
+    # O motor nunca aplica o que não serve para este PC (vale para Boost, perfis, IA e botão)
+    $cp = Get-Compat $t
+    if ($cp[0] -eq 'nao') {
+        [void](Add-Diario 'Otimização' $t.Nome 'Não aplicada' '' '' 'falhou' $null ('Não serve para este PC: ' + $cp[1]))
+        throw ('Não serve para este PC: ' + $cp[1])
+    }
     $antesDiario = Get-EstadoTweak $t
     $arq = Join-Path $script:BackupDir ($t.Id + '.xml')
     if (-not (Test-Path $arq)) {

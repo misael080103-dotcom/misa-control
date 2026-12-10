@@ -134,6 +134,7 @@ function Load-PerfilCabecalho {
     $o.ChkCorModo.IsChecked = ((Get-Config 'corpormodo' '1') -eq '1')
     $o.ChkEfeitos.IsChecked = ((Get-Config 'efeitos' '1') -eq '1')
     $o.ChkBandeja.IsChecked = ((Get-Config 'bandeja' '1') -eq '1')
+    $o.ChkSugestoes.IsChecked = ((Get-Config 'sugestoes' '1') -eq '1')
 }
 
 $script:UI.BtnPerfFoto.Add_Click({
@@ -186,4 +187,9 @@ $script:UI.ChkBandeja.Add_Click({
 $script:UI.ChkEfeitos.Add_Click({
     if ($this.IsChecked) { Set-Config 'efeitos' '1' } else { Set-Config 'efeitos' '0' }
     Update-FxCard
+})
+
+$script:UI.ChkSugestoes.Add_Click({
+    if ($this.IsChecked) { Set-Config 'sugestoes' '1'; Set-Config 'sug_off' ''; Show-Toast 'Sugestões ligadas (inclusive as que você tinha calado).' 'info' }
+    else { Set-Config 'sugestoes' '0'; try { Hide-Sugestao } catch {} }
 })

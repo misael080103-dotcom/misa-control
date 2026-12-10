@@ -6,7 +6,7 @@
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
-$Versao   = '4.4.4'
+$Versao   = '4.5'
 $Origem   = Split-Path -Parent $PSCommandPath
 $Destino  = Join-Path $env:LOCALAPPDATA 'MisaControl\app'
 $ChaveDes = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MisaControl'

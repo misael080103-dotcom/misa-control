@@ -1,7 +1,6 @@
 {
-  "versao": "4.4.4",
+  "versao": "4.5",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "DCB07C65BB123E4526925114425E4E4D6304696D8B4BE6DE7B852AC3FCB506E5",
-  "notas": "Fim dos testes da 4.4: esta é a versão oficial. O app volta para o canal oficial.",
-  "canal": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/main/versao.json"
+  "sha256": "0DE8EE86BFC2C5F5661E8526B2058A11C4198B154ABEA1C538B5CB0D72D646DC",
+  "notas": "Beta 4.5: motor inteligente (só libera o que serve para o seu PC, com a ficha de cada otimização) e sugestões da Misa IA no Painel conforme o momento."
 }

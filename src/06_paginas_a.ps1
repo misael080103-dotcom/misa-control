@@ -305,12 +305,13 @@ function Render-Tweaks {
             $g.Tag = $vd[0]
             $mais = New-Tb 'O que muda exatamente?' 12 'SemiBold' '#D9A441'
             $mais.Margin = '0,5,0,0'; $mais.Cursor = 'Hand'; $mais.Tag = $t.Id; $mais.HorizontalAlignment = 'Left'
-            $mais.Add_MouseLeftButtonUp({ $tw = Get-Tweak $this.Tag; Avisar (Get-DetalheTweak $tw) $tw.Nome 'info' })
+            $mais.Add_MouseLeftButtonUp({ $tw = Get-Tweak $this.Tag; Avisar ((Get-FichaTweak $tw) + "`n`n— O QUE MUDA NO WINDOWS —`n" + (Get-DetalheTweak $tw)) $tw.Nome 'info' })
             [void]$esq.Children.Add($mais)
             $tg = New-Object Windows.Controls.CheckBox
             $tg.Style = $script:W.FindResource('Toggle'); $tg.VerticalAlignment = 'Center'
             $tg.Tag = $t.Id
             $tg.IsChecked = (Test-Tweak $t)
+            if ($vd[0] -eq 'incompat' -and -not $tg.IsChecked) { $tg.IsEnabled = $false; $tg.Opacity = 0.45; [Windows.Controls.ToolTipService]::SetShowOnDisabled($tg, $true); $tg.ToolTip = 'Não serve para este PC: ' + $vd[1] }
             $script:ToggleTweak[$t.Id] = $tg
             $tg.Add_Click({
                 $tw = Get-Tweak $this.Tag
@@ -346,7 +347,7 @@ function Update-FiltroTweaks {
         $vis = 0; $ultimoVisivel = $null
         foreach ($el in $gr[2].Children) {
             if ($el -is [Windows.Controls.Grid]) {
-                $mostra = ($f -eq 'todos' -or $el.Tag -eq $f)
+                $mostra = ($f -eq 'todos' -or $el.Tag -eq $f -or ($f -eq 'evitar' -and $el.Tag -eq 'incompat'))
                 if ($mostra) { $el.Visibility = 'Visible'; $vis++ } else { $el.Visibility = 'Collapsed' }
             }
         }

@@ -28,8 +28,12 @@ $script:EstiloVeredito = @{
     rec    = @('IA: recomendo', '#16291F', '#3DD68C')
     opc    = @('IA: opcional', '#1B2836', '#5AA9F0')
     evitar = @('IA: melhor não', '#2E1A1D', '#F0616D')
+    incompat = @('Não serve para este PC', '#20242B', '#8B93A1')
 }
 function Get-IaVeredito($t) {
+    # Primeiro o motor: se o hardware não permite, nem chega a ser opção
+    $cp = Get-Compat $t
+    if ($cp[0] -eq 'nao') { return @('incompat', $cp[1]) }
     $c = Get-ContextoIa
     $audio = ($c.Cat -eq 'audio'); $jogos = ($c.Cat -eq 'jogos')
     $uso = 'o seu uso'; if ($c.Cat) { $uso = $script:CategoriasUso[$c.Cat].Nome.ToLower() }
@@ -87,11 +91,11 @@ function Get-IaVeredito($t) {
 }
 function Update-ResumoIaTweaks {
     $c = Get-ContextoIa
-    $n = @{ rec = 0; opc = 0; evitar = 0 }; $faltam = 0; $contra = 0
+    $n = @{ rec = 0; opc = 0; evitar = 0; incompat = 0 }; $faltam = 0; $contra = 0
     foreach ($t in $script:Tweaks) {
         $v = (Get-IaVeredito $t)[0]; $n[$v]++
         if ($v -eq 'rec' -and -not (Test-Tweak $t)) { $faltam++ }
-        if ($v -eq 'evitar' -and (Test-Tweak $t)) { $contra++ }
+        if ($v -in @('evitar', 'incompat') -and (Test-Tweak $t)) { $contra++ }
     }
     $quem = 'Ainda estou conhecendo o seu PC'
     if ($script:IaResultado) {
@@ -103,6 +107,7 @@ function Update-ResumoIaTweaks {
     $txt = "$quem. Recomendo $($n.rec) otimizações"
     if ($faltam -eq 1) { $txt += ' (1 ainda desligada)' } elseif ($faltam -gt 1) { $txt += " ($faltam ainda desligadas)" } else { $txt += ' (todas já ativas)' }
     $txt += ", deixo $($n.opc) como opcionais e em $($n.evitar) é melhor não mexer no seu caso."
+    if ($n.incompat -eq 1) { $txt += ' 1 não serve para o hardware deste PC e fica travada.' } elseif ($n.incompat -gt 1) { $txt += " $($n.incompat) não servem para o hardware deste PC e ficam travadas." }
     if ($contra -eq 1) { $txt += ' Atenção: 1 delas está ligada e eu desligaria (veja em "Melhor não mexer").' }
     elseif ($contra -gt 1) { $txt += " Atenção: $contra delas estão ligadas e eu desligaria (veja em ""Melhor não mexer"")." }
     $script:UI.TwIaTexto.Text = $txt
@@ -110,7 +115,7 @@ function Update-ResumoIaTweaks {
 }
 $script:UI.BtnTwIa.Add_Click({
     $lista = @($script:Tweaks | Where-Object { (Get-IaVeredito $_)[0] -eq 'rec' -and -not (Test-Tweak $_) })
-    $desfazer = @($script:Tweaks | Where-Object { (Get-IaVeredito $_)[0] -eq 'evitar' -and (Test-Tweak $_) })
+    $desfazer = @($script:Tweaks | Where-Object { (Get-IaVeredito $_)[0] -in @('evitar', 'incompat') -and (Test-Tweak $_) })
     if ($lista.Count -eq 0 -and $desfazer.Count -eq 0) { Show-Toast 'O seu PC já está do jeito que eu recomendo.'; return }
     $txt = ''
     if ($lista.Count -gt 0) { $txt += "Ligar:`n" + (($lista | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
