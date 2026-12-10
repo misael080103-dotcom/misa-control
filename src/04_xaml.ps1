@@ -1513,18 +1513,31 @@ $script:XamlTexto = Convert-XamlDinamico @'
 
           <!-- ========== RESTAURAÇÃO ========== -->
           <StackPanel x:Name="PagRestaurar" Visibility="Collapsed">
-            <TextBlock Text="Restauração" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Tudo o que o Misa Control mexeu fica registrado aqui e pode voltar ao que era." Style="{StaticResource Sub}"/>
-            <Border Style="{StaticResource Card}">
-              <WrapPanel>
-                <Button x:Name="BtnRestUndoAll" Style="{StaticResource BtnOuro}" Content="Desfazer todas as otimizações"/>
-                <Button x:Name="BtnRestPonto" Style="{StaticResource Btn}" Content="Criar ponto de restauração"/>
-                <Button x:Name="BtnRestRstrui" Style="{StaticResource Btn}" Content="Abrir Restauração do Sistema"/>
-              </WrapPanel>
-            </Border>
+            <TextBlock Text="Central de Restauração" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Cada mudança que o app faz fica registrada aqui: como estava antes, como ficou, quando e se deu certo. Dá para desfazer uma por uma ou o conjunto inteiro." Style="{StaticResource Sub}"/>
             <Border Style="{StaticResource Card}">
               <StackPanel>
-                <TextBlock Text="Histórico" Style="{StaticResource Secao}" Margin="0,0,0,12"/>
+                <TextBlock x:Name="RestResumo" Text="" FontSize="13.5" Foreground="#C9CED8" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                <WrapPanel>
+                  <Button x:Name="BtnRestUndoAll" Style="{StaticResource BtnOuro}" Content="Desfazer todas as otimizações"/>
+                  <Button x:Name="BtnRestPonto" Style="{StaticResource Btn}" Content="Criar ponto de restauração"/>
+                  <Button x:Name="BtnRestRstrui" Style="{StaticResource Btn}" Content="Abrir Restauração do Sistema"/>
+                  <Button x:Name="BtnRestExportar" Style="{StaticResource Btn}" Content="Exportar o registro"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+            <DockPanel Margin="2,6,0,10">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <RadioButton x:Name="RestFiltroTudo" Style="{StaticResource Pilula}" Content="Tudo" IsChecked="True" GroupName="RestFiltro"/>
+                <RadioButton x:Name="RestFiltroVolta" Style="{StaticResource Pilula}" Content="Dá para desfazer" GroupName="RestFiltro"/>
+              </StackPanel>
+              <TextBlock Text="ALTERAÇÕES REGISTRADAS" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <StackPanel x:Name="DiarioPanel"/>
+            <Border x:Name="HistAntigoCard" Style="{StaticResource Card}" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock Text="Histórico anterior" Style="{StaticResource Secao}" Margin="0,0,0,4"/>
+                <TextBlock Text="Ações de antes da Central de Restauração. Para desfazer, use Otimizações ou o botão acima." Foreground="#8B93A1" FontSize="12.5" Margin="0,0,0,12"/>
                 <StackPanel x:Name="HistPanel"/>
               </StackPanel>
             </Border>

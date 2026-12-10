@@ -116,6 +116,7 @@ $script:UI.BtnTwIa.Add_Click({
     if ($lista.Count -gt 0) { $txt += "Ligar:`n" + (($lista | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
     if ($desfazer.Count -gt 0) { if ($txt) { $txt += "`n`n" }; $txt += "Desfazer (melhor não no seu caso):`n" + (($desfazer | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
     if (-not (Confirmar $txt 'Deixar o PC como a Misa IA recomenda?' 'Aplicar')) { return }
+    if (-not (Enter-Operacao 'Sugestões da Misa IA')) { return }
     $script:IaTwLista = $lista; $script:IaTwDesfazer = $desfazer
     Show-Toast 'Criando ponto de restauração antes...' 'info'
     Start-PontoRestauracao 'Misa Control - sugestões da Misa IA' {
@@ -123,6 +124,7 @@ $script:UI.BtnTwIa.Add_Click({
         $n = 0; $rein = $false
         foreach ($t in $script:IaTwLista) { try { Invoke-Tweak $t; $n++; if ($t.Reiniciar) { $rein = $true } } catch {} }
         foreach ($t in $script:IaTwDesfazer) { try { Undo-Tweak $t; $n++; if ($t.Reiniciar) { $rein = $true } } catch {} }
+        Exit-Operacao
         Update-EstadoTweaks
         Sync-Tweaks
         Update-Score | Out-Null

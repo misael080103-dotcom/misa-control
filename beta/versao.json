@@ -1,0 +1,6 @@
+{
+  "versao": "4.4",
+  "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
+  "sha256": "FC71025F5150C6D9F5D5F484DEDC52CFECDDA1F23FB9DDC55A7092557D7B0E54",
+  "notas": "Beta 4.4: Central de Restauração com registro de tudo o que muda e desfazer item a item ou em conjunto."
+}

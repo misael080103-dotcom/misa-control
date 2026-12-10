@@ -106,6 +106,7 @@ $script:Tweaks = @(
     @{ Id = 'vbs'; Cat = 'Memória'; Ganho = 'Médio'; Rec = $false; Reiniciar = $true
        Nome = 'Desligar a Integridade de Memória (VBS/HVCI)'
        Desc = 'A própria Microsoft recomenda desligar para quem quer desempenho em jogos: ganha de 5 a 10% em alguns. Em troca, o PC fica menos protegido contra drivers maliciosos.'
+       Risco = 'Isso desliga uma proteção de segurança do Windows (Integridade de Memória). O PC fica mais exposto a drivers maliciosos. Só ligue se você joga e sabe de onde vêm os seus programas. Dá para desfazer a qualquer momento.'
        Reg = @(@{ P = 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; N = 'Enabled'; T = 'DWord'; V = 0 }) }
 
     # ---------------- JOGOS E VÍDEO ----------------
@@ -289,7 +290,25 @@ function Test-Tweak($t) {
 }
 function Update-EstadoTweaks { $script:Estado = @{}; foreach ($t in $script:Tweaks) { $script:Estado[$t.Id] = Test-TweakReal $t } }
 
+# Fotografia do que a otimização mexe (para o diário: antes e depois)
+function Get-EstadoTweak($t) {
+    $l = @()
+    foreach ($r in @($t.Reg)) {
+        if (-not $r) { continue }
+        $v = '(não existe)'; if (Test-RegValue $r.P $r.N) { $x = Get-RegValue $r.P $r.N; if ($x -is [array]) { $v = ($x -join ',') } else { $v = [string]$x } }
+        $l += ('{0}\{1} = {2}' -f $r.P, $r.N, $v)
+    }
+    foreach ($s in @($t.Svc)) {
+        if (-not $s) { continue }
+        $svc = Get-Service -Name $s.N -ErrorAction SilentlyContinue
+        $l += ('Serviço {0} = {1}' -f $s.N, $(if ($svc) { $svc.StartType.ToString() } else { 'não existe' }))
+    }
+    if ($t.Check) { $l += ('Conferência própria = ' + $(try { [bool](& $t.Check) } catch { 'erro' })) }
+    return , $l
+}
+
 function Invoke-Tweak($t) {
+    $antesDiario = Get-EstadoTweak $t
     $arq = Join-Path $script:BackupDir ($t.Id + '.xml')
     if (-not (Test-Path $arq)) {
         $b = @{ Reg = @(); Svc = @(); Custom = $null }
@@ -325,12 +344,18 @@ function Invoke-Tweak($t) {
             }
         }
     }
-    if ($t.Apply) { & $t.Apply }
+    $erroApply = $null
+    if ($t.Apply) { try { & $t.Apply } catch { $erroApply = $_.Exception.Message } }
     $script:Estado[$t.Id] = Test-TweakReal $t
     Write-Historico 'Aplicado' $t.Nome
+    $res = 'ok'; if (-not $script:Estado[$t.Id]) { $res = 'parcial' }; if ($erroApply) { $res = 'falhou' }
+    $obs = ''; if ($erroApply) { $obs = $erroApply } elseif ($res -eq 'parcial') { $obs = 'O Windows não aceitou todas as partes (veja "O que muda exatamente?").' }
+    [void](Add-Diario 'Otimização' $t.Nome 'Aplicada' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'tweak'; Id = $t.Id } $obs)
+    if ($erroApply) { throw $erroApply }
 }
 
 function Undo-Tweak($t) {
+    $antesDiario = Get-EstadoTweak $t
     $arq = Join-Path $script:BackupDir ($t.Id + '.xml')
     if (Test-Path $arq) {
         $b = Import-Clixml -LiteralPath $arq
@@ -353,6 +378,28 @@ function Undo-Tweak($t) {
     }
     $script:Estado[$t.Id] = Test-TweakReal $t
     Write-Historico 'Desfeito' $t.Nome
+    $res = 'ok'; if ($script:Estado[$t.Id]) { $res = 'parcial' }
+    [void](Add-Diario 'Otimização' $t.Nome 'Desfeita' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'reaplicar'; Id = $t.Id })
+}
+
+# Autoteste: confere se cada otimização está bem escrita (registra no misa.log; não aplica nada)
+function Test-DefinicoesTweaks {
+    $prob = @(); $ids = @{}
+    foreach ($t in $script:Tweaks) {
+        if (-not $t.Id) { $prob += 'otimização sem Id'; continue }
+        if ($ids[$t.Id]) { $prob += ('Id repetido: ' + $t.Id) }; $ids[$t.Id] = $true
+        if (-not $t.Nome -or -not $t.Desc) { $prob += ($t.Id + ': sem nome ou descrição') }
+        if (-not $t.Reg -and -not $t.Svc -and -not $t.Apply) { $prob += ($t.Id + ': não mexe em nada') }
+        foreach ($r in @($t.Reg)) {
+            if (-not $r) { continue }
+            if ($r.P -notmatch '^(HKLM|HKCU):\\') { $prob += ($t.Id + ': caminho de registro inválido ' + $r.P) }
+            if ($r.T -notin @('DWord', 'QWord', 'String', 'ExpandString', 'Binary', 'MultiString')) { $prob += ($t.Id + ': tipo inválido ' + $r.T) }
+            if (-not $r.N) { $prob += ($t.Id + ': valor sem nome') }
+        }
+        foreach ($s in @($t.Svc)) { if ($s -and $s.Start -notin @('Automatic', 'Manual', 'Disabled')) { $prob += ($t.Id + ': início de serviço inválido ' + $s.Start) } }
+    }
+    if ($prob.Count) { foreach ($p in $prob) { Write-Log 'ERRO' ('Autoteste: ' + $p) } } else { Write-Log 'INFO' ('Autoteste: ' + $script:Tweaks.Count + ' otimizações válidas') }
+    return $prob
 }
 
 function Get-Pontuacao {

@@ -313,6 +313,7 @@ function Render-Tweaks {
             $script:ToggleTweak[$t.Id] = $tg
             $tg.Add_Click({
                 $tw = Get-Tweak $this.Tag
+                if ($this.IsChecked -and $tw.Risco -and -not (Confirmar $tw.Risco ('Ligar "' + $tw.Nome + '"?') 'Ligar mesmo assim')) { $this.IsChecked = $false; return }
                 try {
                     if ($this.IsChecked) { Invoke-Tweak $tw; Set-Status ("Aplicado: " + $tw.Nome) }
                     else { Undo-Tweak $tw; Set-Status ("Desfeito: " + $tw.Nome) }
@@ -377,6 +378,8 @@ function Undo-Tudo {
 }
 $script:BtnUndoAllAcao = {
     if (-not (Confirmar "Todas as otimizações do Misa Control voltam para como o Windows estava antes, e o modo de desempenho volta para Equilíbrio." 'Desfazer tudo?' 'Desfazer tudo')) { return }
+    if (-not (Enter-Operacao 'Desfazer tudo')) { return }
+    try {
     $n = Undo-Tudo
     try { Set-Resfriamento $false $true } catch {}
     Reset-Energia
@@ -385,6 +388,7 @@ $script:BtnUndoAllAcao = {
     if ($script:Visitado['PagTweaks']) { Render-Tweaks }
     if ($script:PaginaAtual -eq 'PagRestaurar') { Load-Historico }
     Update-Score | Out-Null
+    } finally { Exit-Operacao }
     Avisar "$n otimizações desfeitas e energia de volta ao padrão. Algumas mudanças voltam por completo depois de reiniciar." 'Pronto, tudo como antes' 'sucesso'
 }
 $script:UI.BtnTwUndo.Add_Click($script:BtnUndoAllAcao)
@@ -419,10 +423,14 @@ function Get-StartupItems {
     return $lista
 }
 function Set-StartupItem($item, [bool]$Ativo) {
+    $existia = Test-RegValue $item.Apr $item.Nome
+    $b0 = $null; if ($existia) { $x = Get-RegValue $item.Apr $item.Nome; if ($x -is [byte[]]) { $b0 = [Convert]::ToBase64String($x) } }
     if ($Ativo) { $bytes = [byte[]](2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0) }
     else { $bytes = [byte[]](@(3, 0, 0, 0) + [BitConverter]::GetBytes((Get-Date).ToFileTime())) }
     Set-RegValue $item.Apr $item.Nome 'Binary' $bytes
     if ($Ativo) { Write-Historico 'Inicialização ligada' $item.Nome } else { Write-Historico 'Inicialização desligada' $item.Nome }
+    $acao = $(if ($Ativo) { 'Ligado na inicialização' } else { 'Desligado da inicialização' })
+    [void](Add-Diario 'Inicialização' $item.Nome $acao $(if ($existia) { 'aprovação: ' + $b0 } else { 'sem registro de aprovação' }) $(if ($Ativo) { 'ligado' } else { 'desligado' }) 'ok' @{ Tipo = 'startup'; Apr = $item.Apr; Nome = $item.Nome; Existia = $existia; Bytes = $b0 })
 }
 function Load-Startup {
     $p = $script:UI.StartupPanel
@@ -550,16 +558,16 @@ $script:UI.BtnBloatEssencial.Add_Click({ foreach ($cb in (Get-BloatChecks)) { $c
 $script:UI.BtnBloatNenhum.Add_Click({ foreach ($cb in (Get-BloatChecks)) { $cb.IsChecked = $false } })
 $script:WorkRemoverAppx = {
     param($a)
-    $n = 0
+    $n = 0; $ok = @(); $falha = @()
     foreach ($pkg in $a.Pkgs) {
         $pk = Get-AppxPackage -Name $pkg -ErrorAction SilentlyContinue
-        if ($pk) { try { $pk | Remove-AppxPackage -ErrorAction Stop; $n++ } catch {} }
+        if ($pk) { try { $pk | Remove-AppxPackage -ErrorAction Stop; $n++; $ok += $pkg } catch { $falha += $pkg } }
         if ($a.Prov) {
             Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq $pkg } |
                 ForEach-Object { try { Remove-AppxProvisionedPackage -Online -PackageName $_.PackageName -ErrorAction Stop | Out-Null } catch {} }
         }
     }
-    return @{ N = $n }
+    return @{ N = $n; Ok = $ok; Falha = $falha }
 }
 $script:UI.BtnBloatRemover.Add_Click({
     $sel = @(Get-BloatChecks | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag })
@@ -571,7 +579,11 @@ $script:UI.BtnBloatRemover.Add_Click({
     Start-Async -Work $script:WorkRemoverAppx -Arg @{ Pkgs = @($sel | ForEach-Object { $_.Pkg }); Prov = [bool]$script:UI.ChkBloatProv.IsChecked } -Done {
         param($r)
         $script:UI.BtnBloatRemover.IsEnabled = $true
-        foreach ($b in $script:BloatSel) { Write-Historico 'App removido' $b.Nome }
+        foreach ($b in $script:BloatSel) {
+            Write-Historico 'App removido' $b.Nome
+            $res = 'ok'; if ($r -and @($r.Falha) -contains $b.Pkg) { $res = 'falhou' } elseif ($r -and @($r.Ok) -notcontains $b.Pkg) { $res = 'parcial' }
+            [void](Add-Diario 'Apps' $b.Nome 'Removido' 'instalado' $(if ($res -eq 'ok') { 'removido' } else { 'não removido' }) $res $null 'Não volta pelo Misa: reinstale pela Microsoft Store se sentir falta.')
+        }
         $n = 0; if ($r) { $n = $r.N }
         Show-Toast "$n apps removidos."
         Load-Bloat
@@ -604,6 +616,8 @@ function Load-Prio {
         $btn = New-Btn 'Remover' $false $k.PSChildName {
             $exe = $this.Tag
             $base = Join-Path $script:IFEO $exe
+            $v0 = Get-RegValue (Join-Path $base 'PerfOptions') 'CpuPriorityClass'
+            if ($null -ne $v0) { [void](Add-Diario 'Prioridade' $exe 'Prioridade removida' "CpuPriorityClass = $v0" 'normal (sem ajuste)' 'ok' @{ Tipo = 'reg'; P = (Join-Path $base 'PerfOptions'); N = 'CpuPriorityClass'; T = 'DWord'; Existia = $true; V = $v0 }) }
             Remove-Item -LiteralPath (Join-Path $base 'PerfOptions') -Recurse -Force -ErrorAction SilentlyContinue
             $kk = Get-Item -LiteralPath $base -ErrorAction SilentlyContinue
             if ($kk -and $kk.ValueCount -eq 0 -and $kk.SubKeyCount -eq 0) { Remove-Item -LiteralPath $base -Force -ErrorAction SilentlyContinue }
@@ -629,8 +643,11 @@ $script:UI.BtnPrioAdd.Add_Click({
     if ($bloqueados -contains $exe.ToLower()) { Avisar "$exe é um processo do Windows e não deve ter a prioridade alterada." 'Esse não pode' 'aviso'; return }
     $val = 6
     if ($script:UI.PrioAlta.IsChecked) { $val = 3 } elseif ($script:UI.PrioAbaixo.IsChecked) { $val = 5 }
-    Set-RegValue (Join-Path (Join-Path $script:IFEO $exe) 'PerfOptions') 'CpuPriorityClass' 'DWord' $val
+    $pp = Join-Path (Join-Path $script:IFEO $exe) 'PerfOptions'
+    $existia = Test-RegValue $pp 'CpuPriorityClass'; $v0 = Get-RegValue $pp 'CpuPriorityClass'
+    Set-RegValue $pp 'CpuPriorityClass' 'DWord' $val
     Write-Historico ('Prioridade ' + $script:PrioNomes[$val]) $exe
+    [void](Add-Diario 'Prioridade' $exe ('Prioridade ' + $script:PrioNomes[$val]) $(if ($existia) { "CpuPriorityClass = $v0" } else { 'normal (sem ajuste)' }) "CpuPriorityClass = $val" 'ok' @{ Tipo = 'reg'; P = $pp; N = 'CpuPriorityClass'; T = 'DWord'; Existia = $existia; V = $v0 })
     Show-Toast "$exe vai abrir sempre com prioridade $($script:PrioNomes[$val]). Feche e abra o programa para valer."
     Load-Prio
 })

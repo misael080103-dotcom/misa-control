@@ -471,7 +471,13 @@ function Set-Sobreposicao([string]$Guid) {
     try { $g = [Guid]$Guid; [void][Misa.Nativo]::PowerSetActiveOverlayScheme([ref]$g) } catch {}
 }
 function Reset-Energia {
-    powercfg -setactive $script:GuidEquilibrado 2>$null | Out-Null
+    # Volta para o plano que a pessoa usava antes do Misa (se ainda existir); senão, Equilibrado
+    $alvo = $script:GuidEquilibrado
+    $orig = Get-Config 'plano_original' ''
+    $lista = (powercfg /list | Out-String)
+    if ($orig -and $lista -match [regex]::Escape($orig) -and -not (($lista -split "`n" | Where-Object { $_ -match [regex]::Escape($orig) }) -match 'Misa')) { $alvo = $orig }
+    powercfg -setactive $alvo 2>$null | Out-Null
+    [void](Add-Diario 'Energia' 'Plano de energia' 'Plano original restaurado' '' $alvo 'ok' $null)
     Set-Sobreposicao $script:Sobreposicoes.equilibrio
     foreach ($l in (powercfg /list)) {
         if ($l -match 'Misa') {
@@ -617,7 +623,14 @@ $script:TimerModoDepois.Interval = [TimeSpan]::FromMilliseconds(560)
 $script:TimerModoDepois.Add_Tick({
     $this.Stop()
     $d = $script:ModoDepois; if (-not $d) { return }
-    if (($d.Modo -eq 'turbo' -or $d.Modo -eq 'gamer') -and (Test-Resfriando)) { Set-Config 'resfriar' ''; Update-BotaoResfriar }
+    Save-PlanoOriginal
+    if (($d.Modo -eq 'turbo' -or $d.Modo -eq 'gamer') -and (Test-Resfriando)) {
+        Set-Config 'resfriar' ''; Update-BotaoResfriar
+        [void](Add-Diario 'Energia' 'Resfriamento' ('Desligado ao entrar no modo ' + $script:Modos[$d.Modo].Nome) 'ligado' 'desligado' 'ok' @{ Tipo = 'resfriar'; Ligar = $true })
+    }
+    if ($d.Modo -ne $d.Anterior) {
+        [void](Add-Diario 'Modo' ('Modo ' + $script:Modos[$d.Modo].Nome) 'Modo trocado' $script:Modos[$d.Anterior].Nome $script:Modos[$d.Modo].Nome 'ok' @{ Tipo = 'modo'; Modo = $d.Anterior })
+    }
     Invoke-ModoSistema @{ Modo = $d.Modo; Anterior = $d.Anterior; GuidEq = $script:GuidEquilibrado; Sobre = $script:Sobreposicoes }
     if ($d.Modo -eq 'turbo' -or $d.Modo -eq 'gamer') { Start-LimparRam $false $true }
     try { Update-Ganhos } catch {}
@@ -648,6 +661,7 @@ function Start-Boost {
     $txt = "Vou aplicar $($pend.Count) otimizações recomendadas e colocar o PC no modo Desempenho.`n`nAntes, crio um ponto de restauração do Windows, e cada ajuste pode ser desfeito depois em Otimizações ou Restauração."
     if ($pend.Count -eq 0) { $txt = "As otimizações recomendadas já estão todas ativas. Quer mesmo assim garantir o modo Desempenho e criar um ponto de restauração novo?" }
     if (-not (Confirmar $txt 'Aplicar o Boost?' 'Aplicar Boost')) { return }
+    if (-not (Enter-Operacao 'Boost')) { return }
     $script:BoostAntes = Get-PctAtual
     $script:BoostPend = $pend
     $o = $script:UI
@@ -684,6 +698,7 @@ function Start-Boost {
             Set-Modo 'desempenho' $true
             Add-BoostLinha 'Modo Desempenho ativado'
         }
+        Exit-Operacao
         $script:BoostFalhas = @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-Tweak $_) })
         $o.BoostBarra.Value = 100
         $depois = Update-Score

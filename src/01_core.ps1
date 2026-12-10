@@ -8,7 +8,8 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.3.1'
+$script:Versao = '4.4'
+$script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -496,6 +497,7 @@ function Write-ErroLog($ex) {
         $msg = "[{0}] {1}" -f (Get-Date).ToString('dd/MM/yyyy HH:mm:ss'), $ex
         Add-Content -LiteralPath (Join-Path $script:DataDir 'erro.log') -Value $msg -Encoding UTF8
     } catch {}
+    try { Write-Log 'ERRO' ([string]$ex) } catch {}
 }
 trap {
     Write-ErroLog ($_.Exception.Message + "`r`n" + $_.InvocationInfo.PositionMessage)

@@ -102,7 +102,7 @@ $script:UI.BtnRapLimpar.Add_Click({
             foreach ($c in $script:LimpSel) { $depois += [double]$script:LimpTam[$c.Id] }
             $lib = [math]::Max(0, $script:LimpAntes - $depois)
             $script:UI.BtnRapLimpar.IsEnabled = $true
-            Write-Historico 'Limpeza rápida' (Format-Bytes $lib)
+            Write-Historico 'Limpeza rápida' (Format-Bytes $lib); [void](Add-Diario 'Limpeza' 'Limpeza rápida' 'Arquivos apagados' '' (Format-Bytes $lib) 'ok' $null 'Temporários e caches não voltam (e não fazem falta).')
             Add-Ganho 'limpeza' $lib
             Show-Toast ("Limpeza rápida: " + (Format-Bytes $lib) + " liberados.")
         }
@@ -129,7 +129,7 @@ $script:UI.BtnLimpRun.Add_Click({
             foreach ($c in $script:LimpSel) { $depois += [double]$script:LimpTam[$c.Id] }
             $lib = [math]::Max(0, $script:LimpAntes - $depois)
             $script:LimpLib = $lib
-            Write-Historico 'Limpeza' (Format-Bytes $lib)
+            Write-Historico 'Limpeza' (Format-Bytes $lib); [void](Add-Diario 'Limpeza' 'Limpeza' 'Arquivos apagados' '' (Format-Bytes $lib) 'ok' $null 'Temporários e caches não voltam (e não fazem falta).')
             Add-Ganho 'limpeza' $lib
             # A lixeira anima pelo menos 2 s (limpeza rápida não corta a animação no meio)
             $falta = 2000 - ((Get-Date) - $script:LixoInicio).TotalMilliseconds
@@ -376,12 +376,22 @@ function Load-Dns {
     }
 }
 function Set-Dns($servidores, [string]$Rotulo) {
+    # Guarda o DNS de cada adaptador antes (automático ou fixo) para dar para voltar certinho
+    $antes = @(); $txtAntes = @()
+    foreach ($a in (Get-AdaptadoresAtivos)) {
+        $srv = @(); try { $srv = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction Stop).ServerAddresses) } catch {}
+        $auto = $true
+        try { $ns = Get-RegValue ('HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\' + $a.InterfaceGuid) 'NameServer'; if ($ns) { $auto = $false } } catch {}
+        $antes += @{ Idx = $a.ifIndex; Servidores = $srv; Auto = $auto }
+        $txtAntes += ('{0}: {1}' -f $a.Name, $(if ($auto) { 'automático (' + ($srv -join ', ') + ')' } else { $srv -join ', ' }))
+    }
     foreach ($a in (Get-AdaptadoresAtivos)) {
         if ($servidores) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $servidores -ErrorAction SilentlyContinue }
         else { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses -ErrorAction SilentlyContinue }
     }
     Clear-DnsClientCache -ErrorAction SilentlyContinue
     Write-Historico 'DNS' $Rotulo
+    [void](Add-Diario 'Rede' 'DNS' ('DNS: ' + $Rotulo) $txtAntes $Rotulo 'ok' @{ Tipo = 'dns'; Adaptadores = $antes })
     Load-Dns
     Show-Toast "DNS agora: $Rotulo."
 }
@@ -392,6 +402,8 @@ $script:UI.BtnDnsFlush.Add_Click({ Clear-DnsClientCache -ErrorAction SilentlyCon
 
 # ---------------- PERFIS ----------------
 function Set-Perfil($ids, [string]$Nome) {
+    if (-not (Enter-Operacao ('Perfil ' + $Nome))) { return }
+    try {
     Set-Status "Aplicando perfil $Nome..."
     foreach ($t in $script:Tweaks) {
         $quer = ($ids -contains $t.Id)
@@ -402,6 +414,7 @@ function Set-Perfil($ids, [string]$Nome) {
         } catch {}
     }
     Write-Historico 'Perfil aplicado' $Nome
+    } finally { Exit-Operacao }
     Update-Score | Out-Null
     if ($script:Visitado['PagTweaks']) { Render-Tweaks }
     Show-Toast "Perfil $Nome aplicado."
@@ -473,12 +486,13 @@ $script:UI.BtnPerfImport.Add_Click({
 })
 
 # ---------------- RESTAURAÇÃO ----------------
-function Load-Historico {
+function Load-HistoricoAntigo {
     $p = $script:UI.HistPanel
     $p.Children.Clear()
     $h = @(Get-Historico)
-    if ($h.Count -eq 0) { [void]$p.Children.Add((New-Tb 'Nada registrado ainda.' 13 'Normal' '#8B93A1')); return }
-    $ult = @($h | Select-Object -Last 150)
+    if ($h.Count -eq 0) { $script:UI.HistAntigoCard.Visibility = 'Collapsed'; return }
+    $script:UI.HistAntigoCard.Visibility = 'Visible'
+    $ult = @($h | Select-Object -Last 60)
     [array]::Reverse($ult)
     foreach ($l in $ult) {
         $g = New-Object Windows.Controls.Grid; $g.Margin = '0,3,0,3'
@@ -492,6 +506,136 @@ function Load-Historico {
         [void]$p.Children.Add($g)
     }
 }
+
+# ---------------- CENTRAL DE RESTAURAÇÃO ----------------
+$script:CorCat = @{ 'Otimização' = '#5AA9F0'; 'Modo' = '#E5B256'; 'Energia' = '#F0B429'; 'Inicialização' = '#3DD68C'; 'Prioridade' = '#C08CF0'; 'Rede' = '#5AD6D6'; 'Apps' = '#F0616D'; 'Limpeza' = '#8B93A1'; 'Restauração' = '#8B93A1' }
+function Format-Valor($v) {
+    if ($null -eq $v -or [string]$v -eq '') { return '' }
+    if ($v -is [array] -or $v -is [System.Collections.IEnumerable] -and $v -isnot [string]) { return ((@($v) | ForEach-Object { [string]$_ }) -join "`n") }
+    return [string]$v
+}
+function New-LinhaDiario($e) {
+    $g = New-Object Windows.Controls.Grid; $g.Margin = '0,6,0,6'
+    foreach ($w in @('96', '*', 'Auto')) { $c = New-Object Windows.Controls.ColumnDefinition; $c.Width = $w; $g.ColumnDefinitions.Add($c) }
+    $quando = ''; try { $quando = ([datetime]$e.data).ToString('dd/MM  HH:mm') } catch {}
+    $t1 = New-Tb $quando 12 'Normal' '#6E7684'; $t1.VerticalAlignment = 'Top'; $t1.Margin = '0,2,0,0'
+    $sp = New-Object Windows.Controls.StackPanel
+    $topo = New-Object Windows.Controls.WrapPanel
+    $cor = $script:CorCat[[string]$e.cat]; if (-not $cor) { $cor = '#8B93A1' }
+    $chip = New-Selo ([string]$e.cat) '#20242B' $cor; $chip.Margin = '0,0,8,0'
+    [void]$topo.Children.Add($chip)
+    $tit = New-Tb ('{0}: {1}' -f $e.acao, $e.item) 13 'SemiBold' '#ECEEF2'; $tit.TextWrapping = 'Wrap'
+    if ($e.desfeito) { $tit.Opacity = 0.55; $tit.TextDecorations = [Windows.TextDecorations]::Strikethrough }
+    [void]$topo.Children.Add($tit)
+    [void]$sp.Children.Add($topo)
+    $a = Format-Valor $e.antes; $d = Format-Valor $e.depois
+    if ($a -or $d) {
+        $txt = ''
+        if ($a) { $txt += 'Antes: ' + $a }
+        if ($d) { if ($txt) { $txt += "`n" }; $txt += 'Depois: ' + $d }
+        $det = New-Tb $txt 11.5 'Normal' '#8B93A1'; $det.Margin = '0,4,0,0'; $det.TextWrapping = 'Wrap'
+        $det.FontFamily = New-Object Windows.Media.FontFamily 'Cascadia Mono, Consolas'
+        [void]$sp.Children.Add($det)
+    }
+    $res = [string]$e.resultado
+    if ($res -ne 'ok' -or $e.obs) {
+        $cr = '#8B93A1'; $pre = ''
+        if ($res -eq 'falhou') { $cr = '#F0616D'; $pre = 'Não deu certo. ' } elseif ($res -eq 'parcial') { $cr = '#F0B429'; $pre = 'Em parte. ' }
+        $ob = New-Tb ($pre + [string]$e.obs) 11.5 'Normal' $cr; $ob.Margin = '0,3,0,0'; $ob.TextWrapping = 'Wrap'
+        [void]$sp.Children.Add($ob)
+    }
+    [Windows.Controls.Grid]::SetColumn($sp, 1)
+    [void]$g.Children.Add($t1); [void]$g.Children.Add($sp)
+    if ($e.desfeito) {
+        $x = New-Tb 'Desfeito' 12 'SemiBold' '#5AA9F0'
+    } elseif ($e.desfazer) {
+        $x = New-Btn 'Desfazer' $false $e { Invoke-DesfazerDiario @($this.Tag) ('"' + $this.Tag.item + '"') }
+    } elseif ($e.cat -ne 'Restauração') {
+        $x = New-Tb 'Não volta pelo app' 11.5 'Normal' '#6E7684'
+    } else { $x = $null }
+    if ($x) { $x.Margin = '14,0,0,0'; $x.VerticalAlignment = 'Top'; [Windows.Controls.Grid]::SetColumn($x, 2); [void]$g.Children.Add($x) }
+    return $g
+}
+function Invoke-DesfazerDiario($Itens, [string]$Rotulo) {
+    $lista = @($Itens | Where-Object { $_.desfazer -and -not $_.desfeito })
+    if ($lista.Count -eq 0) { return }
+    $txt = $(if ($lista.Count -eq 1) { 'Volta ' + $Rotulo + ' para como estava antes.' } else { ('Volta {0} alterações de {1} para como estavam, da mais nova para a mais antiga.' -f $lista.Count, $Rotulo) })
+    if (-not (Confirmar $txt 'Desfazer?' 'Desfazer')) { return }
+    if (-not (Enter-Operacao ('Desfazer ' + $Rotulo))) { return }
+    $ok = 0; $falhou = 0
+    try {
+        foreach ($e in ($lista | Sort-Object { $_.data } -Descending)) { if (Undo-Diario $e) { $ok++ } else { $falhou++ } }
+    } finally { Exit-Operacao }
+    Update-EstadoTweaks
+    try { Sync-Tweaks } catch {}
+    Update-Score | Out-Null
+    if ($script:Visitado['PagTweaks']) { Render-Tweaks }
+    Load-Historico
+    if ($falhou -gt 0) { Avisar ("$ok desfeito(s). $falhou não puderam voltar (provavelmente já tinham sido desfeitos de outro jeito).") 'Quase tudo' 'aviso' }
+    else { Show-Toast $(if ($ok -eq 1) { 'Desfeito. Está como antes.' } else { "$ok alterações desfeitas." }) }
+}
+function Load-Historico {
+    $o = $script:UI
+    $p = $o.DiarioPanel
+    $p.Children.Clear()
+    $todas = @(Get-Diario 500)
+    $volta = @($todas | Where-Object { $_.desfazer -and -not $_.desfeito })
+    $o.RestResumo.Text = $(if ($todas.Count -eq 0) { 'Ainda não há alterações registradas. A partir de agora, cada mudança aparece aqui.' } else { ('{0} alterações registradas · {1} podem ser desfeitas. Pontos de restauração do Windows: {2}.' -f $todas.Count, $volta.Count, (Get-QtdPontosRestauracao)) })
+    $lista = $todas
+    if ($o.RestFiltroVolta.IsChecked) { $lista = $volta }
+    [array]::Reverse($lista)
+    $lista = @($lista | Select-Object -First 200)
+    if ($lista.Count -eq 0) {
+        $c = New-Card; $c.Child = New-Tb $(if ($todas.Count) { 'Nada para desfazer agora.' } else { 'Nada registrado ainda.' }) 13 'Normal' '#8B93A1'
+        [void]$p.Children.Add($c)
+    }
+    # Agrupa as alterações feitas juntas (mesmo lote: Boost, perfil...) num cartão só
+    $i = 0
+    while ($i -lt $lista.Count) {
+        $e = $lista[$i]
+        $grupo = @($e); $j = $i + 1
+        if ($e.lote) { while ($j -lt $lista.Count -and $lista[$j].lote -eq $e.lote) { $grupo += $lista[$j]; $j++ } }
+        $c = New-Card
+        $sp = New-Object Windows.Controls.StackPanel
+        if ($e.lote -and $grupo.Count -gt 1) {
+            $cab = New-Object Windows.Controls.DockPanel; $cab.Margin = '0,0,0,6'
+            $pend = @($grupo | Where-Object { $_.desfazer -and -not $_.desfeito })
+            if ($pend.Count -gt 1) {
+                $bt = New-Btn ('Desfazer o conjunto (' + $pend.Count + ')') $true @{ G = $grupo; N = $e.loteNome } { Invoke-DesfazerDiario $this.Tag.G $this.Tag.N }
+                [Windows.Controls.DockPanel]::SetDock($bt, 'Right'); [void]$cab.Children.Add($bt)
+            }
+            $tt = New-Object Windows.Controls.StackPanel
+            [void]$tt.Children.Add((New-Tb ([string]$e.loteNome) 14.5 'SemiBold' '#ECEEF2'))
+            $quando = ''; try { $quando = ([datetime]$grupo[-1].data).ToString('dd/MM/yyyy HH:mm') } catch {}
+            [void]$tt.Children.Add((New-Tb ('{0} · {1} alterações' -f $quando, $grupo.Count) 12 'Normal' '#8B93A1'))
+            [void]$cab.Children.Add($tt)
+            [void]$sp.Children.Add($cab)
+            [void]$sp.Children.Add((New-Separador))
+        }
+        foreach ($x in $grupo) { [void]$sp.Children.Add((New-LinhaDiario $x)) }
+        $c.Child = $sp
+        [void]$p.Children.Add($c)
+        $i = $j
+    }
+    Load-HistoricoAntigo
+}
+$script:UI.RestFiltroTudo.Add_Click({ Load-Historico })
+$script:UI.RestFiltroVolta.Add_Click({ Load-Historico })
+$script:UI.BtnRestExportar.Add_Click({
+    try {
+        $l = @('Registro de alterações do Misa Control - ' + (Get-Date).ToString('dd/MM/yyyy HH:mm'), '')
+        foreach ($e in @(Get-Diario 5000)) {
+            $l += ('[{0}] {1} | {2}: {3} | resultado: {4}{5}' -f $e.data, $e.cat, $e.acao, $e.item, $e.resultado, $(if ($e.desfeito) { ' | DESFEITO' } else { '' }))
+            if (Format-Valor $e.antes) { $l += ('    antes:  ' + ((Format-Valor $e.antes) -replace "`n", ' ; ')) }
+            if (Format-Valor $e.depois) { $l += ('    depois: ' + ((Format-Valor $e.depois) -replace "`n", ' ; ')) }
+            if ($e.obs) { $l += ('    obs:    ' + $e.obs) }
+        }
+        $arq = Join-Path (Get-PastaSegura) ('Registro Misa Control ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt')
+        [IO.File]::WriteAllLines($arq, $l, (New-Object Text.UTF8Encoding $true))
+        Start-Process explorer.exe ('/select,"' + $arq + '"')
+        Show-Toast ('Registro salvo em ' + (Split-Path $arq -Parent) + '.')
+    } catch { Avisar ('Não consegui exportar: ' + $_.Exception.Message) 'Não deu certo' 'aviso' }
+})
 $script:UI.BtnRestUndoAll.Add_Click($script:BtnUndoAllAcao)
 $script:UI.BtnRestPonto.Add_Click({
     $script:UI.BtnRestPonto.IsEnabled = $false

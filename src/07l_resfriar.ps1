@@ -106,6 +106,8 @@ function Set-Resfriamento([bool]$Ligar, [bool]$Silencioso = $false) {
         Set-Config 'boost_orig' ([string]$r.Mapa)
         if ($r.Erro) { Write-ErroLog ('Resfriamento: ' + $r.Erro) }
         Update-TextoVentoinha
+        $lig = Test-Resfriando
+        [void](Add-Diario 'Energia' 'Resfriamento' $(if ($lig) { 'Ligado' } else { 'Desligado' }) $(if ($lig) { 'Turbo Boost normal' } else { 'Turbo Boost pausado' }) $(if ($lig) { 'Turbo Boost pausado, ventoinha forte' } else { 'valores originais devolvidos' }) $(if ($r.Erro) { 'falhou' } else { 'ok' }) @{ Tipo = 'resfriar'; Ligar = (-not $lig) } ([string]$r.Erro))
         if ($script:ResfriarSilencioso) { return }
         if (Test-Resfriando) {
             $t = 'Resfriamento ligado: o processador para de acelerar acima do normal'

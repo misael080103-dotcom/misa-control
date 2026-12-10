@@ -20,7 +20,7 @@ $script:W.Add_SourceInitialized({
 # Ícone da janela
 $ico = Join-Path $script:AppDir 'misa.ico'
 if (Test-Path $ico) { try { $script:W.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $ico)) } catch {} }
-$script:UI.TxtVersao.Text = "versão $($script:Versao)"
+$script:UI.TxtVersao.Text = "versão $($script:Versao)" + $(if ($script:Beta) { ' beta' } else { '' })
 if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) · MODO TESTE"; $script:W.Title = 'Misa Control (modo teste)' }
 
 # ---------------- Visual RGB do Modo Gamer ----------------
@@ -30,6 +30,9 @@ Set-VisualGamer ($script:TemaAtivo -eq 'gamer')
 Set-Splash 'Lendo o estado do Windows...'
 $velho = Join-Path $script:BackupDir 'plano_energia.xml'
 if (Test-Path $velho) { Remove-Item -LiteralPath $velho -Force -ErrorAction SilentlyContinue }
+Write-Log 'INFO' ('Abrindo v' + $script:Versao + $(if (Test-Admin) { ' (administrador)' } else { ' (sem administrador)' }))
+[void](Test-DefinicoesTweaks)
+Save-PlanoOriginal
 Update-EstadoTweaks
 try { Repair-Grades $script:W } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
 try { Set-LarguraAuto $script:UI.ManutPanel 300 14 } catch {}
