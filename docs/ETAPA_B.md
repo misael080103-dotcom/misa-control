@@ -80,3 +80,11 @@ Ainda falta testar: Boost com "Desfazer o conjunto", DNS, Integridade de Memóri
 | Widgets bloqueado | ✅ Motivo registrado: "Tentativa de execução de uma operação não autorizada" ao gravar `HKLM\SOFTWARE\Policies\Microsoft\Dsh`, mesmo com o app como administrador (permissão da chave). Marcado como bloqueado e fora da pontuação. |
 | DNS trocar e desfazer | ✅ Guardou a VPN do McAfee (fixo) e o Wi-Fi (automático) e devolveu os dois. |
 | Boost em conjunto | ❌ A troca de modo do Boost era gravada 0,5 s depois, já fora do lote. Corrigido na 4.4.2: o lote vai junto com a troca adiada. |
+
+## Terceiro teste no PC (10/12/2026, 4.4.2 beta)
+
+| Item testado | Resultado |
+|---|---|
+| Boost em conjunto | ✅ Power Throttling + Prioridade + modo Desempenho aplicados às 20:26:56–57 e desfeitos juntos às 20:27:34–35 (voltou a Equilíbrio). |
+| Clique duplo em Otimizações | ⚠️ "Prioridade para o que você está usando" foi desfeita duas vezes em 1 s: a primeira devolveu os valores guardados (10 / -1, que já estavam assim antes do Misa, provavelmente de outro otimizador), a segunda, sem cópia, apagou os valores. Corrigido na 4.4.3 (segundo clique em menos de 0,45 s é ignorado). |
+| Texto do DNS | "DNS: Google: DNS" → "Trocado: DNS Google" (4.4.3). |

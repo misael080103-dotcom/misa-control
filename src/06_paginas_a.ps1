@@ -314,6 +314,9 @@ function Render-Tweaks {
             $script:ToggleTweak[$t.Id] = $tg
             $tg.Add_Click({
                 $tw = Get-Tweak $this.Tag
+                # Clique duplo rápido desfazia duas vezes (a segunda já sem a cópia original): ignora o segundo
+                if ($script:UltCliqueTweak -and ((Get-Date) - $script:UltCliqueTweak).TotalMilliseconds -lt 450) { $this.IsChecked = (Test-Tweak $tw); return }
+                $script:UltCliqueTweak = Get-Date
                 if ($this.IsChecked -and $tw.Risco -and -not (Confirmar $tw.Risco ('Ligar "' + $tw.Nome + '"?') 'Ligar mesmo assim')) { $this.IsChecked = $false; return }
                 try {
                     if ($this.IsChecked) { Invoke-Tweak $tw; Set-Status ("Aplicado: " + $tw.Nome) }

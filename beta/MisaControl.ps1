@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.4.2'
+$script:Versao = '4.4.3'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -5176,6 +5176,9 @@ function Render-Tweaks {
             $script:ToggleTweak[$t.Id] = $tg
             $tg.Add_Click({
                 $tw = Get-Tweak $this.Tag
+                # Clique duplo rápido desfazia duas vezes (a segunda já sem a cópia original): ignora o segundo
+                if ($script:UltCliqueTweak -and ((Get-Date) - $script:UltCliqueTweak).TotalMilliseconds -lt 450) { $this.IsChecked = (Test-Tweak $tw); return }
+                $script:UltCliqueTweak = Get-Date
                 if ($this.IsChecked -and $tw.Risco -and -not (Confirmar $tw.Risco ('Ligar "' + $tw.Nome + '"?') 'Ligar mesmo assim')) { $this.IsChecked = $false; return }
                 try {
                     if ($this.IsChecked) { Invoke-Tweak $tw; Set-Status ("Aplicado: " + $tw.Nome) }
@@ -6200,7 +6203,7 @@ function Set-Dns($servidores, [string]$Rotulo) {
     }
     Clear-DnsClientCache -ErrorAction SilentlyContinue
     Write-Historico 'DNS' $Rotulo
-    [void](Add-Diario 'Rede' 'DNS' ('DNS: ' + $Rotulo) $txtAntes $Rotulo 'ok' @{ Tipo = 'dns'; Adaptadores = $antes })
+    [void](Add-Diario 'Rede' ('DNS ' + $Rotulo) 'Trocado' $txtAntes $Rotulo 'ok' @{ Tipo = 'dns'; Adaptadores = $antes })
     Load-Dns
     Show-Toast "DNS agora: $Rotulo."
 }
