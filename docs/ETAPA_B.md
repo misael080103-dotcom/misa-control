@@ -72,3 +72,11 @@ Correções na 4.4.1 beta:
 - O toggle da Inicialização ignora um segundo clique em menos de 0,45 s.
 
 Ainda falta testar: Boost com "Desfazer o conjunto", DNS, Integridade de Memória, trava de operação e autoteste no `misa.log`.
+
+## Segundo teste no PC (10/12/2026, 4.4.1 beta)
+
+| Item testado | Resultado |
+|---|---|
+| Widgets bloqueado | ✅ Motivo registrado: "Tentativa de execução de uma operação não autorizada" ao gravar `HKLM\SOFTWARE\Policies\Microsoft\Dsh`, mesmo com o app como administrador (permissão da chave). Marcado como bloqueado e fora da pontuação. |
+| DNS trocar e desfazer | ✅ Guardou a VPN do McAfee (fixo) e o Wi-Fi (automático) e devolveu os dois. |
+| Boost em conjunto | ❌ A troca de modo do Boost era gravada 0,5 s depois, já fora do lote. Corrigido na 4.4.2: o lote vai junto com a troca adiada. |

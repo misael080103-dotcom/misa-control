@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.4.1'
+$script:Versao = '4.4.2'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -4018,7 +4018,8 @@ function Set-Modo([string]$Modo, [bool]$Silencioso = $false) {
         $script:FxTelaModo = $Modo; $script:TimerFxDepois.Stop(); $script:TimerFxDepois.Start()
     }
     # 2) Depois que a animação andou: o trabalho no Windows (energia, serviços, memória)
-    $script:ModoDepois = @{ Modo = $Modo; Anterior = $anterior }
+    # Leva junto o lote aberto (ex.: Boost), porque o registro da troca só acontece daqui a meio segundo
+    $script:ModoDepois = @{ Modo = $Modo; Anterior = $anterior; Lote = $script:LoteAtual }
     $script:TimerModoDepois.Stop(); $script:TimerModoDepois.Start()
 }
 $script:TimerModoDepois = New-Object Windows.Threading.DispatcherTimer
@@ -4027,6 +4028,8 @@ $script:TimerModoDepois.Add_Tick({
     $this.Stop()
     $d = $script:ModoDepois; if (-not $d) { return }
     Save-PlanoOriginal
+    $loteFora = $script:LoteAtual
+    if ($d.Lote -and -not $script:LoteAtual) { $script:LoteAtual = $d.Lote }
     if (($d.Modo -eq 'turbo' -or $d.Modo -eq 'gamer') -and (Test-Resfriando)) {
         Set-Config 'resfriar' ''; Update-BotaoResfriar
         [void](Add-Diario 'Energia' 'Resfriamento' ('Desligado ao entrar no modo ' + $script:Modos[$d.Modo].Nome) 'ligado' 'desligado' 'ok' @{ Tipo = 'resfriar'; Ligar = $true })
@@ -4034,6 +4037,7 @@ $script:TimerModoDepois.Add_Tick({
     if ($d.Modo -ne $d.Anterior) {
         [void](Add-Diario 'Modo' ('Modo ' + $script:Modos[$d.Modo].Nome) 'Modo trocado' $script:Modos[$d.Anterior].Nome $script:Modos[$d.Modo].Nome 'ok' @{ Tipo = 'modo'; Modo = $d.Anterior })
     }
+    $script:LoteAtual = $loteFora
     Invoke-ModoSistema @{ Modo = $d.Modo; Anterior = $d.Anterior; GuidEq = $script:GuidEquilibrado; Sobre = $script:Sobreposicoes }
     if ($d.Modo -eq 'turbo' -or $d.Modo -eq 'gamer') { Start-LimparRam $false $true }
     try { Update-Ganhos } catch {}

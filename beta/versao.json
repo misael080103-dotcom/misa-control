@@ -1,6 +1,6 @@
 {
-  "versao": "4.4.1",
+  "versao": "4.4.2",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "0504B456D45B7A27E9FC903011F4D3FC1C3305FC818A833B762E817086EE00F2",
-  "notas": "Beta 4.4.1: otimização que o Windows protege neste PC (ex.: Widgets) sai da pontuação e do Boost, com o motivo no registro. Clique duplo na Inicialização não liga e desliga junto."
+  "sha256": "55B1C267C293B0E9B16C8A2726410B63F6698C1478966E5FE56FAB51ECD55BB9",
+  "notas": "Beta 4.4.2: a troca de modo feita pelo Boost agora entra no conjunto do Boost (Desfazer o conjunto volta o modo também)."
 }
