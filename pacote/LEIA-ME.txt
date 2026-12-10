@@ -1,0 +1,186 @@
+﻿MISA CONTROL 4.3.1
+Otimizador do Windows 10 e 11. Gratuito, sem assinatura, sem login e tudo que ele muda pode ser desfeito.
+Criado por Misael Rodrigues.
+
+======================================================================
+COMO INSTALAR (1 minuto)
+======================================================================
+1. Extraia o .zip (botão direito no arquivo > "Extrair tudo"). Não rode de dentro do .zip.
+2. Abra a pasta e dê dois cliques em "Instalar Misa Control".
+3. Se o Windows avisar:
+   - "O Windows protegeu o computador": clique em "Mais informações" > "Executar assim mesmo".
+   - "Fornecedor desconhecido": clique em "Executar".
+   Isso aparece porque o programa é feito em casa e não tem assinatura digital paga. É normal.
+4. Na janela do instalador, deixe marcadas as PERMISSÕES e clique em "Instalar".
+   O Windows pergunta "Deseja permitir...?" uma única vez: clique em "Sim".
+   Pronto: ele fica no Menu Iniciar e na Área de Trabalho e, daí em diante, abre direto como
+   administrador, sem perguntar de novo. (Precisa disso para mexer em energia, serviços, memória e drivers.)
+
+SEGUNDO PLANO: fechar a janela não encerra o Misa Control. Ele fica no ícone perto do relógio
+cuidando do PC (memória automática, jogos, revisão e medição dos ganhos) sem pesar.
+Clique no ícone para abrir; botão direito > "Sair do Misa Control" para encerrar de vez.
+(Dá para desligar isso em Meu perfil > "Continuar na bandeja ao fechar".)
+
+======================================================================
+PRIMEIROS PASSOS (recomendado)
+======================================================================
+1. Painel > "Boost agora": cria um ponto de restauração e aplica as otimizações seguras de uma vez.
+2. Otimizações: a Misa IA marca cada uma como "recomendo", "opcional" ou "melhor não" para o SEU uso.
+3. Inicialização: desligue o que "Pode esperar você abrir" (o PC liga mais rápido; nada é desinstalado).
+4. Limpeza: veja quanto espaço dá para liberar antes de apagar.
+5. Escolha um modo no Painel: Economia, Equilíbrio, Desempenho, Turbo ou Gamer.
+
+======================================================================
+O QUE ELE FAZ
+======================================================================
+- Painel com pontuação do PC, memória RAM, modos de desempenho e Boost.
+- Meu PC: peças ilustradas, o que dá para fazer upgrade e comparação com consoles, jogos e programas.
+- Monitor em tempo real: processador, memória, vídeo, temperatura, disco, rede e energia.
+- Otimizações do Windows com explicação de cada uma, Inicialização, Apps desnecessários e Prioridade.
+- Jogos: biblioteca da Steam e Epic, "Jogar otimizado" e contador de FPS por cima do jogo
+  (arraste para onde quiser; Ctrl + Shift + F mostra/esconde).
+- Limpeza, Manutenção (reparos do Windows), revisão semanal automática e atualizador de drivers oficial.
+- Instalar programas populares de uma vez, Teste de velocidade da internet, Rede e DNS.
+- Perfis, temas claro/escuro, foto e nível em "Meu perfil".
+
+======================================================================
+SEGURANÇA
+======================================================================
+- Antes do Boost ele cria um ponto de restauração do Windows.
+- Tudo que ele muda fica registrado em "Restauração" e pode voltar ao que era
+  ("Desfazer todas as otimizações").
+- Nada sai do seu PC: a Misa IA analisa tudo aqui mesmo, sem internet.
+  A internet só é usada no Teste de velocidade, para baixar programas que você escolher,
+  as capas dos jogos e o contador de FPS (PresentMon, ferramenta oficial da Intel).
+
+======================================================================
+COMO DESINSTALAR
+======================================================================
+Configurações do Windows > Aplicativos > Aplicativos instalados > Misa Control > Desinstalar.
+Dica: antes, abra o Misa Control e use Restauração > "Desfazer todas as otimizações".
+
+======================================================================
+ACHOU UM ERRO?
+======================================================================
+Mande para o Misael o arquivo erro.log. Para achar: aperte Windows + R, cole
+%LOCALAPPDATA%\MisaControl e dê Enter.
+
+Requisitos: Windows 10 ou 11 (64 bits). Não precisa instalar mais nada.
+
+NOVIDADES DA 4.3.1
+- Relatório do PC, lista de programas e relatório da bateria agora vão para a pasta Downloads
+  (a Área de Trabalho no OneDrive dava "Acesso negado"). O relatório também é copiado para colar.
+
+NOVIDADES DA 4.3
+- Modelo 3D do Meu PC menor (sem cortar) e com luz de estúdio.
+- Tampa da lixeira da Limpeza não corta mais ao abrir.
+- Instalar programas: categoria Personalização com TranslucentTB, Lively Wallpaper e Rainmeter.
+- Raio-X avisa quando uma VPN está ligada e deixando a internet lenta.
+
+NOVIDADES DA 4.2
+- Pergunte à Misa IA (menu Principal): conversa de verdade sobre o seu PC. A IA já conhece as
+  peças, a temperatura, o Raio-X e as otimizações. Precisa de uma chave da Anthropic
+  (console.anthropic.com), que cobra centavos por pergunta.
+- Meu PC: modelo 3D do seu computador (notebook ou PC de mesa) girando; arraste para girar.
+
+NOVIDADES DA 4.1
+- Jogos > "Jogo não abre? Falta arquivo?": descobre quais DLLs os jogos pediram e não acharam
+  (VCRUNTIME140, d3dx9, xinput...) e instala os pacotes oficiais da Microsoft que trazem elas.
+- Raio-X com animação de varredura, e erros de disco contados só no disco do Windows
+  (pendrive e leitor de cartão davam alarme falso).
+- Tarefas da Manutenção: acentos certos ("Verificação"), porcentagem visível e frase simples
+  no lugar do texto técnico (que fica em "Mostrar detalhes").
+
+NOVIDADES DA 4.0
+- Raio-X do PC (menu Principal): mede o computador por uns 30 segundos e mostra o que está
+  deixando ele lento, do mais grave para o menos grave: programas pesados, quem atrasa o boot
+  (anotado pelo próprio Windows), memória e disco no limite, processador freado por calor,
+  antivírus extra, programas de fábrica, drivers com erro, falhas de disco e de hardware.
+  Cada item tem o botão para resolver.
+- Visual leve (Otimizações): sem transparência, sombras nem animações. Dá para ver na hora.
+
+NOVIDADES DA 3.9
+- Relatório do PC (Meu perfil > Relatório do PC): gera um arquivo na Área de Trabalho com o
+  computador, o que o Misa consegue controlar nele, as otimizações ligadas, os ganhos e os erros.
+- Programa de testes: com a sua permissão, o relatório vai sozinho uma vez por dia para a equipe.
+- "Menos animações" agora vale na hora: desliga os efeitos de animação do Windows (janelas,
+  menus, dicas, rolagem suave) sem precisar sair da conta.
+
+NOVIDADES DA 3.8.3
+- Atualização automática pelo GitHub: as próximas versões chegam sozinhas.
+
+NOVIDADES DA 3.8.2
+- Ventoinha dos notebooks ASUS: o app tenta os três tipos de controle que a ASUS usa.
+
+NOVIDADES DA 3.8.1
+- Cores dos modos certas (antes algumas partes ficavam com a cor do modo anterior).
+- O brilho da tela não muda mais sozinho ao trocar de modo (só o Economia abaixa).
+- Resfriamento e Desempenho/Turbo/Gamer agora aceleram a ventoinha de verdade nos VivoBook e Zenbook.
+- Comparar meu PC: do mais forte para o mais fraco. Meu PC > Sistema com o nome limpo.
+
+NOVIDADES DA 3.8
+- Modo Resfriamento: botão "Resfriar agora" no Monitor (e no ícone da bandeja). Pausa o Turbo Boost
+  do processador, que é o que mais esquenta, e põe a ventoinha no máximo. Clique de novo para voltar.
+  Se o PC passar de 90 °C por um tempo, o app avisa.
+- Ventoinha por modo nos notebooks ASUS (o mesmo do Fn+F): Economia silenciosa, Equilíbrio padrão,
+  Desempenho, Turbo e Gamer no forte. Outras marcas: o Windows passa a ligar a ventoinha antes de frear.
+- Barra de progresso de verdade nas tarefas (Revisão completa, DISM, SFC): etapa, nome e porcentagem.
+- Saudação sem nome de fábrica (coloque o seu em Meu perfil > Editar nome); Bom dia / Boa tarde /
+  Boa noite troca sozinho com o horário.
+- Meu PC: desenho certo do disco (SSD NVMe, SSD comum ou HD mecânico).
+- Teste de velocidade: no fim o ponteiro volta e o botão Iniciar reaparece; os resultados ficam ao lado.
+- Nova otimização opcional: desligar a IA dentro do Paint, do Bloco de Notas, do Edge e o "Clique para Fazer".
+
+NOVIDADES DA 3.7 (revisão completa feita pelo Claude, aba por aba)
+- Inicialização: programas desligados apareciam como ligados (a leitura do registro falhava).
+  Agora a lista e a contagem mostram a verdade, inclusive o que você desligou pelo Gerenciador de Tarefas.
+- Otimizações: um ajuste de serviço protegido pelo Windows aparecia como "ligado" sem estar.
+  A Misa IA agora avisa quando há algo ligado que ela desligaria no seu caso, e o botão dela desfaz.
+- Troca de modo sem travar: a cor muda primeiro e o trabalho no Windows vem logo depois.
+- Teste de velocidade: sem a "bolinha" parada no fim; botão Iniciar centralizado no ponteiro.
+- Instalar programas e Manutenção: os cartões ocupam a largura toda da janela.
+- Menu lateral mais compacto (Meu perfil, Formatação e Restauração cabem na tela).
+- Cores de alerta fixas ("Roda no mínimo", "Antigo"): não viram verde/ciano conforme o modo.
+- Nome do PC limpo (ex.: "ASUS VivoBook X513EAN"), botões de canto do FPS com setas diagonais,
+  temperatura sem barra quando o PC não informa, textos revisados (ping em ms, plural, etc.).
+
+NOVIDADES DA 3.6
+- Troca de modo/tema sem piscar: as cores se transformam suavemente (antes era uma "foto" da tela
+  dissolvendo por cima, o que piscava e deixava as letras tremidas no meio da passagem).
+- Letras mais nítidas: depois de cada animação a tela volta ao pixel exato; avisos e diálogos sem
+  texto borrado pela sombra.
+- Dicas (como "Voltar ao Painel") no visual do app.
+- Modo Economia completo: além de segurar o processador, baixa o brilho da tela em ~25% e liga a
+  economia de energia do Windows na bateria. Ao sair do modo, o brilho volta como estava.
+- Atualização automática (Meu perfil > Atualizações): confere uma vez por dia, baixa, confere o
+  arquivo e instala sozinha. Fica ativa quando a cópia tiver o canal de atualização configurado.
+
+NOVIDADES DA 3.5
+- Segundo plano: fechar a janela deixa o Misa Control na bandeja (perto do relógio) cuidando do PC.
+  Menu do ícone: abrir, trocar o modo, liberar memória, limpeza rápida e sair. Pode iniciar com o Windows.
+- Instalador com Permissões: o Windows pergunta uma vez na instalação e o app passa a abrir como
+  administrador sem perguntar toda vez.
+- Drivers (nova página): lista os drivers principais com a data, procura atualizações OFICIAIS no
+  Windows Update e instala com ponto de restauração antes. Pode atualizar sozinho toda semana.
+- Jogos: arraste o .exe (ou o atalho) do jogo e solte na janela para adicionar.
+- Limpeza: os lixinhos caem por cima da tampa sem cortar; lixeira um pouco menor.
+- Troca de tema/modo mais suave (a transição só começa depois que a tela nova está pronta).
+
+NOVIDADES DA 3.4
+- Ganhos reais no Painel, medidos no seu PC: tempo para ligar o Windows (antes e agora), memória liberada,
+  espaço limpo, programas fora da inicialização e quanto cada modo muda o processador (GHz) e a temperatura.
+- Troca de modo instantânea: o trabalho no Windows roda em segundo plano (o Turbo não trava mais a tela).
+- Efeitos dos modos mais fluidos: aparecem por alguns segundos e param; a luz do "Modo atual" pulsa devagar.
+- Ponteiro e arco do Teste de velocidade deslizando suaves.
+- Ícones e textos mais nítidos (renderização em alta qualidade).
+- Botões dos avisos com a cor do tema (o "Aplicar"/"Limpar" aparecia sem fundo).
+- Lixeira da Limpeza sem cortar a animação; cartão de Energia do Monitor centralizado.
+- Formatação guiada recomenda qual Windows instalar (Home ou Pro, compatibilidade e por que evitar versões "leves").
+
+NOVIDADES DA 3.3
+- Mais leve: o monitor usa os contadores nativos do Windows (sem consultas pesadas a cada segundo),
+  animações param quando a página está escondida ou o app minimizado, e o app devolve memória ao
+  Windows depois de abrir.
+- Instalador novo com janela, atalhos e registro em "Aplicativos instalados" (desinstala por lá).
+- Com dois vídeos (integrado + placa dedicada), mostra a placa mais forte.
+- Lista de quem usa o processador soma os programas com o mesmo nome, como no Gerenciador de Tarefas.

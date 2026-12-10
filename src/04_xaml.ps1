@@ -1,0 +1,1858 @@
+﻿# ================================================================
+#  INTERFACE (XAML) - v3
+# ================================================================
+Set-Splash 'Montando a interface...'
+$script:XamlTexto = Convert-XamlDinamico @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Misa Control" Width="1280" Height="800" MinWidth="1100" MinHeight="680"
+        WindowStartupLocation="CenterScreen" Background="#0E1013" FontFamily="Segoe UI" Foreground="#ECEEF2"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" RenderOptions.BitmapScalingMode="HighQuality" RenderOptions.ClearTypeHint="Enabled">
+  <Window.Resources>
+    <FontFamily x:Key="Icones">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <LinearGradientBrush x:Key="Ouro" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#F2C46A" Offset="0"/>
+      <GradientStop Color="#C98E2C" Offset="1"/>
+    </LinearGradientBrush>
+
+    <Style TargetType="ToolTip">
+      <Setter Property="Foreground" Value="#ECEEF2"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToolTip">
+            <Border Background="#1C2027" BorderBrush="#3A3220" BorderThickness="1" CornerRadius="9" Padding="11,6" Margin="0,4,0,0">
+              <ContentPresenter TextElement.Foreground="#ECEEF2"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Background" Value="#16191E"/>
+      <Setter Property="BorderBrush" Value="#23272F"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="16"/>
+      <Setter Property="Padding" Value="22"/>
+      <Setter Property="Margin" Value="0,0,0,14"/>
+    </Style>
+    <Style x:Key="Titulo" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="30"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="#F6F7F9"/>
+    </Style>
+    <Style x:Key="Sub" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="#8B93A1"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="Margin" Value="0,6,0,22"/>
+      <Setter Property="MaxWidth" Value="900"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+    <Style x:Key="Rotulo" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Foreground" Value="#7D8594"/>
+    </Style>
+    <Style x:Key="Secao" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="17"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="#F0F2F5"/>
+    </Style>
+
+    <Style x:Key="Btn" TargetType="Button">
+      <Setter Property="Foreground" Value="#ECEEF2"/>
+      <Setter Property="Background" Value="#20242C"/>
+      <Setter Property="BorderBrush" Value="#2E333D"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="16,9"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="#D9A441"/>
+                <Setter TargetName="b" Property="Background" Value="#262B34"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="b" Property="Opacity" Value="0.8"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="b" Property="Opacity" Value="0.4"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="BtnOuro" TargetType="Button" BasedOn="{StaticResource Btn}">
+      <Setter Property="Foreground" Value="#17140E"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{StaticResource Ouro}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="Opacity" Value="0.9"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="b" Property="Opacity" Value="0.75"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="b" Property="Opacity" Value="0.4"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="BtnLink" TargetType="Button">
+      <Setter Property="Foreground" Value="#D9A441"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <ContentPresenter x:Name="c"/>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="c" Property="Opacity" Value="0.75"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Nav" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="#AAB1BD"/>
+      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="Margin" Value="12,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="GroupName" Value="Nav"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Grid>
+              <Border x:Name="b" Background="Transparent" CornerRadius="10" Padding="12,5">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="30"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock x:Name="ic" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                             FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center"/>
+                  <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+                </Grid>
+              </Border>
+              <Border x:Name="barra" Width="3" CornerRadius="2" HorizontalAlignment="Left" Margin="0,8" Background="#D9A441" Visibility="Hidden"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="Background" Value="#1A1D23"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="b" Property="Background" Value="#20242B"/>
+                <Setter TargetName="ic" Property="Foreground" Value="#E5B256"/>
+                <Setter TargetName="barra" Property="Visibility" Value="Visible"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Modo" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Modos"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#ECEEF2"/>
+      <Setter Property="Margin" Value="0,0,12,0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="b" Background="#16191E" BorderBrush="#23272F" BorderThickness="1.5" CornerRadius="16">
+              <Grid>
+                <Canvas x:Name="fx" ClipToBounds="True" Margin="3" IsHitTestVisible="False"/>
+                <ContentPresenter Margin="18,16"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="#4A4232"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="#D9A441"/>
+                <Setter TargetName="b" Property="Background" Value="#1E1B14"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Pilula" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#C9CED8"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="b" Background="#20242C" BorderBrush="#2E333D" BorderThickness="1" CornerRadius="18" Padding="16,8">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="b" Property="Background" Value="#3A3220"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="#D9A441"/>
+                <Setter Property="Foreground" Value="#F2C46A"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Toggle" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="trilho" Width="46" Height="25" CornerRadius="12.5" Background="#2E333D">
+              <Ellipse x:Name="bola" Width="19" Height="19" Fill="#C9CED8" HorizontalAlignment="Left" Margin="3,0"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="trilho" Property="Background" Value="{StaticResource Ouro}"/>
+                <Setter TargetName="bola" Property="HorizontalAlignment" Value="Right"/>
+                <Setter TargetName="bola" Property="Fill" Value="#17140E"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="trilho" Property="Opacity" Value="0.5"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Marca" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#DADDE3"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Margin" Value="0,4,18,4"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid Background="Transparent">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Border x:Name="caixa" Width="20" Height="20" CornerRadius="6" Background="#12141A" BorderBrush="#3A404C" BorderThickness="1.5" VerticalAlignment="Top" Margin="0,1,0,0">
+                <TextBlock x:Name="v" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" Foreground="#17140E"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Hidden"/>
+              </Border>
+              <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="caixa" Property="Background" Value="#D9A441"/>
+                <Setter TargetName="caixa" Property="BorderBrush" Value="#D9A441"/>
+                <Setter TargetName="v" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="caixa" Property="BorderBrush" Value="#D9A441"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Barra" TargetType="ProgressBar">
+      <Setter Property="Height" Value="8"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ProgressBar">
+            <Border CornerRadius="4" Background="#23272F" ClipToBounds="True">
+              <Grid>
+                <Border x:Name="PART_Track"/>
+                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="4" Background="{TemplateBinding Foreground}"/>
+              </Grid>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="Foreground" Value="{StaticResource Ouro}"/>
+    </Style>
+
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="#101217"/>
+      <Setter Property="Foreground" Value="#ECEEF2"/>
+      <Setter Property="BorderBrush" Value="#2E333D"/>
+      <Setter Property="CaretBrush" Value="#D9A441"/>
+      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="10">
+              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}" HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="#D9A441"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Amostra" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="0,0,12,0"/>
+      <Setter Property="GroupName" Value="Cor"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Grid Width="38" Height="38">
+              <Ellipse x:Name="aro" Stroke="Transparent" StrokeThickness="2.5"/>
+              <Ellipse Margin="6" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="aro" Property="Stroke" Value="#3A404C"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="aro" Property="Stroke" Value="#ECEEF2"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <ControlTemplate x:Key="PolegarRolagem" TargetType="Thumb">
+      <Border x:Name="t" CornerRadius="4" Background="#2E333D" Margin="2"/>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter TargetName="t" Property="Background" Value="#3A404C"/>
+        </Trigger>
+        <Trigger Property="IsDragging" Value="True">
+          <Setter TargetName="t" Property="Background" Value="#D9A441"/>
+        </Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Width" Value="10"/>
+      <Setter Property="MinWidth" Value="10"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Grid Background="Transparent">
+              <Track x:Name="PART_Track" IsDirectionReversed="True">
+                <Track.Thumb>
+                  <Thumb Template="{StaticResource PolegarRolagem}"/>
+                </Track.Thumb>
+              </Track>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="Orientation" Value="Horizontal">
+          <Setter Property="Width" Value="Auto"/>
+          <Setter Property="MinWidth" Value="0"/>
+          <Setter Property="Height" Value="10"/>
+          <Setter Property="MinHeight" Value="10"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ScrollBar">
+                <Grid Background="Transparent">
+                  <Track x:Name="PART_Track" IsDirectionReversed="False">
+                    <Track.Thumb>
+                      <Thumb Template="{StaticResource PolegarRolagem}"/>
+                    </Track.Thumb>
+                  </Track>
+                </Grid>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+  </Window.Resources>
+
+  <Grid x:Name="Raiz" Opacity="0">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="256"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- ================= MENU LATERAL ================= -->
+    <Border Background="#121418" BorderBrush="#1D2026" BorderThickness="0,0,1,0">
+      <DockPanel>
+        <Grid x:Name="LogoArea" DockPanel.Dock="Top" Margin="24,24,20,20" Background="Transparent" Cursor="Hand" ToolTip="Voltar ao Painel">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Border x:Name="LogoTile" Width="44" Height="44" CornerRadius="13" Background="{StaticResource Ouro}">
+            <Border.Effect>
+              <DropShadowEffect Color="#D9A441" BlurRadius="22" ShadowDepth="0" Opacity="0.35"/>
+            </Border.Effect>
+            <Path Data="M 11,31 L 11,13 L 22,24 L 33,13 L 33,31" Stroke="#17140E" StrokeThickness="4.2"
+                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
+            <TextBlock FontSize="19" Foreground="#FFFFFF">
+              <Run Text="Misa" FontWeight="Bold"/><Run Text=" Control" FontWeight="Light" Foreground="#E5B256"/>
+            </TextBlock>
+            <TextBlock x:Name="TxtVersao" Text="versão 2.0" FontSize="11" Foreground="#6E7684" Margin="1,1,0,0"/>
+          </StackPanel>
+        </Grid>
+
+        <Border DockPanel.Dock="Bottom" Margin="16,8,16,16" Padding="16,13" CornerRadius="14" Background="#181B21" BorderBrush="#23272F" BorderThickness="1">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="MODO ATUAL" Style="{StaticResource Rotulo}"/>
+              <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                <Grid Width="9" Height="9" VerticalAlignment="Center" Margin="0,0,8,0">
+                  <Ellipse x:Name="DotHalo" Width="9" Height="9" Fill="{Binding Fill, ElementName=DotModo}" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                    <Ellipse.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Ellipse.RenderTransform>
+                  </Ellipse>
+                  <Ellipse x:Name="DotModo" Width="9" Height="9" Fill="#5AA9F0"/>
+                </Grid>
+                <TextBlock x:Name="TxtModoLateral" Text="Equilíbrio" FontSize="14" FontWeight="SemiBold"/>
+              </StackPanel>
+            </StackPanel>
+            <Button x:Name="BtnModoLateral" Grid.Column="1" Style="{StaticResource BtnLink}" Content="Trocar" VerticalAlignment="Center"/>
+          </Grid>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel>
+            <TextBlock Text="PRINCIPAL" Style="{StaticResource Rotulo}" Margin="28,2,0,6"/>
+            <RadioButton x:Name="NavPainel" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Painel" IsChecked="True"/>
+            <RadioButton x:Name="NavPC" Style="{StaticResource Nav}" Tag="&#xE7F4;" Content="Meu PC e Check-up"/>
+            <RadioButton x:Name="NavRaioX" Style="{StaticResource Nav}" Tag="&#xE721;" Content="Raio-X do PC"/>
+            <RadioButton x:Name="NavIA" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Misa IA"/>
+            <RadioButton x:Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Monitor em tempo real"/>
+            <TextBlock Text="OTIMIZAR" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
+            <RadioButton x:Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Otimizações"/>
+            <RadioButton x:Name="NavStartup" Style="{StaticResource Nav}" Tag="&#xE7E8;" Content="Inicialização"/>
+            <RadioButton x:Name="NavBloat" Style="{StaticResource Nav}" Tag="&#xE74D;" Content="Apps desnecessários"/>
+            <RadioButton x:Name="NavPrio" Style="{StaticResource Nav}" Tag="&#xE8CB;" Content="Prioridade de programas"/>
+            <RadioButton x:Name="NavJogos" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="Jogos"/>
+            <TextBlock Text="FERRAMENTAS" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
+            <RadioButton x:Name="NavLimpeza" Style="{StaticResource Nav}" Tag="&#xEA99;" Content="Limpeza"/>
+            <RadioButton x:Name="NavManut" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Manutenção"/>
+            <RadioButton x:Name="NavDrivers" Style="{StaticResource Nav}" Tag="&#xE964;" Content="Drivers"/>
+            <RadioButton x:Name="NavInstalar" Style="{StaticResource Nav}" Tag="&#xE896;" Content="Instalar programas"/>
+            <RadioButton x:Name="NavVelocidade" Style="{StaticResource Nav}" Tag="&#xEC4A;" Content="Teste de velocidade"/>
+            <RadioButton x:Name="NavRede" Style="{StaticResource Nav}" Tag="&#xE774;" Content="Rede e ping"/>
+            <TextBlock Text="SISTEMA" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
+            <RadioButton x:Name="NavPerfis" Style="{StaticResource Nav}" Tag="&#xE77B;" Content="Meu perfil"/>
+            <RadioButton x:Name="NavFormatacao" Style="{StaticResource Nav}" Tag="&#xE7B8;" Content="Formatação guiada"/>
+            <RadioButton x:Name="NavRestaurar" Style="{StaticResource Nav}" Tag="&#xE81C;" Content="Restauração"/>
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <!-- ================= CONTEÚDO ================= -->
+    <Grid Grid.Column="1">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <ScrollViewer x:Name="Rolagem" VerticalScrollBarVisibility="Auto">
+        <Grid Margin="40,32,40,12">
+
+          <!-- ========== PAINEL ========== -->
+          <StackPanel x:Name="PagPainel">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="BtnRapLimpar" Style="{StaticResource Btn}">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xEA99;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/>
+                    <TextBlock Text="Limpeza rápida"/>
+                  </StackPanel>
+                </Button>
+                <Button x:Name="BtnRapCheck" Style="{StaticResource Btn}" Margin="0">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/>
+                    <TextBlock Text="Check-up"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+              <StackPanel>
+                <TextBlock x:Name="TxtOla" Text="Olá!" Style="{StaticResource Titulo}"/>
+                <TextBlock x:Name="TxtOlaSub" Text="A plataforma completa de otimização do seu PC." Style="{StaticResource Sub}" Margin="0,4,0,20"/>
+              </StackPanel>
+            </DockPanel>
+
+            <Border x:Name="IaCard" Style="{StaticResource Card}" Padding="20,16" BorderBrush="#4A4232" Visibility="Collapsed">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="46" Height="46" CornerRadius="23" Background="{StaticResource Ouro}" VerticalAlignment="Top">
+                  <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="22" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="16,0,20,0" VerticalAlignment="Center">
+                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock x:Name="IaTexto" Text="" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button x:Name="BtnIaPerfil" Style="{StaticResource BtnOuro}" Content="Montar meu perfil"/>
+                  <Button x:Name="BtnIaVer" Style="{StaticResource Btn}" Content="Ver análise"/>
+                  <Button x:Name="BtnIaFechar" Style="{StaticResource BtnLink}" Content="Agora não" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <TextBlock Text="MODO DE DESEMPENHO" Style="{StaticResource Rotulo}" Margin="2,0,0,10"/>
+            <UniformGrid Columns="5" Margin="0,0,-12,18">
+              <RadioButton x:Name="ModoEconomia" Style="{StaticResource Modo}" Tag="economia">
+                <StackPanel>
+                  <TextBlock Text="&#xEBAA;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#3DD68C"/>
+                  <TextBlock Text="Economia" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,3"/>
+                  <TextBlock Text="Bateria rende mais e o PC esquenta menos." FontSize="11.5" Foreground="#8B93A1" TextWrapping="Wrap"/>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="ModoEquilibrio" Style="{StaticResource Modo}" Tag="equilibrio">
+                <StackPanel>
+                  <TextBlock Text="&#xE9F5;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#5AA9F0"/>
+                  <TextBlock Text="Equilíbrio" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,3"/>
+                  <TextBlock Text="O dia a dia: rápido quando precisa." FontSize="11.5" Foreground="#8B93A1" TextWrapping="Wrap"/>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="ModoDesempenho" Style="{StaticResource Modo}" Tag="desempenho">
+                <StackPanel>
+                  <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#E5B256"/>
+                  <TextBlock Text="Desempenho" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,3"/>
+                  <TextBlock Text="Processador sempre pronto. Ideal na tomada." FontSize="11.5" Foreground="#8B93A1" TextWrapping="Wrap"/>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="ModoTurbo" Style="{StaticResource Modo}" Tag="turbo">
+                <StackPanel>
+                  <TextBlock Text="&#xEC4A;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#F0616D"/>
+                  <TextBlock Text="Turbo" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,3"/>
+                  <TextBlock Text="Tudo no máximo e memória limpa." FontSize="11.5" Foreground="#8B93A1" TextWrapping="Wrap"/>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="ModoGamer" Style="{StaticResource Modo}" Tag="gamer">
+                <StackPanel>
+                  <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#FF3EDB"/>
+                  <TextBlock Text="Gamer" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,3"/>
+                  <TextBlock Text="Visual RGB, jogos otimizados e FPS na tela." FontSize="11.5" Foreground="#8B93A1" TextWrapping="Wrap"/>
+                </StackPanel>
+              </RadioButton>
+            </UniformGrid>
+
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="320"/>
+              </Grid.ColumnDefinitions>
+              <Border Style="{StaticResource Card}" Padding="28,24">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Grid Width="200" Height="200">
+                    <Ellipse Stroke="#20242B" StrokeThickness="14"/>
+                    <Path x:Name="ArcoScore" Stroke="#D9A441" StrokeThickness="14" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                      <Path.Effect><DropShadowEffect x:Name="BrilhoScore" BlurRadius="18" ShadowDepth="0" Opacity="0.45" Color="#D9A441"/></Path.Effect>
+                    </Path>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                      <TextBlock x:Name="TxtScore" Text="0" FontSize="54" FontWeight="Bold" HorizontalAlignment="Center"/>
+                      <TextBlock x:Name="TxtScoreRotulo" Text="" FontSize="13" Foreground="#8B93A1" HorizontalAlignment="Center" Margin="0,-4,0,0"/>
+                    </StackPanel>
+                  </Grid>
+                  <StackPanel Grid.Column="1" Margin="30,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="PONTUAÇÃO DO PC" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="TxtScoreTitulo" Text="" FontSize="22" FontWeight="SemiBold" Margin="0,6,0,4" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtScoreInfo" Text="" Foreground="#8B93A1" FontSize="13" TextWrapping="Wrap"/>
+                    <Button x:Name="BtnBoost" Style="{StaticResource BtnOuro}" FontSize="16" Padding="34,14" Margin="0,20,0,0" HorizontalAlignment="Left">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="Boost agora"/>
+                      </StackPanel>
+                    </Button>
+                    <TextBlock Text="Cria um ponto de restauração antes. Tudo pode ser desfeito." Foreground="#6E7684" FontSize="11.5" Margin="2,10,0,0" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <Border Grid.Column="2" Style="{StaticResource Card}" Padding="22,20">
+                <StackPanel>
+                  <DockPanel>
+                    <CheckBox x:Name="ChkAutoRam" DockPanel.Dock="Right" Style="{StaticResource Toggle}" ToolTip="Liberar memória sozinho quando passar de 85%"/>
+                    <TextBlock Text="MEMÓRIA RAM" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <Grid Margin="0,6,0,0">
+                    <TextBlock x:Name="TxtRam" Text="..." FontSize="34" FontWeight="Bold" VerticalAlignment="Center"/>
+                    <Canvas x:Name="RamPente" Width="132" Height="38" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                  </Grid>
+                  <TextBlock x:Name="TxtRamInfo" Text="" Foreground="#8B93A1" FontSize="12.5"/>
+                  <ProgressBar x:Name="BarRam" Style="{StaticResource Barra}" Margin="0,12,0,0" Maximum="100"/>
+                  <TextBlock x:Name="TxtAutoRam" Text="Automático desligado" Foreground="#6E7684" FontSize="11.5" Margin="0,10,0,0"/>
+                  <Button x:Name="BtnLimparRam" Style="{StaticResource Btn}" Content="Liberar memória agora" HorizontalAlignment="Stretch" Margin="0,16,0,0" Padding="14,10"/>
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <UniformGrid Columns="3" Margin="0,0,-14,0">
+              <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,0,14,14">
+                <DockPanel>
+                  <Button x:Name="BtnIrLimpeza" DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Limpar ›" VerticalAlignment="Center"/>
+                  <StackPanel>
+                    <TextBlock Text="PARA LIMPAR" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="TxtLixo" Text="..." FontSize="22" FontWeight="Bold" Margin="0,5,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,0,14,14">
+                <DockPanel>
+                  <Button x:Name="BtnCriarPonto" DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Criar ponto ›" VerticalAlignment="Center"/>
+                  <StackPanel>
+                    <TextBlock Text="RESTAURAÇÃO" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="TxtPontos" Text="..." FontSize="22" FontWeight="Bold" Margin="0,5,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,0,14,14">
+                <DockPanel>
+                  <Button x:Name="BtnIrVelocidade" DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Testar ›" VerticalAlignment="Center"/>
+                  <StackPanel>
+                    <TextBlock Text="INTERNET" Style="{StaticResource Rotulo}"/>
+                    <TextBlock x:Name="TxtNet" Text="Ainda não testada" FontSize="15" FontWeight="SemiBold" Margin="0,7,0,0" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+            </UniformGrid>
+
+            <Border Style="{StaticResource Card}" Padding="24,18">
+              <UniformGrid Columns="6">
+                <StackPanel>
+                  <TextBlock Text="PROCESSADOR" Style="{StaticResource Rotulo}"/>
+                  <TextBlock x:Name="PnCpu" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="FREQUÊNCIA" Style="{StaticResource Rotulo}"/>
+                  <TextBlock x:Name="PnClock" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="DISCO" Style="{StaticResource Rotulo}"/>
+                  <TextBlock x:Name="PnDisco" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="VÍDEO" Style="{StaticResource Rotulo}"/>
+                  <TextBlock x:Name="PnGpu" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="ENERGIA" Style="{StaticResource Rotulo}"/>
+                  <TextBlock x:Name="PnEnergia" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="LIGADO HÁ" Style="{StaticResource Rotulo}"/>
+                  <TextBlock x:Name="PnUptime" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0"/>
+                </StackPanel>
+              </UniformGrid>
+            </Border>
+
+            <!-- Ganhos reais: tudo medido no próprio PC -->
+            <Border Style="{StaticResource Card}" Padding="24,20">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,14">
+                  <TextBlock x:Name="GnDesde" DockPanel.Dock="Right" Foreground="#6E7684" FontSize="12" VerticalAlignment="Center"/>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="#D9A441" VerticalAlignment="Center" Margin="0,1,10,0"/>
+                    <TextBlock Text="Ganhos reais no seu PC" Style="{StaticResource Secao}" VerticalAlignment="Center"/>
+                    <Border CornerRadius="7" Padding="8,2" Margin="10,0,0,0" Background="#16291F" VerticalAlignment="Center">
+                      <TextBlock Text="MEDIDO, NÃO ESTIMADO" FontSize="10.5" FontWeight="Bold" Foreground="#3DD68C"/>
+                    </Border>
+                  </StackPanel>
+                </DockPanel>
+                <UniformGrid Columns="4">
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="LIGAR O WINDOWS" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="GnBoot" Text="-" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,5,0,2"/>
+                    <TextBlock x:Name="GnBootInfo" Text="" FontSize="11.5" Foreground="#8B93A1" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="190"/>
+                  </StackPanel>
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="MEMÓRIA LIBERADA" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="GnRam" Text="-" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,5,0,2"/>
+                    <TextBlock x:Name="GnRamInfo" Text="" FontSize="11.5" Foreground="#8B93A1" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="190"/>
+                  </StackPanel>
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="ESPAÇO LIMPO" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="GnLimpo" Text="-" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,5,0,2"/>
+                    <TextBlock x:Name="GnLimpoInfo" Text="" FontSize="11.5" Foreground="#8B93A1" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="190"/>
+                  </StackPanel>
+                  <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="FORA DA INICIALIZAÇÃO" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="GnStartup" Text="-" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,5,0,2"/>
+                    <TextBlock x:Name="GnStartupInfo" Text="" FontSize="11.5" Foreground="#8B93A1" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="190"/>
+                  </StackPanel>
+                </UniformGrid>
+                <Border Margin="0,16,0,0" Padding="14,11" CornerRadius="12" Background="#1E1B14">
+                  <DockPanel>
+                    <TextBlock x:Name="GnModoIcone" Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="14" Foreground="#E5B256" VerticalAlignment="Top" Margin="0,2,10,0"/>
+                    <TextBlock x:Name="GnModo" Text="" FontSize="12.5" Foreground="#C9CED8" TextWrapping="Wrap"/>
+                  </DockPanel>
+                </Border>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== MEU PC ========== -->
+          <StackPanel x:Name="PagPC" Visibility="Collapsed">
+            <TextBlock Text="Meu PC e Check-up" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Cada peça da sua máquina, o que dá para melhorar e o que está fora do lugar." Style="{StaticResource Sub}"/>
+            <Border x:Name="Pc3DCard" Style="{StaticResource Card}" Padding="0" Height="250" ClipToBounds="True">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="430"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Ellipse Width="270" Height="34" VerticalAlignment="Bottom" Margin="0,0,0,24" IsHitTestVisible="False">
+                  <Ellipse.Fill>
+                    <RadialGradientBrush><GradientStop Color="#99000000" Offset="0"/><GradientStop Color="#00000000" Offset="1"/></RadialGradientBrush>
+                  </Ellipse.Fill>
+                </Ellipse>
+                <Border x:Name="Pc3DHost" Background="Transparent" Cursor="SizeWE" ToolTip="Arraste para girar"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,30,0">
+                  <TextBlock Text="SEU COMPUTADOR" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock x:Name="Pc3DNome" Text="Lendo..." FontSize="26" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  <TextBlock x:Name="Pc3DSub" Text="" Foreground="#8B93A1" FontSize="13" TextWrapping="Wrap" LineHeight="20" Margin="0,8,0,0"/>
+                  <TextBlock Text="Arraste o modelo para girar" Foreground="#6E7684" FontSize="11.5" Margin="0,14,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <UniformGrid x:Name="PcPecas" Columns="5"/>
+            <Grid Margin="0,0,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Dá para fazer upgrade?" Style="{StaticResource Secao}"/>
+                  <TextBlock Text="O que pode ser trocado ou adicionado neste PC." Foreground="#8B93A1" FontSize="12.5" Margin="0,3,0,12"/>
+                  <StackPanel x:Name="PcUpgrade">
+                    <TextBlock Text="Analisando..." Foreground="#8B93A1"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="2" Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Está no máximo?" Style="{StaticResource Secao}"/>
+                  <TextBlock Text="Quanto do potencial do hardware o Windows está aproveitando." Foreground="#8B93A1" FontSize="12.5" Margin="0,3,0,12"/>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="118" Height="118" VerticalAlignment="Top">
+                      <Ellipse Stroke="#20242B" StrokeThickness="10"/>
+                      <Path x:Name="PotArco" Stroke="#3DD68C" StrokeThickness="10" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock x:Name="PotPct" Text="-" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"/>
+                        <TextBlock Text="DO POTENCIAL" Style="{StaticResource Rotulo}" FontSize="9" HorizontalAlignment="Center"/>
+                      </StackPanel>
+                    </Grid>
+                    <StackPanel x:Name="PotLista" Grid.Column="1" Margin="20,0,0,0"/>
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </Grid>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Top">
+                    <RadioButton x:Name="CmpConsoles" Style="{StaticResource Pilula}" GroupName="Cmp" Content="Consoles e PCs" IsChecked="True"/>
+                    <RadioButton x:Name="CmpJogos" Style="{StaticResource Pilula}" GroupName="Cmp" Content="Jogos"/>
+                    <RadioButton x:Name="CmpProgramas" Style="{StaticResource Pilula}" GroupName="Cmp" Content="Programas" Margin="0"/>
+                  </WrapPanel>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Comparar meu PC" Style="{StaticResource Secao}"/>
+                    <TextBlock Text="Com o que ele se parece e o que roda bem nele." Foreground="#8B93A1" FontSize="12.5" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Border Margin="0,14,0,0" Padding="14,11" CornerRadius="12" Background="#1E1B14">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="15" Foreground="#E5B256" Margin="0,1,10,0" VerticalAlignment="Top"/>
+                    <TextBlock x:Name="CmpResumo" Grid.Column="1" Text="Analisando as peças..." Foreground="#E5B256" FontSize="13" TextWrapping="Wrap" LineHeight="19"/>
+                  </Grid>
+                </Border>
+                <StackPanel x:Name="CmpPanel" Margin="0,14,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnPcAtualizar" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Verificar de novo" Margin="0"/>
+                  <TextBlock Text="Check-up" Style="{StaticResource Secao}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <StackPanel x:Name="CheckupPanel" Margin="0,12,0,0">
+                  <TextBlock Text="Analisando..." Foreground="#8B93A1"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <StackPanel x:Name="PcPanel"/>
+          </StackPanel>
+
+          <!-- ========== MONITOR ========== -->
+          <StackPanel x:Name="PagMonitor" Visibility="Collapsed">
+            <TextBlock Text="Monitor em tempo real" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Painel de controle do hardware, atualizado a cada segundo. Só mede com esta tela aberta, para não pesar." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}" Padding="26,26" Background="#101216">
+              <UniformGrid Columns="3">
+                <StackPanel HorizontalAlignment="Center">
+                  <Grid Width="180" Height="180">
+                    <Ellipse Stroke="#20242B" StrokeThickness="10"/>
+                    <Ellipse Stroke="#23272F" StrokeThickness="1" Margin="20" StrokeDashArray="2 4"/>
+                    <Ellipse x:Name="AnelCpu" Stroke="#E5B256" StrokeThickness="10" StrokeDashCap="Round" StrokeDashArray="53.407 53.407" StrokeDashOffset="53.407" RenderTransformOrigin="0.5,0.5">
+                      <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                      <Ellipse.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="0" Opacity="0.55" Color="#E5B256"/></Ellipse.Effect>
+                    </Ellipse>
+                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                      <TextBlock x:Name="MonCpu" Text="-" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center"/>
+                      <TextBlock Grid.Row="1" Text="PROCESSADOR" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0"/>
+                    </Grid>
+                  </Grid>
+                  <TextBlock x:Name="MonCpuInfo" Text="" Foreground="#8B93A1" FontSize="12.5" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,12,0,8" FontFamily="Cascadia Mono, Consolas"/>
+                  <Border Width="230" Height="48" Background="#0B0C0F" CornerRadius="8" ClipToBounds="True">
+                    <Polyline x:Name="GrafCpu" Stroke="#E5B256" StrokeThickness="1.8"/>
+                  </Border>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Center">
+                  <Grid Width="180" Height="180">
+                    <Ellipse Stroke="#20242B" StrokeThickness="10"/>
+                    <Ellipse Stroke="#23272F" StrokeThickness="1" Margin="20" StrokeDashArray="2 4"/>
+                    <Ellipse x:Name="AnelRam" Stroke="#5AA9F0" StrokeThickness="10" StrokeDashCap="Round" StrokeDashArray="53.407 53.407" StrokeDashOffset="53.407" RenderTransformOrigin="0.5,0.5">
+                      <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                      <Ellipse.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="0" Opacity="0.55" Color="#5AA9F0"/></Ellipse.Effect>
+                    </Ellipse>
+                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                      <TextBlock x:Name="MonRam" Text="-" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center"/>
+                      <TextBlock Grid.Row="1" Text="MEMÓRIA" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0"/>
+                    </Grid>
+                  </Grid>
+                  <TextBlock x:Name="MonRamInfo" Text="" Foreground="#8B93A1" FontSize="12.5" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,12,0,8" FontFamily="Cascadia Mono, Consolas"/>
+                  <Border Width="230" Height="48" Background="#0B0C0F" CornerRadius="8" ClipToBounds="True">
+                    <Polyline x:Name="GrafRam" Stroke="#5AA9F0" StrokeThickness="1.8"/>
+                  </Border>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Center">
+                  <Grid Width="180" Height="180">
+                    <Ellipse Stroke="#20242B" StrokeThickness="10"/>
+                    <Ellipse Stroke="#23272F" StrokeThickness="1" Margin="20" StrokeDashArray="2 4"/>
+                    <Ellipse x:Name="AnelGpu" Stroke="#3DD68C" StrokeThickness="10" StrokeDashCap="Round" StrokeDashArray="53.407 53.407" StrokeDashOffset="53.407" RenderTransformOrigin="0.5,0.5">
+                      <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                      <Ellipse.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="0" Opacity="0.55" Color="#3DD68C"/></Ellipse.Effect>
+                    </Ellipse>
+                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                      <TextBlock x:Name="MonGpu" Text="-" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center"/>
+                      <TextBlock Grid.Row="1" Text="VÍDEO (GPU)" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0"/>
+                    </Grid>
+                  </Grid>
+                  <TextBlock x:Name="MonGpuInfo" Text="motor 3D" Foreground="#8B93A1" FontSize="12.5" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,12,0,8" FontFamily="Cascadia Mono, Consolas"/>
+                  <Border Width="230" Height="48" Background="#0B0C0F" CornerRadius="8" ClipToBounds="True">
+                    <Polyline x:Name="GrafGpu" Stroke="#3DD68C" StrokeThickness="1.8"/>
+                  </Border>
+                </StackPanel>
+              </UniformGrid>
+            </Border>
+            <UniformGrid Columns="4" Margin="0,0,-14,0">
+              <Border Style="{StaticResource Card}" Margin="0,0,14,14" Padding="18,18">
+                <StackPanel HorizontalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE9CA;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#7D8594" Margin="0,1,7,0"/>
+                    <TextBlock Text="TEMPERATURA" Style="{StaticResource Rotulo}"/>
+                  </StackPanel>
+                  <TextBlock x:Name="MonTemp" Text="-" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,10"/>
+                  <Border Width="150" Height="6" CornerRadius="3" ClipToBounds="True">
+                    <Border.Background>
+                      <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#3DD68C" Offset="0"/><GradientStop Color="#E5B256" Offset="0.6"/><GradientStop Color="#F0616D" Offset="1"/>
+                      </LinearGradientBrush>
+                    </Border.Background>
+                    <Border x:Name="TempTampa" HorizontalAlignment="Right" Width="0" Background="#23272F"/>
+                  </Border>
+                  <TextBlock x:Name="MonTempInfo" Text="" Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" Margin="0,9,0,0"/>
+                  <Button x:Name="BtnResfriar" Style="{StaticResource BtnOuro}" Content="Resfriar agora" HorizontalAlignment="Center" Margin="0,12,0,0" Padding="16,7"
+                          ToolTip="Pausa o Turbo Boost do processador e põe a ventoinha no máximo. Clique de novo para voltar ao normal."/>
+                  <TextBlock x:Name="TxtResfriar" Visibility="Collapsed" Text="" Foreground="#3DD68C" FontSize="11.5" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0"/>
+                  <TextBlock x:Name="TxtVentoinha" Text="" Foreground="#6E7684" FontSize="11.5" TextAlignment="Center" Margin="0,6,0,0"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Margin="0,0,14,14" Padding="18,18">
+                <StackPanel HorizontalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xEDA2;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#7D8594" Margin="0,1,7,0"/>
+                    <TextBlock Text="DISCO" Style="{StaticResource Rotulo}"/>
+                  </StackPanel>
+                  <TextBlock x:Name="MonDisco" Text="-" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,6"/>
+                  <TextBlock x:Name="MonDiscoInfo" Text="" Foreground="#8B93A1" FontSize="12" FontFamily="Cascadia Mono, Consolas" TextAlignment="Center" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Margin="0,0,14,14" Padding="18,18">
+                <StackPanel HorizontalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE774;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#7D8594" Margin="0,1,7,0"/>
+                    <TextBlock Text="REDE" Style="{StaticResource Rotulo}"/>
+                  </StackPanel>
+                  <TextBlock x:Name="MonRede" Text="-" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,12,0,6"/>
+                  <TextBlock x:Name="MonRedeInfo" Text="" Foreground="#8B93A1" FontSize="13" FontFamily="Cascadia Mono, Consolas" HorizontalAlignment="Center"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}" Margin="0,0,14,14" Padding="18,18">
+                <StackPanel HorizontalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock Text="&#xE83F;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#7D8594" Margin="0,1,7,0"/>
+                    <TextBlock Text="ENERGIA" Style="{StaticResource Rotulo}"/>
+                  </StackPanel>
+                  <TextBlock x:Name="MonEnergia" Text="-" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,10"/>
+                  <Grid Width="150" Height="14" HorizontalAlignment="Center">
+                    <Border BorderBrush="#3A404C" BorderThickness="1.5" CornerRadius="4" Margin="0,0,5,0">
+                      <Grid Margin="2">
+                        <Border Background="#20242B" CornerRadius="2"/>
+                        <Border x:Name="BatNivel" HorizontalAlignment="Left" Width="0" CornerRadius="2" Background="#3DD68C"/>
+                      </Grid>
+                    </Border>
+                    <Border Width="3" Height="6" HorizontalAlignment="Right" CornerRadius="1" Background="#3A404C"/>
+                  </Grid>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,9,0,0">
+                    <TextBlock x:Name="BatRaio" Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#E5B256" VerticalAlignment="Center" Margin="0,1,5,0" Visibility="Collapsed"/>
+                    <TextBlock x:Name="MonEnergiaInfo" Text="" Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="160"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </UniformGrid>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Quem está usando mais processador agora" Style="{StaticResource Secao}" Margin="0,0,0,12"/>
+                <StackPanel x:Name="MonProcs"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== OTIMIZAÇÕES ========== -->
+          <StackPanel x:Name="PagTweaks" Visibility="Collapsed">
+            <TextBlock Text="Otimizações" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Cada chave liga ou desliga na hora. O selo mostra o ganho real esperado, sem exagero. &quot;Duvidoso&quot; quer dizer que a internet vende como milagre, mas não há prova." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button x:Name="BtnTwRec" Style="{StaticResource BtnOuro}" Content="Aplicar recomendados"/>
+                  <Button x:Name="BtnTwUndo" Style="{StaticResource Btn}" Content="Desfazer todos" Margin="0"/>
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock x:Name="TxtTwScore" Text="" FontSize="18" FontWeight="SemiBold"/>
+                  <TextBlock Text="Recomendados ativos" Foreground="#8B93A1" FontSize="12.5"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" BorderBrush="#4A4232" Padding="20,16">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="42" Height="42" CornerRadius="21" Background="{StaticResource Ouro}" VerticalAlignment="Top">
+                  <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="16,0,16,0">
+                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock x:Name="TwIaTexto" Text="Analisando o seu uso..." FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,10" LineHeight="20"/>
+                  <WrapPanel>
+                    <RadioButton x:Name="TwFiltroTodos" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="todos" Content="Todas" IsChecked="True"/>
+                    <RadioButton x:Name="TwFiltroRec" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="rec" Content="Recomendo"/>
+                    <RadioButton x:Name="TwFiltroOpc" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="opc" Content="Opcionais"/>
+                    <RadioButton x:Name="TwFiltroEvitar" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="evitar" Content="Melhor não mexer"/>
+                  </WrapPanel>
+                </StackPanel>
+                <Button x:Name="BtnTwIa" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Aplicar o que eu recomendo" VerticalAlignment="Top"/>
+              </Grid>
+            </Border>
+            <StackPanel x:Name="TweaksPanel"/>
+          </StackPanel>
+
+          <!-- ========== INICIALIZAÇÃO ========== -->
+          <StackPanel x:Name="PagStartup" Visibility="Collapsed">
+            <TextBlock Text="Inicialização" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Escolha o que abre junto com o Windows. Desligar aqui não desinstala nada: é o mesmo mecanismo do Gerenciador de Tarefas." Style="{StaticResource Sub}"/>
+            <Border x:Name="IaStartupCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Visibility="Collapsed">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="42" Height="42" CornerRadius="21" Background="{StaticResource Ouro}" VerticalAlignment="Top">
+                  <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="16,0,16,0">
+                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock x:Name="IaStartupTexto" Text="" FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
+                </StackPanel>
+                <Button x:Name="BtnIaStartup" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Desligar sugeridos" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,12">
+                  <Button x:Name="BtnStartupRefresh" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Atualizar lista" Margin="0"/>
+                  <TextBlock x:Name="TxtStartupInfo" Text="" Foreground="#8B93A1" VerticalAlignment="Center"/>
+                </DockPanel>
+                <StackPanel x:Name="StartupPanel"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== DEBLOAT ========== -->
+          <StackPanel x:Name="PagBloat" Visibility="Collapsed">
+            <TextBlock Text="Apps desnecessários" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Também chamado de &quot;debloat&quot;: tira os apps que já vêm de fábrica no Windows e que quase ninguém usa (jogos de propaganda, notícias, Xbox, Cortana etc.). Eles ocupam espaço e alguns rodam escondidos. Só aparecem os que estão no seu PC. &quot;Marcar só os essenciais&quot; escolhe os que podem sair sem medo. Se sentir falta de algum, é só baixar de novo na Microsoft Store." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <WrapPanel Margin="0,0,0,12">
+                  <Button x:Name="BtnBloatEssencial" Style="{StaticResource Btn}" Content="Marcar só os essenciais"/>
+                  <Button x:Name="BtnBloatNenhum" Style="{StaticResource Btn}" Content="Desmarcar tudo"/>
+                  <Button x:Name="BtnBloatRemover" Style="{StaticResource BtnOuro}" Content="Remover selecionados"/>
+                </WrapPanel>
+                <CheckBox x:Name="ChkBloatProv" Style="{StaticResource Marca}" Content="Também impedir que voltem quando criar outra conta de usuário" IsChecked="True"/>
+                <StackPanel x:Name="BloatPanel" Margin="0,10,0,0"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== PRIORIDADE ========== -->
+          <StackPanel x:Name="PagPrio" Visibility="Collapsed">
+            <TextBlock Text="Prioridade de programas" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Quando o processador está ocupado, o Windows decide quem vai primeiro na fila. Aqui você coloca os seus programas importantes na frente. Fica gravado no Windows: vale sempre que o programa abrir, mesmo com o Misa Control fechado." Style="{StaticResource Sub}"/>
+            <Border x:Name="PrioIaCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Visibility="Collapsed">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <Border Width="34" Height="34" CornerRadius="17" Background="{StaticResource Ouro}" Margin="0,0,12,0">
+                    <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                    <TextBlock Text="Programas do seu PC que ganham com prioridade" FontSize="14.5" FontWeight="SemiBold"/>
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel x:Name="PrioIaLista" Margin="0,12,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Escolha o nível" Style="{StaticResource Secao}" Margin="0,0,0,12"/>
+                <UniformGrid Columns="3" Margin="0,0,-12,16">
+                  <RadioButton x:Name="PrioAlta" Style="{StaticResource Modo}" GroupName="Prio">
+                    <StackPanel>
+                      <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#F0616D"/>
+                      <TextBlock Text="Alta (máxima)" FontSize="14.5" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                      <TextBlock Text="Fura a fila. Para a DAW ao vivo ou um jogo pesado. Se o programa travar, o PC fica lento até fechar ele." FontSize="11.5" Foreground="#8B93A1" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton x:Name="PrioAcima" Style="{StaticResource Modo}" GroupName="Prio" IsChecked="True">
+                    <StackPanel>
+                      <TextBlock Text="&#xE74A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#E5B256"/>
+                      <TextBlock Text="Acima do normal" FontSize="14.5" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                      <TextBlock Text="Passa na frente dos programas comuns sem atrapalhar o resto. Seguro para qualquer programa." FontSize="11.5" Foreground="#8B93A1" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </RadioButton>
+                  <RadioButton x:Name="PrioAbaixo" Style="{StaticResource Modo}" GroupName="Prio">
+                    <StackPanel>
+                      <TextBlock Text="&#xE74B;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#5AA9F0"/>
+                      <TextBlock Text="Abaixo do normal" FontSize="14.5" FontWeight="SemiBold" Margin="0,8,0,3"/>
+                      <TextBlock Text="Cede a vez. Para coisas de fundo que atrapalham: sincronizadores, torrent, atualizadores." FontSize="11.5" Foreground="#8B93A1" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </RadioButton>
+                </UniformGrid>
+                <Button x:Name="BtnPrioAdd" Style="{StaticResource BtnOuro}" Content="Escolher programa (.exe)" HorizontalAlignment="Left"/>
+                <TextBlock Text="Não existe opção &quot;Tempo real&quot; de propósito: ela pode travar até o mouse e o teclado." Foreground="#6E7684" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0"/>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="COM PRIORIDADE DEFINIDA" Style="{StaticResource Rotulo}" Margin="2,4,0,10"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel x:Name="PrioPanel"/>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== LIMPEZA ========== -->
+          <StackPanel x:Name="PagLimpeza" Visibility="Collapsed">
+            <TextBlock Text="Limpeza" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Mostra quanto cada item ocupa antes de apagar. Arquivos em uso são pulados automaticamente." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,8">
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnLimpScan" Style="{StaticResource Btn}" Content="Calcular de novo"/>
+                    <Button x:Name="BtnLimpRun" Style="{StaticResource BtnOuro}" Content="Limpar selecionados" Margin="0"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal">
+                    <Canvas x:Name="Lixeira" Width="60" Height="66" Margin="0,30,18,0" VerticalAlignment="Center">
+                      <Canvas.RenderTransform><ScaleTransform ScaleX="0.86" ScaleY="0.86"/></Canvas.RenderTransform>
+                      <Path Data="M9,24 L61,24 L56,76 L14,76 Z" Fill="#23272F" Stroke="#D9A441" StrokeThickness="2.2" StrokeLineJoin="Round"/>
+                      <Path Data="M25,32 L27,68 M35,32 L35,68 M45,32 L43,68" Stroke="#3A404C" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                      <Path x:Name="LixoTampa" Data="M4,15 L66,15 L66,21 L4,21 Z M27,9 L43,9 L43,15 L27,15 Z" Fill="#D9A441" StrokeLineJoin="Round">
+                        <Path.RenderTransform><RotateTransform x:Name="LixoGiro" CenterX="6" CenterY="21" Angle="0"/></Path.RenderTransform>
+                      </Path>
+                      <Canvas x:Name="LixoCaindo" Width="70" Height="78" Panel.ZIndex="5"/>
+                      <Border x:Name="LixoOk" Canvas.Left="20" Canvas.Top="34" Width="30" Height="30" CornerRadius="15" Background="#3DD68C" Opacity="0" RenderTransformOrigin="0.5,0.5" Panel.ZIndex="6">
+                        <Border.RenderTransform><ScaleTransform x:Name="LixoOkEscala" ScaleX="0.3" ScaleY="0.3"/></Border.RenderTransform>
+                        <TextBlock Text="&#xE73E;" FontFamily="{StaticResource Icones}" FontSize="15" Foreground="#0E1013" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                    </Canvas>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock x:Name="TxtLimpTotal" Text="..." FontSize="28" FontWeight="Bold"/>
+                      <TextBlock x:Name="TxtLimpSub" Text="podem ser liberados (itens marcados)" Foreground="#8B93A1" FontSize="12.5"/>
+                    </StackPanel>
+                  </StackPanel>
+                </DockPanel>
+                <StackPanel x:Name="LimpezaPanel"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== MANUTENÇÃO ========== -->
+          <StackPanel x:Name="PagManut" Visibility="Collapsed">
+            <TextBlock Text="Manutenção" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Reparos nativos do Windows. Rodam aqui dentro, com o progresso embaixo da tela, e você pode continuar usando o PC." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <CheckBox x:Name="ChkSemanal" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Revisão semanal automática" Style="{StaticResource Secao}"/>
+                    <TextBlock Text="Uma vez por semana o Windows confere e repara os arquivos do sistema, limpa os temporários e otimiza o disco, sozinho. Só começa com o PC parado há 10 minutos, nunca no meio do uso." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Border Margin="0,14,0,0" Padding="14,11" CornerRadius="12" Background="#1E1B14">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="15" Foreground="#E5B256" Margin="0,1,10,0" VerticalAlignment="Top"/>
+                    <TextBlock x:Name="SemanalIa" Grid.Column="1" Text="" Foreground="#E5B256" FontSize="12.5" TextWrapping="Wrap" LineHeight="18"/>
+                  </Grid>
+                </Border>
+                <TextBlock Text="DIA" Style="{StaticResource Rotulo}" Margin="0,14,0,8"/>
+                <WrapPanel x:Name="SemanalDias"/>
+                <TextBlock Text="HORÁRIO" Style="{StaticResource Rotulo}" Margin="0,12,0,8"/>
+                <WrapPanel x:Name="SemanalHoras"/>
+                <TextBlock x:Name="SemanalUltima" Text="" Foreground="#8B93A1" FontSize="12.5" Margin="0,12,0,0"/>
+              </StackPanel>
+            </Border>
+            <WrapPanel x:Name="ManutPanel" Margin="0,0,-14,0"/>
+          </StackPanel>
+
+          <!-- ========== INSTALAR ========== -->
+          <!-- ========== DRIVERS ========== -->
+          <StackPanel x:Name="PagIA" Visibility="Collapsed">
+            <TextBlock Text="Pergunte à Misa IA" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Converse sobre o seu PC como numa conversa normal. A Misa IA já conhece as peças, a temperatura, o Raio-X e as otimizações deste computador." Style="{StaticResource Sub}"/>
+            <Border x:Name="IaChaveCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock Text="Ligar a Misa IA" Style="{StaticResource Secao}"/>
+                <TextBlock Text="A conversa usa a inteligência artificial do Claude, da Anthropic, que cobra por uso (centavos por pergunta). Crie uma chave em console.anthropic.com > API Keys, cole aqui e pronto. A chave fica guardada protegida pelo Windows, só nesta conta." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <DockPanel>
+                  <Button x:Name="BtnIaSite" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Criar chave" Margin="10,0,0,0"/>
+                  <Button x:Name="BtnIaChave" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Salvar chave" Margin="10,0,0,0"/>
+                  <PasswordBox x:Name="TxtIaChave" Height="38" Padding="10,8" Background="#101217" Foreground="#ECEEF2" BorderBrush="#2E333D" CaretBrush="#D9A441" VerticalContentAlignment="Center"/>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Padding="22,20">
+              <StackPanel>
+                <StackPanel x:Name="IaConversa"/>
+                <WrapPanel x:Name="IaSugestoes" Margin="0,4,0,14"/>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBox x:Name="TxtIaPergunta" AcceptsReturn="False" TextWrapping="Wrap" MaxHeight="120" VerticalScrollBarVisibility="Auto" Padding="14,11"/>
+                  <TextBlock x:Name="IaDica" Text="Escreva sua pergunta e aperte Enter..." Foreground="#6E7684" Margin="16,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                  <Button x:Name="BtnIaEnviar" Grid.Column="1" Style="{StaticResource BtnOuro}" Content="Perguntar" Margin="10,0,0,0"/>
+                </Grid>
+                <DockPanel Margin="0,10,0,0">
+                  <Button x:Name="BtnIaLimpar" DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Nova conversa"/>
+                  <TextBlock x:Name="TxtIaStatus" Text="" Foreground="#6E7684" FontSize="11.5" VerticalAlignment="Center"/>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="PagRaioX" Visibility="Collapsed">
+            <TextBlock Text="Raio-X do PC" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Mede o computador por uns 30 segundos e mostra o que está deixando ele lento, do mais grave para o menos grave. Onde for seguro, dá para corrigir com um clique." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14">
+              <StackPanel>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Grid Width="64" Height="64" VerticalAlignment="Center" Margin="0,0,18,0">
+                    <Ellipse x:Name="RxAnel" Stroke="{DynamicResource Destaque}" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                      <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
+                    </Ellipse>
+                    <Border CornerRadius="32" Background="#20242B" ClipToBounds="True">
+                      <Border.Clip><EllipseGeometry Center="32,32" RadiusX="32" RadiusY="32"/></Border.Clip>
+                      <Grid>
+                        <TextBlock x:Name="RxIcone" Text="&#xE7F4;" FontFamily="{StaticResource Icones}" FontSize="28" Foreground="#8B93A1" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"/>
+                        <Rectangle x:Name="RxLaser" Height="3" VerticalAlignment="Top" Opacity="0">
+                          <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                              <GradientStop Color="#003DD68C" Offset="0"/><GradientStop Color="#FF3DD68C" Offset="0.5"/><GradientStop Color="#003DD68C" Offset="1"/>
+                            </LinearGradientBrush>
+                          </Rectangle.Fill>
+                          <Rectangle.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="0" Color="#3DD68C" Opacity="1"/></Rectangle.Effect>
+                          <Rectangle.RenderTransform><TranslateTransform/></Rectangle.RenderTransform>
+                        </Rectangle>
+                        <TextBlock x:Name="RxNota" Text="?" FontSize="24" FontWeight="Bold" Foreground="#E5B256" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Grid>
+                    </Border>
+                  </Grid>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                    <TextBlock x:Name="RxTitulo" Text="Pronto para examinar o seu PC" FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                    <TextBlock x:Name="RxResumo" Text="Deixe os programas que você usa abertos, como no dia a dia, para a medição ser real." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                  </StackPanel>
+                  <Button x:Name="BtnRaioX" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Fazer o Raio-X" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                </Grid>
+                <Grid x:Name="RxBarraLinha" Visibility="Collapsed" Margin="82,14,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <ProgressBar x:Name="RxBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
+                  <TextBlock x:Name="RxFase" Grid.Column="1" Text="" Width="210" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <StackPanel x:Name="RxLista"/>
+          </StackPanel>
+
+          <StackPanel x:Name="PagDrivers" Visibility="Collapsed">
+            <TextBlock Text="Drivers" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Confere os drivers do seu PC e instala as atualizações oficiais pelo Windows Update: o mesmo canal que a Microsoft e os fabricantes (Intel, Realtek, AMD, NVIDIA...) usam. Nada de site desconhecido. Antes de instalar, cria um ponto de restauração." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border Width="44" Height="44" CornerRadius="22" Background="{StaticResource Ouro}" VerticalAlignment="Top" Margin="0,0,16,0">
+                  <TextBlock x:Name="DrvIaIcone" Text="&#xE964;" FontFamily="{StaticResource Icones}" FontSize="19" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                    <TextBlock.RenderTransform><RotateTransform Angle="0"/></TextBlock.RenderTransform>
+                  </TextBlock>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock x:Name="TxtDrvIa" Text="Lendo os drivers do seu PC..." FontSize="13.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                  <Button x:Name="BtnDrvBuscar" Style="{StaticResource Btn}" Content="Procurar atualizações"/>
+                  <Button x:Name="BtnDrvInstalar" Style="{StaticResource BtnOuro}" Content="Atualizar todos" Margin="0" Visibility="Collapsed"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Border x:Name="DrvAtualCard" Style="{StaticResource Card}" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock Text="Atualizações oficiais disponíveis" Style="{StaticResource Secao}" Margin="0,0,0,10"/>
+                <StackPanel x:Name="DrvAtualizacoes"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <DockPanel>
+                <CheckBox x:Name="ChkDrvSemanal" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                <StackPanel Margin="0,0,16,0">
+                  <TextBlock Text="Atualizar drivers sozinho toda semana" Style="{StaticResource Secao}"/>
+                  <TextBlock Text="Junto com a revisão semanal (com o PC parado), procura atualizações oficiais de drivers e instala, com um ponto de restauração antes. Se algum driver der problema, dá para voltar." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  <TextBlock x:Name="TxtDrvUltima" Text="" Foreground="#6E7684" FontSize="12" Margin="0,6,0,0"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                  <Button x:Name="BtnDrvSite" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Site do fabricante" Margin="0" Visibility="Collapsed"/>
+                  <TextBlock Text="Seus drivers principais" Style="{StaticResource Secao}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <StackPanel x:Name="DrvLista"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="PagInstalar" Visibility="Collapsed">
+            <TextBlock Text="Instalar programas" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Clique nos programas para marcar e instale tudo de uma vez, direto pelos instaladores oficiais. Os que você já tem aparecem como instalados." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnInstEss" Style="{StaticResource Btn}" Content="Marcar essenciais"/>
+                    <Button x:Name="BtnInstNenhum" Style="{StaticResource Btn}" Content="Limpar seleção"/>
+                    <Button x:Name="BtnInstSel" Style="{StaticResource BtnOuro}" Content="Instalar selecionados" Margin="0"/>
+                  </StackPanel>
+                  <Grid Width="280" HorizontalAlignment="Left">
+                    <TextBox x:Name="TxtBusca" Padding="34,8,10,8"/>
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icones}" Foreground="#6E7684" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                    <TextBlock x:Name="BuscaDica" Text="Procurar programa..." Foreground="#6E7684" Margin="36,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                  </Grid>
+                </DockPanel>
+                <Border x:Name="InstProgresso" Visibility="Collapsed" Margin="0,16,0,0" Padding="16,14" CornerRadius="12" Background="#1E1B14" BorderBrush="#4A4232" BorderThickness="1">
+                  <StackPanel>
+                    <DockPanel>
+                      <TextBlock x:Name="TxtInstConta" DockPanel.Dock="Right" Text="" Foreground="#E5B256" FontWeight="SemiBold"/>
+                      <TextBlock x:Name="TxtInstAtual" Text="" FontWeight="SemiBold"/>
+                    </DockPanel>
+                    <ProgressBar x:Name="BarInst" Style="{StaticResource Barra}" Margin="0,10,0,0" Maximum="100"/>
+                  </StackPanel>
+                </Border>
+                <TextBlock x:Name="TxtWinget" Text="" Foreground="#F0616D" FontSize="12.5" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                <StackPanel x:Name="CatalogoPanel"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <DockPanel>
+                <Button x:Name="BtnInstUpgrade" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Atualizar tudo" Margin="0" VerticalAlignment="Center"/>
+                <StackPanel Margin="0,0,16,0">
+                  <TextBlock Text="Atualizar todos os programas" Style="{StaticResource Secao}"/>
+                  <TextBlock Text="Procura versões novas de tudo o que está instalado e atualiza em segundo plano." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== REDE ========== -->
+          <StackPanel x:Name="PagRede" Visibility="Collapsed">
+            <TextBlock Text="Rede e ping" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Descubra se o problema é a internet, o Wi-Fi ou o PC." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Teste de ping e perda de pacotes" Style="{StaticResource Secao}"/>
+                <TextBlock Text="Manda 40 pacotes e mede atraso, variação (jitter) e quantos se perderam. Perda acima de 1% causa travadas em jogo e chamada." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <WrapPanel>
+                  <TextBox x:Name="TxtPingHost" Text="1.1.1.1" Width="220" Margin="0,0,8,0"/>
+                  <Button x:Name="BtnPing" Style="{StaticResource BtnOuro}" Content="Testar"/>
+                </WrapPanel>
+                <TextBlock x:Name="TxtPingRes" Text="" FontSize="14" Margin="0,14,0,0" TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="DNS" Style="{StaticResource Secao}"/>
+                <TextBlock x:Name="TxtDnsAtual" Text="" Foreground="#8B93A1" FontSize="12.5" Margin="0,4,0,12" TextWrapping="Wrap"/>
+                <WrapPanel>
+                  <Button x:Name="BtnDnsCf" Style="{StaticResource Btn}" Content="Usar Cloudflare (1.1.1.1)"/>
+                  <Button x:Name="BtnDnsGoogle" Style="{StaticResource Btn}" Content="Usar Google (8.8.8.8)"/>
+                  <Button x:Name="BtnDnsAuto" Style="{StaticResource Btn}" Content="Voltar ao automático"/>
+                  <Button x:Name="BtnDnsFlush" Style="{StaticResource Btn}" Content="Limpar cache de DNS"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== PERFIS ========== -->
+          <StackPanel x:Name="PagPerfis" Visibility="Collapsed">
+            <TextBlock Text="Meu perfil" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Seu nível, suas conquistas, a aparência do app e os perfis de otimização." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="118"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Border CornerRadius="16,16,0,0" Background="{DynamicResource BannerPerfil}"/>
+                <Grid Grid.Row="1" Margin="28,-58,28,24">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <Grid Width="116" Height="116" VerticalAlignment="Top">
+                    <Ellipse Fill="#16191E"/>
+                    <Ellipse x:Name="PerfAvatar" Margin="5" Fill="{StaticResource Ouro}"/>
+                    <TextBlock x:Name="PerfIniciais" Text="M" FontSize="44" FontWeight="Bold" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Grid>
+                  <StackPanel Grid.Column="1" Margin="22,64,0,0">
+                    <TextBlock x:Name="PerfNome" Text="" FontSize="26" FontWeight="Bold"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                      <Border CornerRadius="8" Padding="10,3" Background="#2E2716">
+                        <TextBlock x:Name="PerfNivel" Text="Nível 1" FontWeight="Bold" Foreground="#E5B256" FontSize="12.5"/>
+                      </Border>
+                      <TextBlock x:Name="PerfDesde" Text="" Foreground="#8B93A1" FontSize="12.5" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                    </StackPanel>
+                    <ProgressBar x:Name="PerfXp" Style="{StaticResource Barra}" Width="320" HorizontalAlignment="Left" Margin="0,12,0,0" Maximum="100"/>
+                    <TextBlock x:Name="PerfXpTexto" Text="" Foreground="#6E7684" FontSize="11.5" Margin="0,5,0,0"/>
+                    <WrapPanel x:Name="PerfBadges" Margin="0,14,0,0"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,66,0,0">
+                    <Button x:Name="BtnPerfFoto" Style="{StaticResource Btn}" Content="Trocar foto"/>
+                    <Button x:Name="BtnPerfNome" Style="{StaticResource Btn}" Content="Editar nome" Margin="0"/>
+                  </StackPanel>
+                </Grid>
+              </Grid>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Aparência" Style="{StaticResource Secao}"/>
+                <TextBlock Text="Escolha o tema e a cor do app. Troca na hora." Foreground="#8B93A1" FontSize="12.5" Margin="0,4,0,14"/>
+                <TextBlock Text="TEMA" Style="{StaticResource Rotulo}" Margin="0,0,0,8"/>
+                <WrapPanel Margin="0,0,0,16">
+                  <RadioButton x:Name="TemaEscuro" Style="{StaticResource Pilula}" GroupName="Tema" Content="Escuro" Tag="escuro"/>
+                  <RadioButton x:Name="TemaClaro" Style="{StaticResource Pilula}" GroupName="Tema" Content="Claro" Tag="claro"/>
+                </WrapPanel>
+                <DockPanel Margin="0,0,0,16">
+                  <CheckBox x:Name="ChkCorModo" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Cor acompanha o modo" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock Text="Economia verde, Equilíbrio azul, Desempenho amarelo, Turbo vermelho e Gamer RGB." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <TextBlock Text="COR FIXA (quando a cor não acompanha o modo)" Style="{StaticResource Rotulo}" Margin="0,0,0,8"/>
+                <WrapPanel>
+                  <RadioButton x:Name="CorOuro" Style="{StaticResource Amostra}" Tag="#D9A442" ToolTip="Ouro"/>
+                  <RadioButton x:Name="CorCiano" Style="{StaticResource Amostra}" Tag="#22C3DD" ToolTip="Ciano"/>
+                  <RadioButton x:Name="CorEsmeralda" Style="{StaticResource Amostra}" Tag="#2FC97D" ToolTip="Esmeralda"/>
+                  <RadioButton x:Name="CorRubi" Style="{StaticResource Amostra}" Tag="#E5485F" ToolTip="Rubi"/>
+                  <RadioButton x:Name="CorRoxo" Style="{StaticResource Amostra}" Tag="#9B6BFF" ToolTip="Roxo"/>
+                </WrapPanel>
+                <TextBlock Text="O Modo Gamer usa sempre o visual RGB próprio." Foreground="#6E7684" FontSize="11.5" Margin="0,12,0,0"/>
+                <DockPanel Margin="0,16,0,0">
+                  <CheckBox x:Name="ChkEfeitos" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Animações dos modos" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock Text="Plantinhas, ventinho, raios, chamas e brilhos. Aparecem por alguns segundos quando você troca de modo e depois param." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,16,0,0">
+                  <CheckBox x:Name="ChkBandeja" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Continuar na bandeja ao fechar" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock Text="Fechando a janela, o Misa Control fica perto do relógio cuidando do PC (memória automática, jogos e ganhos) sem pesar. Para sair de vez: botão direito no ícone &gt; Sair." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="ATUALIZAÇÕES" Style="{StaticResource Rotulo}" Margin="2,10,0,10"/>
+            <Border Style="{StaticResource Card}">
+              <DockPanel>
+                <Button x:Name="BtnAtualizar" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Procurar atualização" Margin="0" VerticalAlignment="Center"/>
+                <StackPanel Margin="0,0,16,0">
+                  <TextBlock x:Name="TxtAtuTitulo" Text="Misa Control" FontSize="14" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="TxtAtuInfo" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <TextBlock Text="RELATÓRIO DO PC" Style="{StaticResource Rotulo}" Margin="2,10,0,10"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnRelatorio" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Gerar relatório" Margin="0" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Como o Misa está funcionando neste PC" FontSize="14" FontWeight="SemiBold"/>
+                    <TextBlock Text="Salva um arquivo na pasta Downloads com o PC, o que está ligado, os ganhos medidos e os erros, e já copia o texto. É só colar no WhatsApp de quem cuida do app. Não leva nome, senha nem arquivos seus." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel x:Name="LinhaRelAuto" Margin="0,16,0,0">
+                  <CheckBox x:Name="ChkRelAuto" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Enviar o relatório sozinho (programa de testes)" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="TxtRelAuto" Text="Uma vez por dia o mesmo relatório vai direto para a equipe do Misa, sem você precisar fazer nada." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="PERFIS DE OTIMIZAÇÃO" Style="{StaticResource Rotulo}" Margin="2,10,0,10"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Prontos" Style="{StaticResource Secao}" Margin="0,0,0,12"/>
+                <WrapPanel>
+                  <Button x:Name="BtnPerfRec" Style="{StaticResource Btn}" Content="Recomendado (dia a dia)"/>
+                  <Button x:Name="BtnPerfMax" Style="{StaticResource Btn}" Content="Desempenho máximo (na tomada)"/>
+                  <Button x:Name="BtnPerfOrig" Style="{StaticResource Btn}" Content="Windows original"/>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Meus perfis" Style="{StaticResource Secao}" Margin="0,0,0,12"/>
+                <WrapPanel Margin="0,0,0,12">
+                  <TextBox x:Name="TxtPerfNome" Width="240" Margin="0,0,8,0" ToolTip="Nome do perfil"/>
+                  <Button x:Name="BtnPerfSalvar" Style="{StaticResource BtnOuro}" Content="Salvar ajustes atuais"/>
+                  <Button x:Name="BtnPerfImport" Style="{StaticResource Btn}" Content="Importar arquivo"/>
+                </WrapPanel>
+                <StackPanel x:Name="PerfisPanel"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== RESTAURAÇÃO ========== -->
+          <StackPanel x:Name="PagRestaurar" Visibility="Collapsed">
+            <TextBlock Text="Restauração" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Tudo o que o Misa Control mexeu fica registrado aqui e pode voltar ao que era." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <WrapPanel>
+                <Button x:Name="BtnRestUndoAll" Style="{StaticResource BtnOuro}" Content="Desfazer todas as otimizações"/>
+                <Button x:Name="BtnRestPonto" Style="{StaticResource Btn}" Content="Criar ponto de restauração"/>
+                <Button x:Name="BtnRestRstrui" Style="{StaticResource Btn}" Content="Abrir Restauração do Sistema"/>
+              </WrapPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Histórico" Style="{StaticResource Secao}" Margin="0,0,0,12"/>
+                <StackPanel x:Name="HistPanel"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== VELOCIDADE ========== -->
+          <StackPanel x:Name="PagVelocidade" Visibility="Collapsed">
+            <TextBlock Text="Teste de velocidade" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Mede download, upload, ping e jitter pelos servidores da Cloudflare mais próximos de você." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}" Padding="30,26">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="300"/>
+                </Grid.ColumnDefinitions>
+                <Grid Width="380" Height="320" HorizontalAlignment="Center">
+                  <Canvas x:Name="VelCanvas" Width="380" Height="320"/>
+                  <Path x:Name="VelTrilho" Stroke="#20242B" StrokeThickness="18" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  <Path x:Name="VelArco" Stroke="#D9A441" StrokeThickness="18" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                    <Path.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="0" Opacity="0.55" Color="#D9A441"/></Path.Effect>
+                  </Path>
+                  <Canvas Width="380" Height="320" IsHitTestVisible="False">
+                    <Polygon x:Name="VelPonteiro" Points="190,184 190,176 300,180" Fill="#ECEEF2" RenderTransformOrigin="0,0">
+                      <Polygon.RenderTransform><RotateTransform x:Name="VelGiro" CenterX="190" CenterY="180" Angle="150"/></Polygon.RenderTransform>
+                    </Polygon>
+                    <Ellipse Canvas.Left="180" Canvas.Top="170" Width="20" Height="20" Fill="#ECEEF2"/>
+                  </Canvas>
+                  <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,6">
+                    <TextBlock x:Name="VelNumero" Text="0" FontSize="50" FontWeight="Bold" FontFamily="Cascadia Mono, Consolas" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="VelFase" Text="PRONTO PARA TESTAR" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" Foreground="#E5B256"/>
+                  </StackPanel>
+                  <Button x:Name="BtnVelIniciar" Width="112" Height="112" Cursor="Hand" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
+                    <Button.Template>
+                      <ControlTemplate TargetType="Button">
+                        <Grid>
+                          <Ellipse x:Name="pulso" Fill="{DynamicResource Ouro}" RenderTransformOrigin="0.5,0.5" Opacity="0.35">
+                            <Ellipse.RenderTransform><ScaleTransform x:Name="ps" ScaleX="1" ScaleY="1"/></Ellipse.RenderTransform>
+                          </Ellipse>
+                          <Ellipse x:Name="anel" Fill="{DynamicResource Ouro}" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Ellipse.RenderTransform>
+                            <Ellipse.Effect><DropShadowEffect BlurRadius="26" ShadowDepth="0" Opacity="0.55" Color="#D9A441"/></Ellipse.Effect>
+                          </Ellipse>
+                          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource Icones}" FontSize="22" Foreground="#17140E" HorizontalAlignment="Center"/>
+                            <TextBlock Text="INICIAR" FontSize="17" FontWeight="Bold" Foreground="#17140E" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                          </StackPanel>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="anel" Property="RenderTransform">
+                              <Setter.Value><ScaleTransform ScaleX="1.05" ScaleY="1.05"/></Setter.Value>
+                            </Setter>
+                          </Trigger>
+                          <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="anel" Property="Opacity" Value="0.85"/>
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Button.Template>
+                  </Button>
+                </Grid>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <UniformGrid Columns="2">
+                    <StackPanel Margin="0,0,0,18">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="DOWNLOAD" Style="{StaticResource Rotulo}"/></StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="VelDown" Text="-" FontSize="30" FontWeight="Bold"/>
+                        <TextBlock Text="Mbps" Foreground="#8B93A1" FontSize="12" VerticalAlignment="Bottom" Margin="5,0,0,6"/>
+                      </StackPanel>
+                      <TextBlock Text="Receber: sites, vídeos e downloads." Foreground="#6E7684" FontSize="11" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,18">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE898;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="UPLOAD" Style="{StaticResource Rotulo}"/></StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="VelUp" Text="-" FontSize="30" FontWeight="Bold"/>
+                        <TextBlock Text="Mbps" Foreground="#8B93A1" FontSize="12" VerticalAlignment="Bottom" Margin="5,0,0,6"/>
+                      </StackPanel>
+                      <TextBlock Text="Enviar: lives, chamadas e arquivos para a nuvem." Foreground="#6E7684" FontSize="11" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                    </StackPanel>
+                    <StackPanel Margin="0">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE916;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="PING" Style="{StaticResource Rotulo}"/></StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="VelPing" Text="-" FontSize="24" FontWeight="Bold"/>
+                        <TextBlock Text="ms" Foreground="#8B93A1" FontSize="12" VerticalAlignment="Bottom" Margin="5,0,0,6"/>
+                      </StackPanel>
+                      <TextBlock Text="Tempo de resposta. Menor é melhor (jogos)." Foreground="#6E7684" FontSize="11" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                    </StackPanel>
+                    <StackPanel Margin="0">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="JITTER" Style="{StaticResource Rotulo}"/></StackPanel>
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="VelJitter" Text="-" FontSize="24" FontWeight="Bold"/>
+                        <TextBlock Text="ms" Foreground="#8B93A1" FontSize="12" VerticalAlignment="Bottom" Margin="5,0,0,6"/>
+                      </StackPanel>
+                      <TextBlock Text="Quanto o ping oscila. Menor = chamadas sem picotar." Foreground="#6E7684" FontSize="11" TextWrapping="Wrap" Margin="0,0,10,0"/>
+                    </StackPanel>
+                  </UniformGrid>
+                  <Border Height="1" Background="#20242B" Margin="0,22,0,16"/>
+                  <TextBlock x:Name="VelIsp" Text="Provedor: -" FontSize="13" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="VelLocal" Text="Servidor: -" FontSize="13" Foreground="#8B93A1" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="VelVeredito" Text="" FontSize="13" Foreground="#E5B256" Margin="0,12,0,0" TextWrapping="Wrap"/>
+                  <WrapPanel x:Name="VelBomPara" Margin="0,10,0,0"/>
+                  <Button x:Name="BtnVelDeNovo" Style="{StaticResource Btn}" Content="Testar de novo" HorizontalAlignment="Left" Margin="0,16,0,0" Visibility="Collapsed"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Últimos testes" Style="{StaticResource Secao}" Margin="0,0,0,12"/>
+                <StackPanel x:Name="VelHist"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ========== JOGOS ========== -->
+          <StackPanel x:Name="PagJogos" Visibility="Collapsed">
+            <TextBlock Text="Jogos" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Sua biblioteca da Steam e da Epic. &quot;Jogar otimizado&quot; ativa o Turbo, limpa a memória, dá prioridade alta ao jogo e mostra o FPS por cima dele." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14">
+              <StackPanel>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Border Width="44" Height="44" CornerRadius="22" Background="{StaticResource Ouro}" VerticalAlignment="Top" Margin="0,0,16,0">
+                    <TextBlock Text="&#xE90F;" FontFamily="{StaticResource Icones}" FontSize="19" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Jogo não abre? Falta arquivo?" Style="{StaticResource Secao}"/>
+                    <TextBlock x:Name="TxtJogoReparo" Text="Erros como &quot;VCRUNTIME140.dll não encontrado&quot;, &quot;d3dx9_43.dll&quot; ou &quot;xinput1_3.dll&quot; são peças do Windows que o jogo espera e não vieram junto. O Misa procura no registro do Windows quais arquivos faltaram e instala os pacotes oficiais da Microsoft que trazem eles." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                  <Button x:Name="BtnJogoReparo" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Procurar e corrigir" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                </Grid>
+                <StackPanel x:Name="JogoReparoLista" Margin="60,10,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <CheckBox x:Name="ChkFps" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Contador de FPS nos jogos" Style="{StaticResource Secao}"/>
+                    <TextBlock Text="FPS, 1% low, processador, vídeo e temperatura no canto da tela. Usa o PresentMon (ferramenta oficial da Intel, baixada uma vez). Funciona em jogos em janela ou tela cheia sem borda." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Border Height="1" Background="#20242B" Margin="0,14,0,14"/>
+                <DockPanel>
+                  <CheckBox x:Name="ChkAutoJogo" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Otimizar sozinho quando um jogo abrir" Style="{StaticResource Secao}"/>
+                    <TextBlock Text="Com o Misa Control aberto (mesmo fechado na bandeja), qualquer jogo da lista ganha prioridade alta e memória limpa assim que abre." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <WrapPanel Margin="0,16,0,0">
+                  <Button x:Name="BtnJogoAdd" Style="{StaticResource Btn}" Content="Adicionar jogo (.exe)"/>
+                  <Button x:Name="BtnFpsTeste" Style="{StaticResource Btn}" Content="Testar o contador"/>
+                  <Button x:Name="BtnJogosAtualizar" Style="{StaticResource Btn}" Content="Procurar jogos de novo"/>
+                </WrapPanel>
+                <Grid Margin="0,12,0,0" Height="58">
+                  <Rectangle RadiusX="12" RadiusY="12" Stroke="#3A404C" StrokeThickness="1.5" StrokeDashArray="5,4" Fill="#14161B"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE8B5;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="#E5B256" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="Ou arraste o .exe (ou o atalho) do jogo e solte em qualquer lugar desta janela" FontSize="13" Foreground="#AAB1BD" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Grid>
+                <TextBlock x:Name="TxtFpsStatus" Text="" Foreground="#8B93A1" FontSize="12.5" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                <Border Height="1" Background="#20242B" Margin="0,14,0,14"/>
+                <TextBlock Text="Posição do contador" Style="{StaticResource Secao}"/>
+                <TextBlock Text="Escolha um canto ou arraste com o mouse para onde quiser. Ctrl + Shift + F mostra ou esconde o contador a qualquer hora, até no meio do jogo." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <WrapPanel>
+                  <Button x:Name="BtnOvSE" Style="{StaticResource Btn}" Tag="se" ToolTip="Canto superior esquerdo" Padding="12,9"><TextBlock Text="↖" FontFamily="Segoe UI Symbol" FontSize="15"/></Button>
+                  <Button x:Name="BtnOvSD" Style="{StaticResource Btn}" Tag="sd" ToolTip="Canto superior direito" Padding="12,9"><TextBlock Text="↗" FontFamily="Segoe UI Symbol" FontSize="15"/></Button>
+                  <Button x:Name="BtnOvIE" Style="{StaticResource Btn}" Tag="ie" ToolTip="Canto inferior esquerdo" Padding="12,9"><TextBlock Text="↙" FontFamily="Segoe UI Symbol" FontSize="15"/></Button>
+                  <Button x:Name="BtnOvID" Style="{StaticResource Btn}" Tag="id" ToolTip="Canto inferior direito" Padding="12,9"><TextBlock Text="↘" FontFamily="Segoe UI Symbol" FontSize="15"/></Button>
+                  <Button x:Name="BtnOvMover" Style="{StaticResource BtnOuro}">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7C2;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/><TextBlock x:Name="TxtOvMover" Text="Mover com o mouse"/></StackPanel>
+                  </Button>
+                  <Button x:Name="BtnOvEsconder" Style="{StaticResource Btn}">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE711;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/><TextBlock Text="Esconder agora"/></StackPanel>
+                  </Button>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+            <WrapPanel x:Name="JogosPanel" Margin="0,0,-14,0"/>
+          </StackPanel>
+
+          <!-- ========== FORMATAÇÃO ========== -->
+          <StackPanel x:Name="PagFormatacao" Visibility="Collapsed">
+            <TextBlock Text="Formatação guiada" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="O passo a passo para formatar do jeito certo, sem perder nada. A Misa IA olha o seu PC e adapta cada etapa." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}" BorderBrush="#4A4232">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="42" Height="42" CornerRadius="21" Background="{StaticResource Ouro}" VerticalAlignment="Top">
+                  <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="16,0,0,0">
+                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock x:Name="FormIa" Text="Analisando o seu PC..." FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <DockPanel Margin="2,4,0,12">
+              <TextBlock x:Name="FormProgresso" DockPanel.Dock="Right" Text="" Foreground="#E5B256" FontWeight="SemiBold"/>
+              <TextBlock Text="ETAPAS" Style="{StaticResource Rotulo}"/>
+            </DockPanel>
+            <StackPanel x:Name="FormPanel"/>
+          </StackPanel>
+
+        </Grid>
+      </ScrollViewer>
+
+      <Border x:Name="FaixaRGB" Height="3" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False"/>
+
+      <!-- ===== Painel de tarefa em andamento (manutenção, instalação) ===== -->
+      <Border x:Name="JobPanel" Grid.Row="1" Visibility="Collapsed" Background="#14161B" BorderBrush="#23272F" BorderThickness="0,1,0,0" Padding="40,14,40,16">
+        <StackPanel>
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <Button x:Name="BtnJobLog" Style="{StaticResource BtnLink}" Content="Mostrar detalhes" Margin="0,0,16,0"/>
+              <Button x:Name="BtnJobFechar" Style="{StaticResource BtnLink}" Content="Fechar" Visibility="Collapsed"/>
+            </StackPanel>
+            <Grid Width="22" Height="22" Margin="0,0,12,0">
+              <Path x:Name="JobSpinner" Data="M 11,2 A 9,9 0 1 1 2,11" Stroke="#E5B256" StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.5,0.5">
+                <Path.RenderTransform>
+                  <RotateTransform x:Name="JobGiro" Angle="0"/>
+                </Path.RenderTransform>
+              </Path>
+              <TextBlock x:Name="JobOk" Text="&#xE73E;" FontFamily="{StaticResource Icones}" FontSize="17" Foreground="#3DD68C" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="JobTitulo" Text="" FontSize="14" FontWeight="SemiBold"/>
+              <TextBlock x:Name="JobLinha" Text="" FontSize="12" Foreground="#8B93A1" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </DockPanel>
+          <Grid x:Name="JobBarraLinha" Visibility="Collapsed" Margin="34,10,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <ProgressBar x:Name="JobBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
+            <TextBlock x:Name="JobPct" Grid.Column="1" Text="0%" MinWidth="44" Margin="12,0,0,0" TextAlignment="Right" FontSize="13" FontWeight="SemiBold" Foreground="#ECEEF2" VerticalAlignment="Center"/>
+          </Grid>
+          <TextBox x:Name="JobLog" Visibility="Collapsed" Height="170" Margin="0,12,0,0" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
+                   VerticalScrollBarVisibility="Auto" TextWrapping="NoWrap" Background="#0B0C0F"/>
+        </StackPanel>
+      </Border>
+
+      <Border Grid.Row="2" Background="#121418" BorderBrush="#1D2026" BorderThickness="0,1,0,0" Padding="40,8">
+        <TextBlock x:Name="TxtStatus" Text="Pronto." Foreground="#7D8594" FontSize="12"/>
+      </Border>
+
+      <!-- ===== Aviso flutuante (toast) ===== -->
+      <Grid x:Name="Toast" Grid.RowSpan="3" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,28,52" MaxWidth="420"
+            Visibility="Collapsed" Opacity="0" IsHitTestVisible="False">
+        <!-- sombra num fundo separado: o texto fica fora do efeito e continua nítido -->
+        <Border CornerRadius="14" Background="#1C2027">
+          <Border.Effect>
+            <DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.45" Color="#000000"/>
+          </Border.Effect>
+        </Border>
+        <Border Padding="18,14" CornerRadius="14" Background="#1C2027" BorderBrush="#2E333D" BorderThickness="1">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="ToastIcone" Text="&#xE73E;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#3DD68C" VerticalAlignment="Top" Margin="0,1,12,0"/>
+            <TextBlock x:Name="ToastTexto" Text="" FontSize="13.5" TextWrapping="Wrap" MaxWidth="340"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <!-- ===== Tela do Boost ===== -->
+    <Grid x:Name="BoostOverlay" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#D90B0C0F">
+      <Grid Width="560" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <Border CornerRadius="22" Background="#16191E">
+        <Border.Effect>
+          <DropShadowEffect BlurRadius="60" ShadowDepth="0" Opacity="0.5" Color="#000000"/>
+        </Border.Effect>
+      </Border>
+      <Border Padding="34,30" CornerRadius="22" Background="#16191E" BorderBrush="#4A4232" BorderThickness="1">
+        <StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <Border Width="46" Height="46" CornerRadius="14" Background="{StaticResource Ouro}">
+              <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="22" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+              <TextBlock x:Name="BoostTitulo" Text="Boost" FontSize="22" FontWeight="Bold"/>
+              <TextBlock x:Name="BoostSub" Text="" FontSize="13" Foreground="#8B93A1"/>
+            </StackPanel>
+          </StackPanel>
+          <ProgressBar x:Name="BoostBarra" Style="{StaticResource Barra}" Margin="0,24,0,0" Maximum="100"/>
+          <TextBlock x:Name="BoostEtapa" Text="" FontSize="13" Foreground="#C9CED8" Margin="0,10,0,0"/>
+          <Grid x:Name="BoostResultado" Visibility="Collapsed" Margin="0,22,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="ANTES" Style="{StaticResource Rotulo}"/>
+              <TextBlock x:Name="BoostAntes" Text="0" FontSize="34" FontWeight="Bold" Foreground="#8B93A1"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+              <TextBlock Text="DEPOIS" Style="{StaticResource Rotulo}"/>
+              <TextBlock x:Name="BoostDepois" Text="0" FontSize="34" FontWeight="Bold" Foreground="#3DD68C"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="AJUSTES" Style="{StaticResource Rotulo}"/>
+              <TextBlock x:Name="BoostQtd" Text="0" FontSize="34" FontWeight="Bold" Foreground="#E5B256"/>
+            </StackPanel>
+          </Grid>
+          <Border Margin="0,18,0,0" MaxHeight="190" CornerRadius="12" Background="#101216" Padding="14,10">
+            <ScrollViewer x:Name="BoostRolagem" VerticalScrollBarVisibility="Auto">
+              <StackPanel x:Name="BoostLista"/>
+            </ScrollViewer>
+          </Border>
+          <TextBlock x:Name="BoostNota" Text="" FontSize="12" Foreground="#8B93A1" TextWrapping="Wrap" Margin="0,14,0,0"/>
+          <Button x:Name="BtnBoostOk" Style="{StaticResource BtnOuro}" Content="Concluir" HorizontalAlignment="Right" Margin="0,18,0,0" Padding="30,11" Visibility="Collapsed"/>
+        </StackPanel>
+      </Border>
+      </Grid>
+    </Grid>
+    <Image x:Name="Transicao" Grid.ColumnSpan="2" Visibility="Collapsed" IsHitTestVisible="False" Stretch="Fill" RenderTransformOrigin="0.5,0.5"/>
+    <Canvas x:Name="FxTela" Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True"/>
+  </Grid>
+</Window>
+'@
+
+[xml]$script:Xaml = $script:XamlTexto
+$script:W = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $script:Xaml))
+$script:UI = @{}
+$script:Xaml.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object {
+    $n = $_.Attributes | Where-Object { $_.LocalName -eq 'Name' } | Select-Object -First 1
+    if ($n) { $o = $script:W.FindName($n.Value); if ($o) { $script:UI[$n.Value] = $o } }
+}

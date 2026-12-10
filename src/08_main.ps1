@@ -1,0 +1,167 @@
+﻿# ================================================================
+#  INICIALIZAÇÃO DO APP
+# ================================================================
+Set-Splash 'Quase pronto...'
+
+# Erro dentro de um botão não derruba o app: vira aviso
+$script:W.Dispatcher.Add_UnhandledException({
+    $_.Handled = $true
+    Write-ErroLog ($_.Exception.ToString())
+    Set-Status ("Algo deu errado: " + $_.Exception.Message)
+})
+
+# Barra de título na cor do tema
+$script:W.Add_SourceInitialized({
+    Set-TituloCor
+    # Aceitar arquivos arrastados do Explorer (jogos .exe)
+    try { [Misa.Soltar]::Ligar((New-Object Windows.Interop.WindowInteropHelper($script:W)).Handle) } catch { Write-ErroLog ('Arrastar: ' + $_.Exception.Message) }
+})
+
+# Ícone da janela
+$ico = Join-Path $script:AppDir 'misa.ico'
+if (Test-Path $ico) { try { $script:W.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $ico)) } catch {} }
+$script:UI.TxtVersao.Text = "versão $($script:Versao)"
+if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) · MODO TESTE"; $script:W.Title = 'Misa Control (modo teste)' }
+
+# ---------------- Visual RGB do Modo Gamer ----------------
+Set-VisualGamer ($script:TemaAtivo -eq 'gamer')
+
+# ---------------- Estado inicial ----------------
+Set-Splash 'Lendo o estado do Windows...'
+$velho = Join-Path $script:BackupDir 'plano_energia.xml'
+if (Test-Path $velho) { Remove-Item -LiteralPath $velho -Force -ErrorAction SilentlyContinue }
+Update-EstadoTweaks
+try { Repair-Grades $script:W } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
+try { Set-LarguraAuto $script:UI.ManutPanel 300 14 } catch {}
+Initialize-RamPente
+Update-Saudacao
+Show-Modo (Get-ModoAtual)
+Show-AutoRam
+Update-Score | Out-Null
+Load-VelHist
+
+Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction Stop).Count } } catch { return @{ N = 0 } } } -Done {
+    param($r)
+    $n = 0; if ($r) { $n = $r.N }
+    $script:UI.TxtPontos.Text = "$n pontos"
+}
+$script:Visitado['PagLimpeza'] = $true
+Start-ScanLimpeza
+
+# Inicialização em cache para as dicas da Misa IA
+try {
+    $script:StartupItens = @{}
+    $i = 0
+    foreach ($it in @(Get-StartupItems)) { $script:StartupItens["s$i"] = $it; $i++ }
+} catch {}
+Start-AnaliseIa
+try { if (Test-Semanal) { [void](Write-ScriptRevisao) } } catch {}
+try { Update-Ganhos; Start-MedirBoot } catch { Write-ErroLog ('Ganhos: ' + $_.Exception.Message) }
+
+# Monitor contínuo
+$script:PsMonitor = [powershell]::Create()
+$script:PsMonitor.Runspace = New-RunspaceMisa
+[void]$script:PsMonitor.AddScript($script:WorkMonitor.ToString())
+[void]$script:PsMonitor.AddArgument($script:Sync)
+$script:HMonitor = $script:PsMonitor.BeginInvoke()
+$script:TimerUI.Start()
+$script:TimerJob.Start()
+$script:TimerInst.Start()
+$script:TimerJogos.Start()
+
+# Entrada suave quando a janela aparece; a abertura animada some
+$script:W.Add_ContentRendered({
+    $script:SplashSync.Fechar = $true
+    $script:UI.Raiz.Opacity = 1
+    $tt = New-Object Windows.Media.TranslateTransform
+    $script:UI.Raiz.RenderTransform = $tt
+    $e = New-Object Windows.Media.Animation.CubicEase; $e.EasingMode = 'EaseOut'
+    $a = New-Anim 14 0 420; $a.EasingFunction = $e
+    $tt.BeginAnimation([Windows.Media.TranslateTransform]::YProperty, $a)
+    $f = New-Anim 0 1 380; $f.EasingFunction = $e
+    try { $script:UI.Raiz.BeginAnimation([Windows.UIElement]::OpacityProperty, $f) } catch {}
+    $this.Topmost = $true; $this.Topmost = $false
+    $this.Activate()
+    $script:TimerPosAbertura.Start()
+})
+# Depois que a janela assentou: liga o efeito do modo e avisa da revisão semanal
+$script:TimerPosAbertura = New-Object Windows.Threading.DispatcherTimer
+$script:TimerPosAbertura.Interval = [TimeSpan]::FromMilliseconds(700)
+$script:TimerPosAbertura.Add_Tick({
+    $this.Stop()
+    # A janela já entrou: tira a camada da animação de entrada (letras nítidas)
+    $script:UI.Raiz.BeginAnimation([Windows.UIElement]::OpacityProperty, $null); $script:UI.Raiz.Opacity = 1; $script:UI.Raiz.RenderTransform = $null
+    Update-FxCard
+    try { Set-LuzModo $true } catch {}
+    $script:TimerAlivio.Start()
+    try {
+        $u = Get-UltimaRevisao
+        if ($u) {
+            $marca = $u.Data.ToString('yyyy-MM-dd HH:mm')
+            if ((Get-Config 'revisao_vista' '') -ne $marca) {
+                Set-Config 'revisao_vista' $marca
+                Show-Toast ("Revisão semanal feita {0}, {1}: {2} liberados e o sistema conferido." -f $script:DiasLongos[$u.Data.DayOfWeek.ToString()], $u.Data.ToString('dd/MM'), (Format-Bytes $u.Lib))
+            }
+        }
+    } catch {}
+})
+# Depois de abrir: devolve ao Windows a memória usada só para carregar o app
+# (o PowerShell lê o script inteiro e monta a tela; isso não é mais necessário)
+$script:TimerAlivio = New-Object Windows.Threading.DispatcherTimer
+$script:TimerAlivio.Interval = [TimeSpan]::FromSeconds(8)
+$script:TimerAlivio.Add_Tick({
+    $this.Stop()
+    try {
+        [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect()
+        [void][Misa.Nativo]::EmptyWorkingSet([Diagnostics.Process]::GetCurrentProcess().Handle)
+    } catch {}
+})
+# Minimizado: para as animações e devolve memória ao Windows (o app não pesa)
+$script:W.Add_StateChanged({
+    if ($this.WindowState -eq 'Minimized') {
+        Set-PausaVisual $true
+        $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(3000)
+        try { [GC]::Collect(); [void][Misa.Nativo]::EmptyWorkingSet([Diagnostics.Process]::GetCurrentProcess().Handle) } catch {}
+    } else { $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(1000); Set-PausaVisual $false }
+})
+$script:W.Add_SizeChanged({ if ($script:PaginaAtual -eq 'PagPainel') { $script:TimerFxResize.Stop(); $script:TimerFxResize.Start() } })
+$script:TimerFxResize = New-Object Windows.Threading.DispatcherTimer
+$script:TimerFxResize.Interval = [TimeSpan]::FromMilliseconds(400)
+$script:TimerFxResize.Add_Tick({ $this.Stop(); Update-FxCard })
+
+$script:W.Add_Closing({
+    if ($script:Reiniciando) { return }
+    # Fechar a janela = continuar na bandeja (como antivírus e otimizadores fazem)
+    if (-not $script:Saindo -and -not $script:ModoTeste -and (Get-Config 'bandeja' '1') -eq '1') {
+        $_.Cancel = $true
+        Hide-ParaBandeja
+        return
+    }
+    if ($script:Job.Rodando -or $script:Inst.Rodando) {
+        if (-not (Confirmar 'Uma tarefa ainda está rodando (manutenção ou instalação). Se fechar agora, ela pode ficar pela metade.' 'Fechar mesmo assim?' 'Fechar' 'Continuar aberto')) { $_.Cancel = $true }
+    }
+})
+$script:W.Add_Closed({
+    $script:Sync.Run = $false
+    try { Save-Ganhos } catch {}
+    $script:TimerUI.Stop()
+    try { [void](Stop-Fps) } catch {}
+    try { if ($script:Overlay) { $script:Overlay.Close() } } catch {}
+    try { $script:IconeBandeja.Visible = $false; $script:IconeBandeja.Dispose() } catch {}
+    $script:W.Dispatcher.InvokeShutdown()
+})
+
+# Abre a janela (ou só o ícone na bandeja, quando inicia com o Windows)
+if ($script:IniciarNaBandeja) {
+    $script:SplashSync.Fechar = $true
+    Set-PausaVisual $true
+    $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(3000)
+    $script:TimerAlivio.Start()
+} else {
+    $script:W.Show()
+}
+[Windows.Threading.Dispatcher]::Run()
+$script:SplashSync.Fechar = $true
+try { $script:Mutex.ReleaseMutex() } catch {}
+Start-Sleep -Milliseconds 300
+[Environment]::Exit(0)
