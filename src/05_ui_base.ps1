@@ -82,12 +82,14 @@ function Set-VisualGamer([bool]$Ligado) {
         $script:UI.FaixaRGB.Background = $script:RGB
         $script:UI.FaixaRGB.Visibility = 'Visible'
         $script:UI.LogoTile.Background = $script:RGB
+        try { $script:UI.BtnTema.Visibility = 'Collapsed' } catch {}
         $script:UI.TxtOlaSub.Text = 'Modo Gamer ativo: jogos otimizados sozinhos e FPS na tela.'
     } else {
         $script:RGB = $null
         Set-RgbAnim $false
         $script:UI.FaixaRGB.Visibility = 'Collapsed'
         $script:UI.LogoTile.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, 'Ouro')
+        try { $script:UI.BtnTema.Visibility = 'Visible' } catch {}
         $script:UI.TxtOlaSub.Text = 'A plataforma completa de otimização do seu PC.'
     }
 }
@@ -115,7 +117,8 @@ function Switch-Tema([string]$Tema, [string]$Destaque) {
     Update-Saudacao
     Show-Modo (Get-ModoAtual)
     # 3) Por último, a animação de cor (lisa do início ao fim)
-    $dur = New-Object Windows.Duration ([TimeSpan]::FromMilliseconds(480))
+    $msCor = 480; if ($script:TemaSemAnim) { $msCor = 1 }
+    $dur = New-Object Windows.Duration ([TimeSpan]::FromMilliseconds($msCor))
     $ease = New-Object Windows.Media.Animation.SineEase; $ease.EasingMode = 'EaseInOut'
     $prop = [Windows.Media.SolidColorBrush]::ColorProperty
     foreach ($k in @($script:Pinceis.Keys)) {
@@ -344,7 +347,8 @@ function Invoke-CarregarPagina {
     $Pag = $script:PaginaAtual; $primeira = $script:PaginaPrimeira
     switch ($Pag) {
         'PagPainel'     { try { Update-Ganhos } catch {} }
-        'PagPC'         { if ($primeira) { Load-PC } elseif ($script:UltimoPecas) { Render-Pecas $script:UltimoPecas } }
+        'PagPC'         { if (-not $script:UI.Pc3DHost.Child) { try { $nt = $true; if ($script:PerfilPc -and $script:PerfilPc.Notebook -eq $false) { $nt = $false }; $script:Modelo3DTipo = $(if ($nt) { 'note' } else { 'mesa' }); $script:UI.Pc3DHost.Child = New-Cena3D $nt; Set-Giro3D $true } catch {} }
+                          if ($primeira) { Load-PC } elseif ($script:UltimoPecas) { Render-Pecas $script:UltimoPecas } }
         'PagTweaks'     { if ($primeira) { Render-Tweaks } else { Sync-Tweaks } }
         'PagStartup'    { if ($primeira) { Load-Startup } }
         'PagBloat'      { if ($primeira) { Load-Bloat } }

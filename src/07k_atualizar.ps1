@@ -34,6 +34,7 @@ $script:WorkAtualizar = {
         $nova = [string]$m.versao
         if (-not $nova -or ([version]$nova -le [version]$a.Versao)) { return $r }
         $r.Nova = $nova; $r.Notas = [string]$m.notas
+        if ($a.SoVer) { return $r }
         # Baixa para um arquivo temporário e confere antes de trocar
         $tmp = Join-Path $env:TEMP ('MisaControl_' + $nova + '.ps1')
         $wc.DownloadFile([string]$m.url, $tmp)
@@ -61,18 +62,21 @@ function Update-TextoAtualizacao([string]$Extra = '') {
     }
     $o.BtnAtualizar.IsEnabled = $true
     $ult = Get-Config 'atu_verificado' ''
-    $t = 'Atualização automática ligada: confere de hora em hora, instala sozinha e avisa no Painel.'
+    $t = 'Atualização automática ligada: confere de hora em hora e avisa no Painel com o botão de instalar. Na bandeja, instala sozinha.'
     if ($ult) { $t += " Última verificação: $ult." }
     if ($Extra) { $t = $Extra }
     $o.TxtAtuInfo.Text = $t
 }
 
-function Start-VerificarAtualizacao([bool]$Manual = $false) {
+function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $false) {
     $canal = Get-CanalAtualizacao
     if (-not $canal -or $script:AtuRodando) { return }
     $script:AtuRodando = $true; $script:AtuManual = $Manual
-    if ($Manual) { $script:UI.BtnAtualizar.IsEnabled = $false; Update-TextoAtualizacao 'Procurando atualização...' }
-    Start-Async -Work $script:WorkAtualizar -Arg @{ Canal = $canal; Versao = $script:Versao; Alvo = (Join-Path $script:AppDir 'MisaControl.ps1') } -Done {
+    # Com a janela aberta, só procura e avisa no Painel; instala quando a pessoa aperta o botão.
+    # Escondido na bandeja, instala direto.
+    $soVer = (-not $Aplicar -and $script:W.IsVisible)
+    if ($Manual -and -not $Aplicar) { $script:UI.BtnAtualizar.IsEnabled = $false; Update-TextoAtualizacao 'Procurando atualização...' }
+    Start-Async -Work $script:WorkAtualizar -Arg @{ Canal = $canal; Versao = $script:Versao; Alvo = (Join-Path $script:AppDir 'MisaControl.ps1'); SoVer = $soVer } -Done {
         param($r)
         $script:AtuRodando = $false
         if ($r -and $r.Relatorio -match '^https://script\.google\.com/') { Set-Config 'url_relatorio' $r.Relatorio; Update-RelAuto }
@@ -86,11 +90,20 @@ function Start-VerificarAtualizacao([bool]$Manual = $false) {
             if ($r -and $r.Erro) { Write-ErroLog ('Atualização: ' + $r.Erro); if ($r.Nova) { $msg = "Achei a versão $($r.Nova), mas $($r.Erro). Nada foi trocado." } }
             Update-TextoAtualizacao $msg
             if ($script:AtuManual) { Show-Toast $msg 'aviso' }
+            if ($script:AtuDisponivel) { Show-AtuDisponivel $script:AtuDisponivel $script:AtuNotas; $script:UI.AtuTexto.Text = $msg }
             return
         }
         if (-not $r.Nova) {
             Update-TextoAtualizacao
             if ($script:AtuManual) { Show-Toast "Você já está na versão mais nova ($($script:Versao))." }
+            return
+        }
+        if (-not $r.Aplicada) {
+            # Só procurou: avisa no Painel com o botão de instalar
+            $script:AtuDisponivel = $r.Nova; $script:AtuNotas = $r.Notas
+            Update-TextoAtualizacao "Versão $($r.Nova) disponível. Instale pelo aviso no Painel."
+            Show-AtuDisponivel $r.Nova $r.Notas
+            if ($script:AtuManual -and $script:PaginaAtual -ne 'PagPainel') { $script:UI.NavPainel.IsChecked = $true }
             return
         }
         Write-Historico 'Atualização instalada' ("{0} -> {1}" -f $script:Versao, $r.Nova)
@@ -99,9 +112,8 @@ function Start-VerificarAtualizacao([bool]$Manual = $false) {
         # Depois de reiniciar, o Painel mostra o que mudou
         Set-Config 'atu_feita' ($r.Nova + '|' + ([string]$r.Notas -replace '[\r\n|]+', ' '))
         $script:AtuPendente = $r.Nova
-        # Escondido na bandeja: reinicia sozinho. Em uso: aviso no Painel com contagem
-        if (-not $script:W.IsVisible) { Restart-App $true; return }
-        Show-AtuPronta $r.Nova $r.Notas
+        # Instalada: reinicia (escondido, se estava na bandeja)
+        Restart-App (-not $script:W.IsVisible)
     }
 }
 $script:UI.BtnAtualizar.Add_Click({ Start-VerificarAtualizacao $true })
@@ -111,7 +123,8 @@ $script:TimerAtualizar = New-Object Windows.Threading.DispatcherTimer
 $script:TimerAtualizar.Interval = [TimeSpan]::FromSeconds(40)
 $script:TimerAtualizar.Add_Tick({
     $this.Interval = [TimeSpan]::FromHours(1)
-    if (-not $script:AtuPendente) { Start-VerificarAtualizacao $false }
+    if ($script:JogoAtivo) { return }
+    Start-VerificarAtualizacao $false (-not $script:W.IsVisible)
 })
 
 # ---------- Aviso no Painel ----------
@@ -125,36 +138,25 @@ function Show-CartaoAtu([string]$Rotulo, [string]$Titulo, [string]$Texto, [bool]
         $o.AtuCard.BeginAnimation([Windows.UIElement]::OpacityProperty, (New-Anim 0 1 350))
     }
 }
-function Show-AtuPronta([string]$Nova, [string]$Notas) {
-    $script:AtuContagem = 15
-    $txt = 'Baixada e conferida. O Cloud Boost reinicia sozinho em 15 segundos para usar a versão nova.'
-    if ($Notas) { $txt += ' O que mudou: ' + $Notas }
-    Show-CartaoAtu 'ATUALIZAÇÃO PRONTA' ("Cloud Boost $Nova") $txt $true
-    Show-Toast ("Atualização $Nova pronta. Reiniciando em 15 segundos.") 'info'
-    $script:TimerAtuContagem.Start()
+function Show-AtuDisponivel([string]$Nova, [string]$Notas) {
+    $txt = 'Instala em poucos segundos e o app reabre sozinho. Seus ajustes continuam iguais.'
+    if ($Notas) { $txt = 'O que muda: ' + $Notas }
+    Show-CartaoAtu 'NOVA ATUALIZAÇÃO' ("Cloud Boost $Nova disponível") $txt $true
+    $script:UI.BtnAtuAgora.Content = 'Atualizar agora'; $script:UI.BtnAtuAgora.IsEnabled = $true
 }
-$script:TimerAtuContagem = New-Object Windows.Threading.DispatcherTimer
-$script:TimerAtuContagem.Interval = [TimeSpan]::FromSeconds(1)
-$script:TimerAtuContagem.Add_Tick({
-    # Não reinicia no meio de um jogo nem de uma tarefa (Boost, limpeza, benchmark...)
-    if ($script:JogoAtivo -or $script:OperacaoAtual) {
-        $script:UI.AtuTexto.Text = 'Pronta. Espera você terminar o que está fazendo para reiniciar.'
-        return
-    }
-    $script:AtuContagem--
-    if ($script:AtuContagem -le 0) { $this.Stop(); Restart-App (-not $script:W.IsVisible); return }
-    $t = $script:UI.AtuTexto.Text -replace 'em \d+ segundos', ('em ' + $script:AtuContagem + ' segundos')
-    $script:UI.AtuTexto.Text = $t
+$script:UI.BtnAtuAgora.Add_Click({
+    if (-not $script:AtuDisponivel) { return }
+    $this.IsEnabled = $false; $this.Content = 'Atualizando...'
+    $script:UI.AtuTexto.Text = 'Baixando e conferindo o arquivo. O app reabre sozinho em seguida.'
+    Start-VerificarAtualizacao $true $true
 })
-$script:UI.BtnAtuAgora.Add_Click({ $script:TimerAtuContagem.Stop(); Restart-App $false })
 $script:UI.BtnAtuDepois.Add_Click({
-    $script:TimerAtuContagem.Stop()
     $script:UI.AtuCard.Visibility = 'Collapsed'
-    if ($script:AtuPendente) { Show-Toast 'Tudo bem. A versão nova entra quando você fechar a janela ou abrir o Cloud Boost de novo.' 'info' }
+    if ($script:AtuDisponivel) { Show-Toast 'Tudo bem. Quando a janela for para a bandeja, a atualização instala sozinha.' 'info' }
 })
 # "Depois": reinicia escondido assim que a janela for para a bandeja
 $script:W.Add_IsVisibleChanged({
-    if (-not $this.IsVisible -and $script:AtuPendente -and -not $script:Reiniciando -and -not $script:JogoAtivo) { $script:TimerAtuContagem.Stop(); Restart-App $true }
+    if (-not $this.IsVisible -and $script:AtuDisponivel -and -not $script:Reiniciando -and -not $script:JogoAtivo) { Start-VerificarAtualizacao $false $true }
 })
 # Logo depois de atualizar: mostra o que mudou
 $feita = Get-Config 'atu_feita' ''

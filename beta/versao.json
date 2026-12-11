@@ -1,6 +1,6 @@
 {
-  "versao": "5.1",
+  "versao": "5.2",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "89C849F9BD79FEF409F4CC17E0B2A6FEA6387199876E6E0CA4CBD65F128C1704",
-  "notas": "Raio novo no logo; botão de tema claro e escuro com sol e lua e a troca em onda (atalho T); atualização automática com aviso no Painel; abrir e reiniciar sem piscar janela do PowerShell."
+  "sha256": "8F267CD9FFE343A07D4ECD405B9192A03DD101BC02C90E019072ADA4C8B0277F",
+  "notas": "Botão de tema no canto (só sol e lua), menu que recolhe, aviso de atualização com botão no Painel, barras de carregamento coloridas, tema claro mais legível, raio centralizado e abertura mais rápida."
 }

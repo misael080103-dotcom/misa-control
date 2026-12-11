@@ -74,11 +74,17 @@ $script:WorkRedeDiag = {
         # DNS: tempo para descobrir o endereço de sites conhecidos (sem o cache do PC)
         $S.Fase = 'Testando o DNS...'; $S.Pct = 88
         $nomes = @('www.google.com', 'www.youtube.com', 'www.microsoft.com', 'www.whatsapp.com', 'www.instagram.com')
+        # Qual DNS a placa de saída usa agora (para medir todos do mesmo jeito: direto no servidor)
+        $atual = $null
+        try { if ($saida) { $atual = @((Get-DnsClientServerAddress -InterfaceAlias $saida -AddressFamily IPv4 -ErrorAction Stop).ServerAddresses)[0] } } catch {}
+        $r.DnsAtualIp = $atual
+        $r.DnsAtualNome = $(if ($atual -in @('1.1.1.1', '1.0.0.1')) { 'Cloudflare' } elseif ($atual -in @('8.8.8.8', '8.8.4.4')) { 'Google' } else { 'do roteador' })
         $tempos = @()
         foreach ($nome in $nomes) {
             try {
                 $sw = [Diagnostics.Stopwatch]::StartNew()
-                [void](Resolve-DnsName -Name $nome -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop)
+                if ($atual) { [void](Resolve-DnsName -Name $nome -Type A -Server $atual -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop) }
+                else { [void](Resolve-DnsName -Name $nome -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop) }
                 $tempos += $sw.Elapsed.TotalMilliseconds
             } catch { $r.DnsErros++ }
         }
@@ -87,6 +93,7 @@ $script:WorkRedeDiag = {
         $r.DnsAlt = @{}
         if (-not $r.VpnRota) {
             foreach ($alt in @(@('Cloudflare', '1.1.1.1'), @('Google', '8.8.8.8'))) {
+                if ($alt[0] -eq $r.DnsAtualNome) { continue }
                 $tt = @()
                 foreach ($nome in $nomes) {
                     try { $sw = [Diagnostics.Stopwatch]::StartNew(); [void](Resolve-DnsName -Name $nome -Type A -Server $alt[1] -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop); $tt += $sw.Elapsed.TotalMilliseconds } catch {}
@@ -184,8 +191,8 @@ function Show-RedeDiag($r) {
     if ($null -eq $r.Dns) { $estDns = 'ruim'; [void]$g.Children.Add((New-CartaoRede 'DNS' 'falhou' 'não consegui descobrir os endereços' 'ruim')) }
     else {
         if ($r.Dns -gt 150 -or $r.DnsErros -gt 1) { $estDns = 'ruim' } elseif ($r.Dns -gt 70) { $estDns = 'atencao' }
-        $detDns = 'o seu, para achar cada site'
-        if ($r.DnsAlt -and $r.DnsAlt.Count) { $detDns = (@($r.DnsAlt.GetEnumerator() | Sort-Object Name | ForEach-Object { '{0} {1:N0} ms' -f $_.Name, $_.Value }) -join ' · ') }
+        $detDns = 'o seu (' + $r.DnsAtualNome + '), para achar cada site'
+        if ($r.DnsAlt -and $r.DnsAlt.Count) { $detDns = 'o seu: ' + $r.DnsAtualNome + ' · ' + (@($r.DnsAlt.GetEnumerator() | Sort-Object Name | ForEach-Object { '{0} {1:N0} ms' -f $_.Name, $_.Value }) -join ' · ') }
         [void]$g.Children.Add((New-CartaoRede 'DNS' ('{0:N0} ms' -f $r.Dns) $detDns $estDns))
     }
     Set-EspacoGrade $g 12
@@ -217,7 +224,7 @@ function Show-RedeDiag($r) {
         $msg = ('A conexão está boa, mas o DNS está devagar ({0:N0} ms). O {1} respondeu em {2:N0} ms agora há pouco: vale usar o botão dele aqui embaixo (dá para desfazer).' -f $r.Dns, $dnsMelhor.Name, $dnsMelhor.Value)
         $cor = '#F0B429'
     } elseif ($estDns -ne 'ok' -and $r.DnsAlt -and $r.DnsAlt.Count) {
-        $msg = ('Conexão boa. O DNS leva {0:N0} ms, mas o Cloudflare e o Google não foram mais rápidos aqui: o seu atual já é a melhor opção, não precisa trocar.' -f $r.Dns)
+        $msg = ('Conexão boa. O seu DNS ({1}) leva {0:N0} ms, e os outros não foram mais rápidos agora: o atual já é a melhor opção, não precisa trocar.' -f $r.Dns, $r.DnsAtualNome)
     } elseif ($estDns -eq 'ruim') {
         $msg = 'A conexão está boa, mas o DNS está lento: os sites demoram para começar a abrir.'
         $cor = '#F0B429'

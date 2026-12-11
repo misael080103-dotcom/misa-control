@@ -1,4 +1,4 @@
-# ================================================================
+﻿# ================================================================
 #  BOTÃO DE TEMA CLARO / ESCURO
 #  Sol e lua que giram ao trocar, e o tema novo se espalha numa onda
 #  circular a partir do botão. Atalho: T. O app lembra a escolha.
@@ -6,7 +6,7 @@
 function Set-IconesTema([bool]$Animar) {
     $o = $script:UI
     $claro = ($script:Tema -eq 'claro')
-    $o.TxtTemaBtn.Text = $(if ($claro) { 'Tema claro' } else { 'Tema escuro' })
+    $o.BtnTema.ToolTip = $(if ($claro) { 'Tema claro ligado. Clique para o escuro (atalho: T)' } else { 'Tema escuro ligado. Clique para o claro (atalho: T)' })
     # No escuro aparece a lua; no claro, o sol
     $mostrar = $o.IcoLua; $esconder = $o.IcoSol
     if ($claro) { $mostrar = $o.IcoSol; $esconder = $o.IcoLua }
@@ -61,8 +61,9 @@ function Switch-TemaClaroEscuro {
         $clip = New-Object Windows.Media.CombinedGeometry ([Windows.Media.GeometryCombineMode]::Exclude), (New-Object Windows.Media.RectangleGeometry (New-Object Windows.Rect 0, 0, $w, $h)), $circ
         $fx.Clip = $clip
         $fx.Visibility = 'Visible'
-        # 3) Troca o tema por baixo da foto
-        Set-Aparencia 'tema' $novo
+        # 3) Troca o tema por baixo da foto, de uma vez (a onda é a animação; duas juntas engasgam)
+        $script:TemaSemAnim = $true
+        try { Set-Aparencia 'tema' $novo } finally { $script:TemaSemAnim = $false }
         Set-IconesTema $true
         $ease = New-Object Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseInOut'
         $an = New-Anim 0 $raio 950; $an.EasingFunction = $ease
@@ -83,8 +84,47 @@ function Switch-TemaClaroEscuro {
     $o.TemaEscuro.IsChecked = ($script:Tema -eq 'escuro'); $o.TemaClaro.IsChecked = ($script:Tema -eq 'claro')
 }
 $script:UI.BtnTema.Add_Click({ Switch-TemaClaroEscuro })
-$script:UI.TemaPill.Add_MouseEnter({ $this.BorderBrush = Brush '#3A404C' })
-$script:UI.TemaPill.Add_MouseLeave({ $this.BorderBrush = Brush '#23272F' })
+$script:UI.TemaPill.Add_MouseEnter({ $this.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty, 'C_3A404C') })
+$script:UI.TemaPill.Add_MouseLeave({ $this.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty, 'C_2E333D') })
+
+# ---------- Menu que recolhe (fica só com os ícones) ----------
+function Set-MenuRecolhido([bool]$Recolher, [bool]$Animar = $true) {
+    $o = $script:UI
+    $script:MenuRecolhido = $Recolher
+    Set-Config 'menu_recolhido' $(if ($Recolher) { '1' } else { '0' })
+    $alvo = $(if ($Recolher) { 78.0 } else { 256.0 })
+    if ($Recolher) {
+        $script:W.Resources['MenuTextoVis'] = [Windows.Visibility]::Collapsed
+        $o.LogoTextos.Visibility = 'Collapsed'; $o.ModoAtualCard.Visibility = 'Collapsed'; $o.TxtMenu.Visibility = 'Collapsed'
+        $o.LogoArea.Margin = '17,24,17,20'
+        $o.IcoMenu.Text = [string][char]0xE76C; $o.BtnMenu.ToolTip = 'Abrir o menu'
+    }
+    $ms = $(if ($Animar) { 260 } else { 1 })
+    $an = New-Anim $o.Menu.ActualWidth $alvo $ms
+    if ($o.Menu.ActualWidth -le 0) { $an = New-Anim $alvo $alvo 1 }
+    if (-not $Recolher) {
+        $an.Add_Completed({
+            $o2 = $script:UI
+            $script:W.Resources['MenuTextoVis'] = [Windows.Visibility]::Visible
+            $o2.LogoTextos.Visibility = 'Visible'; $o2.ModoAtualCard.Visibility = 'Visible'; $o2.TxtMenu.Visibility = 'Visible'
+        })
+        $o.LogoArea.Margin = '24,24,20,20'
+        $o.IcoMenu.Text = [string][char]0xE76B; $o.BtnMenu.ToolTip = 'Recolher o menu'
+    }
+    $o.Menu.BeginAnimation([Windows.FrameworkElement]::WidthProperty, $an)
+    # Recolhido: o nome de cada item aparece ao passar o mouse
+    foreach ($k in @($o.Keys)) {
+        $c = $o[$k]
+        if ($k -like 'Nav*' -and $c -is [Windows.Controls.RadioButton]) {
+            $c.ToolTip = $(if ($Recolher) { [string]$c.Content } else { $null })
+            [Windows.Controls.ToolTipService]::SetInitialShowDelay($c, 250)
+        }
+    }
+}
+$script:UI.BtnMenu.Add_Click({ Set-MenuRecolhido (-not $script:MenuRecolhido) })
+$script:UI.MenuPill.Add_MouseEnter({ $this.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, 'C_1A1D23') })
+$script:UI.MenuPill.Add_MouseLeave({ $this.Background = [Windows.Media.Brushes]::Transparent })
+if ((Get-Config 'menu_recolhido' '0') -eq '1') { Set-MenuRecolhido $true $false }
 # Atalho T (fora de campos de texto)
 $script:W.Add_PreviewKeyDown({
     if ($_.Key -ne 'T' -or [Windows.Input.Keyboard]::Modifiers -ne 'None') { return }

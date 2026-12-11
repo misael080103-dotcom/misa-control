@@ -29,6 +29,7 @@ if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) 
 # ---------------- Visual RGB do Modo Gamer ----------------
 Set-VisualGamer ($script:TemaAtivo -eq 'gamer')
 
+Add-Etapa 'modulos'
 # ---------------- Estado inicial ----------------
 Set-Splash 'Lendo o estado do Windows...'
 $velho = Join-Path $script:BackupDir 'plano_energia.xml'
@@ -55,15 +56,24 @@ Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction 
 $script:Visitado['PagLimpeza'] = $true
 Start-ScanLimpeza
 
-# Inicialização em cache para as dicas da Cloud IA
-try {
-    $script:StartupItens = @{}
-    $i = 0
-    foreach ($it in @(Get-StartupItems)) { $script:StartupItens["s$i"] = $it; $i++ }
-} catch {}
-Start-AnaliseIa
-try { if (Test-Semanal) { [void](Write-ScriptRevisao) } } catch {}
-try { Update-Ganhos; Start-MedirBoot } catch { Write-ErroLog ('Ganhos: ' + $_.Exception.Message) }
+Add-Etapa 'estado'
+# O que não precisa estar pronto antes da janela aparecer fica para logo depois (abre mais rápido e sem engasgo)
+$script:TimerDepoisAbrir = New-Object Windows.Threading.DispatcherTimer
+$script:TimerDepoisAbrir.Interval = [TimeSpan]::FromMilliseconds(1200)
+$script:TimerDepoisAbrir.Add_Tick({
+    $this.Stop()
+    $rel = [Diagnostics.Stopwatch]::StartNew()
+    # Inicialização em cache para as dicas da Cloud IA
+    try {
+        $script:StartupItens = @{}
+        $i = 0
+        foreach ($it in @(Get-StartupItems)) { $script:StartupItens["s$i"] = $it; $i++ }
+    } catch {}
+    Start-AnaliseIa
+    try { if (Test-Semanal) { [void](Write-ScriptRevisao) } } catch {}
+    try { Update-Ganhos; Start-MedirBoot } catch { Write-ErroLog ('Ganhos: ' + $_.Exception.Message) }
+    Write-Log 'INFO' ('Abertura (depois da janela): {0:N0} ms' -f $rel.Elapsed.TotalMilliseconds)
+})
 
 # Monitor contínuo
 $script:PsMonitor = [powershell]::Create()
@@ -79,6 +89,10 @@ $script:TimerJogos.Start()
 # Entrada suave quando a janela aparece; a abertura animada some
 $script:W.Add_ContentRendered({
     $script:SplashSync.Fechar = $true
+    Add-Etapa 'janela_na_tela'
+    $total = ''; try { $total = (' | total desde o processo {0:N0}' -f ((Get-Date) - (Get-Process -Id $PID).StartTime).TotalMilliseconds) } catch {}
+    Write-Log 'INFO' ('Abertura em ms: ' + ($script:Etapas -join ' | ') + $total)
+    $script:TimerDepoisAbrir.Start()
     $script:UI.Raiz.Opacity = 1
     $tt = New-Object Windows.Media.TranslateTransform
     $script:UI.Raiz.RenderTransform = $tt
@@ -165,6 +179,7 @@ if ($script:IniciarNaBandeja) {
     Set-PausaVisual $true
     $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(3000)
     $script:TimerAlivio.Start()
+    $script:TimerDepoisAbrir.Start()
 } else {
     $script:W.Show()
 }

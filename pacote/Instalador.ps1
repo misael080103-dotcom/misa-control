@@ -6,7 +6,7 @@
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
-$Versao   = '5.1'
+$Versao   = '5.2'
 $Origem   = Split-Path -Parent $PSCommandPath
 $Destino  = Join-Path $env:LOCALAPPDATA 'MisaControl\app'
 $ChaveDes = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MisaControl'
@@ -120,7 +120,7 @@ if (-not $Instalada -and (Test-Path (Join-Path $Destino 'MisaControl.ps1'))) {
               <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FFFFFF"/>
               <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FFFFFF"/>
               <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FFFFFF"/>
-              <Path Data="M 24.3,18.6 L 27.3,18.6 L 25,23 L 27.4,23 L 21.8,30.6 L 23,25.3 L 20.5,25.3 Z" Fill="#1F6FE6" Stroke="#1F6FE6" StrokeThickness="0.7" StrokeLineJoin="Round"/>
+              <Path Data="M 23.6,18 L 26.6,18 L 24.3,22.4 L 26.7,22.4 L 21.1,30 L 22.3,24.7 L 19.8,24.7 Z" Fill="#1F6FE6" Stroke="#1F6FE6" StrokeThickness="0.7" StrokeLineJoin="Round"/>
             </Grid></Viewbox>
           </Border>
         </Grid>

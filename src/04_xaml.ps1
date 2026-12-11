@@ -9,6 +9,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
         WindowStartupLocation="CenterScreen" Background="#0E1013" FontFamily="Segoe UI" Foreground="#ECEEF2"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" RenderOptions.BitmapScalingMode="HighQuality" RenderOptions.ClearTypeHint="Enabled">
   <Window.Resources>
+    <Visibility x:Key="MenuTextoVis">Visible</Visibility>
     <FontFamily x:Key="Icones">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <LinearGradientBrush x:Key="Ouro" StartPoint="0,0" EndPoint="1,1">
       <GradientStop Color="#F2C46A" Offset="0"/>
@@ -117,6 +118,34 @@ $script:XamlTexto = Convert-XamlDinamico @'
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key="BtnBoost" TargetType="Button" BasedOn="{StaticResource BtnOuro}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border x:Name="brilho" CornerRadius="16" Background="{StaticResource Ouro}" Opacity="0.35" Margin="4,8,4,-4">
+                <Border.Effect><BlurEffect Radius="18"/></Border.Effect>
+              </Border>
+              <Border x:Name="b" Background="{StaticResource Ouro}" CornerRadius="16" Padding="{TemplateBinding Padding}" BorderBrush="#5AFFFFFF" BorderThickness="0,1,0,0">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="brilho" Property="Opacity" Value="0.6"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="b" Property="Opacity" Value="0.85"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="b" Property="Opacity" Value="0.45"/>
+                <Setter TargetName="brilho" Property="Opacity" Value="0"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="BtnLink" TargetType="Button">
       <Setter Property="Foreground" Value="#D9A441"/>
       <Setter Property="FontSize" Value="12.5"/>
@@ -154,7 +183,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   </Grid.ColumnDefinitions>
                   <TextBlock x:Name="ic" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                              FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center"/>
-                  <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+                  <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Visibility="{DynamicResource MenuTextoVis}"/>
                 </Grid>
               </Border>
               <Border x:Name="barra" Width="3" CornerRadius="2" HorizontalAlignment="Left" Margin="0,8" Background="#D9A441" Visibility="Hidden"/>
@@ -290,7 +319,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ProgressBar">
-            <Border CornerRadius="4" Background="#23272F" ClipToBounds="True">
+            <Border CornerRadius="4" Background="#262B34" ClipToBounds="True">
               <Grid>
                 <Border x:Name="PART_Track"/>
                 <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="4" Background="{TemplateBinding Foreground}"/>
@@ -402,12 +431,12 @@ $script:XamlTexto = Convert-XamlDinamico @'
 
   <Grid x:Name="Raiz" Opacity="0">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="256"/>
+      <ColumnDefinition Width="Auto"/>
       <ColumnDefinition Width="*"/>
     </Grid.ColumnDefinitions>
 
     <!-- ================= MENU LATERAL ================= -->
-    <Border Background="#121418" BorderBrush="#1D2026" BorderThickness="0,0,1,0">
+    <Border x:Name="Menu" Width="256" Background="#121418" BorderBrush="#1D2026" BorderThickness="0,0,1,0">
       <DockPanel>
         <Grid x:Name="LogoArea" DockPanel.Dock="Top" Margin="24,24,20,20" Background="Transparent" Cursor="Hand" ToolTip="Voltar ao Painel">
           <Grid.ColumnDefinitions>
@@ -426,10 +455,10 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FEFEFE"/>
               <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FEFEFE"/>
               <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FEFEFE"/>
-              <Path Data="M 24.3,18.6 L 27.3,18.6 L 25,23 L 27.4,23 L 21.8,30.6 L 23,25.3 L 20.5,25.3 Z" Fill="#1F6FE5" Stroke="#1F6FE5" StrokeThickness="0.7" StrokeLineJoin="Round"/>
+              <Path Data="M 23.6,18 L 26.6,18 L 24.3,22.4 L 26.7,22.4 L 21.1,30 L 22.3,24.7 L 19.8,24.7 Z" Fill="#1F6FE5" Stroke="#1F6FE5" StrokeThickness="0.7" StrokeLineJoin="Round"/>
             </Grid>
           </Border>
-          <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
+          <StackPanel x:Name="LogoTextos" Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
             <TextBlock FontSize="19" Foreground="#FFFFFF">
               <Run Text="Cloud" FontWeight="Bold"/><Run Text=" Boost" FontWeight="Light" Foreground="#3C9BFE"/>
             </TextBlock>
@@ -437,7 +466,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
           </StackPanel>
         </Grid>
 
-        <Border DockPanel.Dock="Bottom" Margin="16,8,16,16" Padding="16,13" CornerRadius="14" Background="#181B21" BorderBrush="#23272F" BorderThickness="1">
+        <Border x:Name="ModoAtualCard" DockPanel.Dock="Bottom" Margin="16,8,16,16" Padding="16,13" CornerRadius="14" Background="#181B21" BorderBrush="#23272F" BorderThickness="1">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*"/>
@@ -458,38 +487,31 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <Button x:Name="BtnModoLateral" Grid.Column="1" Style="{StaticResource BtnLink}" Content="Trocar" VerticalAlignment="Center"/>
           </Grid>
         </Border>
-        <Button x:Name="BtnTema" DockPanel.Dock="Bottom" Margin="16,0,16,0" Cursor="Hand" ToolTip="Tema claro ou escuro (atalho: T)" Focusable="False">
+        <Button x:Name="BtnMenu" DockPanel.Dock="Bottom" Margin="16,0,16,0" Cursor="Hand" ToolTip="Recolher ou abrir o menu" Focusable="False">
           <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Button.Template>
-          <Border x:Name="TemaPill" CornerRadius="12" Background="#181B21" BorderBrush="#23272F" BorderThickness="1" Padding="14,9">
+          <Border x:Name="MenuPill" CornerRadius="12" Background="Transparent" Padding="12,8">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-              <Grid Width="18" Height="18" Margin="0,0,10,0">
-                <TextBlock x:Name="IcoSol" Text="&#xE706;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="#F5B83D" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
-                  <TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="1" ScaleY="1"/><RotateTransform Angle="0"/></TransformGroup></TextBlock.RenderTransform>
-                </TextBlock>
-                <TextBlock x:Name="IcoLua" Text="&#xE708;" FontFamily="{StaticResource Icones}" FontSize="15" Foreground="#9DB7FE" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
-                  <TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="1" ScaleY="1"/><RotateTransform Angle="0"/></TransformGroup></TextBlock.RenderTransform>
-                </TextBlock>
-              </Grid>
-              <TextBlock x:Name="TxtTemaBtn" Text="Tema escuro" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+              <TextBlock x:Name="IcoMenu" Text="&#xE76B;" FontFamily="{StaticResource Icones}" FontSize="13" Foreground="#8B93A1" VerticalAlignment="Center"/>
+              <TextBlock x:Name="TxtMenu" Text="Recolher menu" FontSize="12.5" Foreground="#8B93A1" VerticalAlignment="Center" Margin="10,0,0,0"/>
             </StackPanel>
           </Border>
         </Button>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel>
-            <TextBlock Text="PRINCIPAL" Style="{StaticResource Rotulo}" Margin="28,2,0,6"/>
+            <TextBlock Text="PRINCIPAL" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,2,0,6"/>
             <RadioButton x:Name="NavPainel" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Painel" IsChecked="True"/>
             <RadioButton x:Name="NavPC" Style="{StaticResource Nav}" Tag="&#xE7F4;" Content="Meu PC e Check-up"/>
             <RadioButton x:Name="NavRaioX" Style="{StaticResource Nav}" Tag="&#xE721;" Content="Raio-X do PC"/>
-            <RadioButton x:Name="NavIA" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Cloud IA"/>
+            <RadioButton x:Name="NavIA" Visibility="Collapsed" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Cloud IA"/>
             <RadioButton x:Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Monitor em tempo real"/>
-            <TextBlock Text="OTIMIZAR" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
+            <TextBlock Text="OTIMIZAR" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Otimizações"/>
             <RadioButton x:Name="NavStartup" Style="{StaticResource Nav}" Tag="&#xE7E8;" Content="Inicialização"/>
             <RadioButton x:Name="NavBloat" Style="{StaticResource Nav}" Tag="&#xE74D;" Content="Apps desnecessários"/>
             <RadioButton x:Name="NavPrio" Style="{StaticResource Nav}" Tag="&#xE8CB;" Content="Prioridade de programas"/>
             <RadioButton x:Name="NavJogos" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="Jogos"/>
-            <TextBlock Text="FERRAMENTAS" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
+            <TextBlock Text="FERRAMENTAS" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavLimpeza" Style="{StaticResource Nav}" Tag="&#xEA99;" Content="Limpeza"/>
             <RadioButton x:Name="NavManut" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Manutenção"/>
             <RadioButton x:Name="NavDrivers" Style="{StaticResource Nav}" Tag="&#xE964;" Content="Drivers"/>
@@ -498,7 +520,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavHistDes" Style="{StaticResource Nav}" Tag="&#xE9D2;" Content="Histórico de desempenho"/>
             <RadioButton x:Name="NavVelocidade" Style="{StaticResource Nav}" Tag="&#xEC4A;" Content="Teste de velocidade"/>
             <RadioButton x:Name="NavRede" Style="{StaticResource Nav}" Tag="&#xE774;" Content="Rede e ping"/>
-            <TextBlock Text="SISTEMA" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
+            <TextBlock Text="SISTEMA" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavPerfis" Style="{StaticResource Nav}" Tag="&#xE77B;" Content="Meu perfil"/>
             <RadioButton x:Name="NavFormatacao" Style="{StaticResource Nav}" Tag="&#xE7B8;" Content="Formatação guiada"/>
             <RadioButton x:Name="NavRestaurar" Style="{StaticResource Nav}" Tag="&#xE81C;" Content="Restauração"/>
@@ -665,7 +687,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <TextBlock Text="PONTUAÇÃO DO PC" Style="{StaticResource Rotulo}"/>
                     <TextBlock x:Name="TxtScoreTitulo" Text="" FontSize="22" FontWeight="SemiBold" Margin="0,6,0,4" TextWrapping="Wrap"/>
                     <TextBlock x:Name="TxtScoreInfo" Text="" Foreground="#8B93A1" FontSize="13" TextWrapping="Wrap"/>
-                    <Button x:Name="BtnBoost" Style="{StaticResource BtnOuro}" FontSize="16" Padding="34,14" Margin="0,20,0,0" HorizontalAlignment="Left">
+                    <Button x:Name="BtnBoost" Style="{StaticResource BtnBoost}" FontSize="15.5" Padding="30,13" Margin="0,20,0,0" HorizontalAlignment="Left">
                       <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
                         <TextBlock Text="Boost agora"/>
@@ -809,7 +831,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <RadialGradientBrush><GradientStop Color="#99000000" Offset="0"/><GradientStop Color="#00000000" Offset="1"/></RadialGradientBrush>
                   </Ellipse.Fill>
                 </Ellipse>
-                <Border x:Name="Pc3DHost" Background="Transparent" Cursor="SizeWE" ToolTip="Arraste para girar"/>
+                <Border x:Name="Pc3DHost" Background="Transparent" ToolTip="Arraste para girar"/>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,30,0">
                   <TextBlock Text="SEU COMPUTADOR" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="Pc3DNome" Text="Lendo..." FontSize="26" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0"/>
@@ -1285,20 +1307,21 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Grid Width="64" Height="64" VerticalAlignment="Center" Margin="0,0,18,0">
-                    <Ellipse x:Name="RxAnel" Stroke="{DynamicResource Destaque}" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                    <Ellipse x:Name="RxAnel" Stroke="{DynamicResource Ouro}" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
                       <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
                     </Ellipse>
-                    <Border CornerRadius="32" Background="#20242B" ClipToBounds="True">
+                    <Border CornerRadius="32" Background="#2E2716" ClipToBounds="True">
                       <Border.Clip><EllipseGeometry Center="32,32" RadiusX="32" RadiusY="32"/></Border.Clip>
                       <Grid>
-                        <TextBlock x:Name="RxIcone" Text="&#xE7F4;" FontFamily="{StaticResource Icones}" FontSize="28" Foreground="#8B93A1" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"/>
+                        <TextBlock x:Name="RxIcone" Text="&#xE7F4;" FontFamily="{StaticResource Icones}" FontSize="28" Foreground="#E5B256" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"/>
                         <Rectangle x:Name="RxLaser" Height="3" VerticalAlignment="Top" Opacity="0">
-                          <Rectangle.Fill>
+                          <Rectangle.Fill><SolidColorBrush Color="#E5B256"/></Rectangle.Fill>
+                          <Rectangle.OpacityMask>
                             <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
-                              <GradientStop Color="#003DD68C" Offset="0"/><GradientStop Color="#FF3DD68C" Offset="0.5"/><GradientStop Color="#003DD68C" Offset="1"/>
+                              <GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.5"/><GradientStop Color="#00000000" Offset="1"/>
                             </LinearGradientBrush>
-                          </Rectangle.Fill>
-                          <Rectangle.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="0" Color="#3DD68C" Opacity="1"/></Rectangle.Effect>
+                          </Rectangle.OpacityMask>
+                          <Rectangle.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="0" Color="#E5B256" Opacity="1"/></Rectangle.Effect>
                           <Rectangle.RenderTransform><TranslateTransform/></Rectangle.RenderTransform>
                         </Rectangle>
                         <TextBlock x:Name="RxNota" Text="?" FontSize="24" FontWeight="Bold" Foreground="#E5B256" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -1314,7 +1337,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </Grid>
                 <Grid x:Name="RxBarraLinha" Visibility="Collapsed" Margin="82,14,0,0">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <ProgressBar x:Name="RxBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
+                  <ProgressBar x:Name="RxBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
                   <TextBlock x:Name="RxFase" Grid.Column="1" Text="" Width="210" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center"/>
                 </Grid>
               </StackPanel>
@@ -1435,7 +1458,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </DockPanel>
                 <Grid x:Name="RedeDiagBarraLinha" Visibility="Collapsed" Margin="0,14,0,0">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <ProgressBar x:Name="RedeDiagBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
+                  <ProgressBar x:Name="RedeDiagBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
                   <TextBlock x:Name="RedeDiagFase" Grid.Column="1" Text="" MinWidth="200" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center" Margin="12,0,0,0"/>
                 </Grid>
                 <UniformGrid x:Name="RedeDiagGrade" Columns="4" Margin="0,14,0,0" Visibility="Collapsed"/>
@@ -1663,7 +1686,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </DockPanel>
                 <Grid x:Name="BenchBarraLinha" Visibility="Collapsed" Margin="0,14,0,0">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <ProgressBar x:Name="BenchBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
+                  <ProgressBar x:Name="BenchBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
                   <TextBlock x:Name="BenchFase" Grid.Column="1" Text="" MinWidth="220" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center" Margin="12,0,0,0"/>
                 </Grid>
               </StackPanel>
@@ -1957,7 +1980,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
           </DockPanel>
           <Grid x:Name="JobBarraLinha" Visibility="Collapsed" Margin="34,10,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <ProgressBar x:Name="JobBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
+            <ProgressBar x:Name="JobBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
             <TextBlock x:Name="JobPct" Grid.Column="1" Text="0%" MinWidth="44" Margin="12,0,0,0" TextAlignment="Right" FontSize="13" FontWeight="SemiBold" Foreground="#ECEEF2" VerticalAlignment="Center"/>
           </Grid>
           <TextBox x:Name="JobLog" Visibility="Collapsed" Height="170" Margin="0,12,0,0" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
@@ -2040,13 +2063,28 @@ $script:XamlTexto = Convert-XamlDinamico @'
     </Grid>
     <Image x:Name="Transicao" Grid.ColumnSpan="2" Visibility="Collapsed" IsHitTestVisible="False" Stretch="Fill" RenderTransformOrigin="0.5,0.5"/>
     <Canvas x:Name="FxTela" Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True"/>
+    <Button x:Name="BtnTema" Grid.Column="1" Panel.ZIndex="50" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,30,0" Width="38" Height="38" Cursor="Hand" ToolTip="Tema claro ou escuro (atalho: T)" Focusable="False">
+      <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Button.Template>
+      <Border x:Name="TemaPill" CornerRadius="19" Background="#181B21" BorderBrush="#2E333D" BorderThickness="1">
+        <Grid>
+          <TextBlock x:Name="IcoSol" Text="&#xE706;" FontFamily="{StaticResource Icones}" FontSize="17" Foreground="#F5B83D" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+            <TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="1" ScaleY="1"/><RotateTransform Angle="0"/></TransformGroup></TextBlock.RenderTransform>
+          </TextBlock>
+          <TextBlock x:Name="IcoLua" Text="&#xE708;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="#9DB7FE" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+            <TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="1" ScaleY="1"/><RotateTransform Angle="0"/></TransformGroup></TextBlock.RenderTransform>
+          </TextBlock>
+        </Grid>
+      </Border>
+    </Button>
     <Image x:Name="FxTema" Grid.ColumnSpan="2" Panel.ZIndex="999" IsHitTestVisible="False" Stretch="Fill" Visibility="Collapsed"/>
   </Grid>
 </Window>
 '@
 
 [xml]$script:Xaml = $script:XamlTexto
+Add-Etapa 'antes_tela'
 $script:W = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $script:Xaml))
+Add-Etapa 'tela_montada'
 $script:UI = @{}
 $script:Xaml.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object {
     $n = $_.Attributes | Where-Object { $_.LocalName -eq 'Name' } | Select-Object -First 1

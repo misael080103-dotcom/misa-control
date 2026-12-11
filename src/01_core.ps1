@@ -8,7 +8,11 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '5.1'
+# Mede quanto cada parte da abertura demora (vai para o misa.log)
+$script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
+$script:Etapas = New-Object System.Collections.ArrayList
+function Add-Etapa([string]$Nome) { [void]$script:Etapas.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) }
+$script:Versao = '5.2'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -114,7 +118,8 @@ $script:MapaClaro = @{
     '101217' = 'F7F8FA'; '12141A' = 'FFFFFF'; '0B0C0F' = 'F4F5F8'; '1C2027' = 'FFFFFF'; '0F1114' = 'F3F4F7'
     'ECEEF2' = '15181D'; 'F6F7F9' = '111317'; 'F0F2F5' = '15181D'; 'FFFFFF' = '15181D'; 'F4F5F7' = '15181D'
     'DADDE3' = '2E333D'; 'C9CED8' = '3A404C'; 'B4BAC5' = '4A5260'; 'AAB1BD' = '4A5260'; '9AA2AF' = '5D6573'
-    '8B93A1' = '667080'; '7D8594' = '6E7787'; '6E7684' = '8A92A0'
+    '8B93A1' = '5F6775'; '7D8594' = '636B79'; '6E7684' = '6B7381'
+    '3DD68C' = '1F9D5C'; 'F0B429' = 'B07A06'; 'F0616D' = 'D43B4B'; '5AA9F0' = '2D7CD6'; 'C08CF0' = '8B4FD0'; 'F5B83D' = 'C98A0E'; '9DB7FE' = '4A6FD8'
     '16291F' = 'DDF5E8'; '1B2836' = 'E1EEFB'; '2E1A1D' = 'FBE3E6'; '2F6B4C' = '9BD9B8'; '6B2F36' = 'E8A3AC'
     '2A2A2A' = 'ECEEF2'; '0E2A33' = 'DDF4F9'
 }
@@ -149,7 +154,7 @@ function Initialize-Tema {
     $m['5A4A26'] = Mix-Cor $d[0] $card (0.42 * $k)
     # Fundo levemente tingido com a cor do modo (a interface inteira "veste" a cor)
     if ($script:TemaAtivo -ne 'gamer') {
-        $tinta = 0.045; if ($script:TemaAtivo -eq 'claro') { $tinta = 0.03 }
+        $tinta = 0.045; if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
         foreach ($chave in $script:MapaGamer.Keys) {
             $alvo = $chave; if ($m.ContainsKey($chave)) { $alvo = $m[$chave] }
             $m[$chave] = Mix-Cor $d[0] $alvo $tinta
@@ -230,7 +235,7 @@ $script:XamlSplash = Convert-Cores @'
               <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FEFEFE"/>
               <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FEFEFE"/>
               <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FEFEFE"/>
-              <Path Data="M 24.3,18.6 L 27.3,18.6 L 25,23 L 27.4,23 L 21.8,30.6 L 23,25.3 L 20.5,25.3 Z" Fill="#1F6FE5" Stroke="#1F6FE5" StrokeThickness="0.7" StrokeLineJoin="Round"/>
+              <Path Data="M 23.6,18 L 26.6,18 L 24.3,22.4 L 26.7,22.4 L 21.1,30 L 22.3,24.7 L 19.8,24.7 Z" Fill="#1F6FE5" Stroke="#1F6FE5" StrokeThickness="0.7" StrokeLineJoin="Round"/>
             </Grid>
             </Viewbox>
           </Border>

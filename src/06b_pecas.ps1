@@ -8,12 +8,12 @@ $script:Desenhos = @{
     <DoubleAnimation Storyboard.TargetName="Brilho" Storyboard.TargetProperty="Opacity" From="0.15" To="0.85" Duration="0:0:1.2" AutoReverse="True" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
   <Path Data="M 34,8 L 34,16 M 34,74 L 34,82 M 42,8 L 42,16 M 42,74 L 42,82 M 50,8 L 50,16 M 50,74 L 50,82 M 58,8 L 58,16 M 58,74 L 58,82 M 66,8 L 66,16 M 66,74 L 66,82 M 74,8 L 74,16 M 74,74 L 74,82 M 82,8 L 82,16 M 82,74 L 82,82 M 18,26 L 26,26 M 94,26 L 102,26 M 18,34 L 26,34 M 94,34 L 102,34 M 18,42 L 26,42 M 94,42 L 102,42 M 18,50 L 26,50 M 94,50 L 102,50 M 18,58 L 26,58 M 94,58 L 102,58 M 18,66 L 26,66 M 94,66 L 102,66" Stroke="{DynamicResource Ouro}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.85"/>
-  <Rectangle Canvas.Left="26" Canvas.Top="16" Width="68" Height="58" RadiusX="9" RadiusY="9" Fill="{DynamicResource C_20242B}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
+  <Rectangle Canvas.Left="26" Canvas.Top="16" Width="68" Height="58" RadiusX="9" RadiusY="9" Fill="#20242B" Stroke="#3A404C" StrokeThickness="1.5"/>
   <Rectangle x:Name="Brilho" Canvas.Left="38" Canvas.Top="27" Width="44" Height="36" RadiusX="6" RadiusY="6" Fill="{DynamicResource Ouro}">
     <Rectangle.Effect><BlurEffect Radius="14"/></Rectangle.Effect>
   </Rectangle>
   <Rectangle Canvas.Left="42" Canvas.Top="31" Width="36" Height="28" RadiusX="5" RadiusY="5" Fill="{DynamicResource Ouro}"/>
-  <Rectangle Canvas.Left="50" Canvas.Top="38" Width="20" Height="14" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_17140E}" Opacity="0.35"/>
+  <Rectangle Canvas.Left="50" Canvas.Top="38" Width="20" Height="14" RadiusX="2" RadiusY="2" Fill="#17140E" Opacity="0.35"/>
 </Canvas>
 '@
     ram = @'
@@ -21,15 +21,15 @@ $script:Desenhos = @{
   <Canvas.Triggers><EventTrigger RoutedEvent="Canvas.Loaded"><BeginStoryboard><Storyboard Timeline.DesiredFrameRate="30">
     <DoubleAnimation Storyboard.TargetName="Brilho" Storyboard.TargetProperty="X" From="-30" To="130" Duration="0:0:2.2" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="4" Canvas.Top="22" Width="112" Height="40" RadiusX="4" RadiusY="4" Fill="{DynamicResource C_16291F}" Stroke="{DynamicResource C_2F6B4C}" StrokeThickness="1.5"/>
-  <Rectangle Canvas.Left="11" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="28" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="45" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="66" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="83" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="100" Canvas.Top="28" Width="12" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
+  <Rectangle Canvas.Left="4" Canvas.Top="22" Width="112" Height="40" RadiusX="4" RadiusY="4" Fill="#16291F" Stroke="#2F6B4C" StrokeThickness="1.5"/>
+  <Rectangle Canvas.Left="11" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="28" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="45" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="66" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="83" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="100" Canvas.Top="28" Width="12" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
   <Rectangle Canvas.Left="8" Canvas.Top="54" Width="104" Height="6" Fill="{DynamicResource Ouro}"/>
-  <Rectangle Canvas.Left="60" Canvas.Top="54" Width="6" Height="9" Fill="{DynamicResource C_16191E}"/>
+  <Rectangle Canvas.Left="60" Canvas.Top="54" Width="6" Height="9" Fill="#16191E"/>
   <Canvas Canvas.Left="4" Canvas.Top="22" Width="112" Height="40" ClipToBounds="True">
     <Rectangle Width="22" Height="40" Opacity="0.22">
       <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00FFFFFF" Offset="0"/><GradientStop Color="#FFFFFFFF" Offset="0.5"/><GradientStop Color="#00FFFFFF" Offset="1"/></LinearGradientBrush></Rectangle.Fill>
@@ -44,18 +44,18 @@ $script:Desenhos = @{
     <DoubleAnimation Storyboard.TargetName="Fan1" Storyboard.TargetProperty="Angle" From="0" To="360" Duration="0:0:1.1" RepeatBehavior="Forever"/>
     <DoubleAnimation Storyboard.TargetName="Fan2" Storyboard.TargetProperty="Angle" From="0" To="360" Duration="0:0:1.3" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="2" Canvas.Top="14" Width="6" Height="58" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_8B93A1}"/>
-  <Rectangle Canvas.Left="8" Canvas.Top="18" Width="108" Height="48" RadiusX="7" RadiusY="7" Fill="{DynamicResource C_20242B}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
-  <Ellipse Canvas.Left="20" Canvas.Top="24" Width="36" Height="36" Fill="{DynamicResource C_101216}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
-  <Path Canvas.Left="20" Canvas.Top="24" Width="36" Height="36" Data="M 18.0,18.0 Q 23.0,3.0 31.0,7.0 Q 25.0,13.0 18.0,18.0 Z M 18.0,18.0 Q 33.8,18.1 32.5,27.0 Q 24.9,23.1 18.0,18.0 Z M 18.0,18.0 Q 22.8,33.1 13.9,34.5 Q 15.3,26.2 18.0,18.0 Z M 18.0,18.0 Q 5.1,27.2 1.0,19.3 Q 9.4,17.9 18.0,18.0 Z M 18.0,18.0 Q 5.3,8.6 11.6,2.2 Q 15.4,9.8 18.0,18.0 Z" Fill="{DynamicResource C_5AA9F0}" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
+  <Rectangle Canvas.Left="2" Canvas.Top="14" Width="6" Height="58" RadiusX="2" RadiusY="2" Fill="#8B93A1"/>
+  <Rectangle Canvas.Left="8" Canvas.Top="18" Width="108" Height="48" RadiusX="7" RadiusY="7" Fill="#20242B" Stroke="#3A404C" StrokeThickness="1.5"/>
+  <Ellipse Canvas.Left="20" Canvas.Top="24" Width="36" Height="36" Fill="#101216" Stroke="#3A404C" StrokeThickness="1.5"/>
+  <Path Canvas.Left="20" Canvas.Top="24" Width="36" Height="36" Data="M 18.0,18.0 Q 23.0,3.0 31.0,7.0 Q 25.0,13.0 18.0,18.0 Z M 18.0,18.0 Q 33.8,18.1 32.5,27.0 Q 24.9,23.1 18.0,18.0 Z M 18.0,18.0 Q 22.8,33.1 13.9,34.5 Q 15.3,26.2 18.0,18.0 Z M 18.0,18.0 Q 5.1,27.2 1.0,19.3 Q 9.4,17.9 18.0,18.0 Z M 18.0,18.0 Q 5.3,8.6 11.6,2.2 Q 15.4,9.8 18.0,18.0 Z" Fill="#5AA9F0" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
     <Path.RenderTransform><RotateTransform x:Name="Fan1"/></Path.RenderTransform>
   </Path>
-  <Ellipse Canvas.Left="34" Canvas.Top="38" Width="8" Height="8" Fill="{DynamicResource C_2E333D}"/>
-  <Ellipse Canvas.Left="66" Canvas.Top="24" Width="36" Height="36" Fill="{DynamicResource C_101216}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
-  <Path Canvas.Left="66" Canvas.Top="24" Width="36" Height="36" Data="M 18.0,18.0 Q 23.0,3.0 31.0,7.0 Q 25.0,13.0 18.0,18.0 Z M 18.0,18.0 Q 33.8,18.1 32.5,27.0 Q 24.9,23.1 18.0,18.0 Z M 18.0,18.0 Q 22.8,33.1 13.9,34.5 Q 15.3,26.2 18.0,18.0 Z M 18.0,18.0 Q 5.1,27.2 1.0,19.3 Q 9.4,17.9 18.0,18.0 Z M 18.0,18.0 Q 5.3,8.6 11.6,2.2 Q 15.4,9.8 18.0,18.0 Z" Fill="{DynamicResource C_5AA9F0}" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
+  <Ellipse Canvas.Left="34" Canvas.Top="38" Width="8" Height="8" Fill="#2E333D"/>
+  <Ellipse Canvas.Left="66" Canvas.Top="24" Width="36" Height="36" Fill="#101216" Stroke="#3A404C" StrokeThickness="1.5"/>
+  <Path Canvas.Left="66" Canvas.Top="24" Width="36" Height="36" Data="M 18.0,18.0 Q 23.0,3.0 31.0,7.0 Q 25.0,13.0 18.0,18.0 Z M 18.0,18.0 Q 33.8,18.1 32.5,27.0 Q 24.9,23.1 18.0,18.0 Z M 18.0,18.0 Q 22.8,33.1 13.9,34.5 Q 15.3,26.2 18.0,18.0 Z M 18.0,18.0 Q 5.1,27.2 1.0,19.3 Q 9.4,17.9 18.0,18.0 Z M 18.0,18.0 Q 5.3,8.6 11.6,2.2 Q 15.4,9.8 18.0,18.0 Z" Fill="#5AA9F0" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
     <Path.RenderTransform><RotateTransform x:Name="Fan2"/></Path.RenderTransform>
   </Path>
-  <Ellipse Canvas.Left="80" Canvas.Top="38" Width="8" Height="8" Fill="{DynamicResource C_2E333D}"/>
+  <Ellipse Canvas.Left="80" Canvas.Top="38" Width="8" Height="8" Fill="#2E333D"/>
   <Rectangle Canvas.Left="30" Canvas.Top="66" Width="62" Height="6" RadiusX="1" RadiusY="1" Fill="{DynamicResource Ouro}"/>
 </Canvas>
 '@
@@ -64,14 +64,14 @@ $script:Desenhos = @{
   <Canvas.Triggers><EventTrigger RoutedEvent="Canvas.Loaded"><BeginStoryboard><Storyboard Timeline.DesiredFrameRate="30">
     <DoubleAnimation Storyboard.TargetName="Led" Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35" AutoReverse="True" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="4" Canvas.Top="30" Width="110" Height="28" RadiusX="4" RadiusY="4" Fill="{DynamicResource C_20242B}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
-  <Ellipse Canvas.Left="1" Canvas.Top="39" Width="8" Height="10" Fill="{DynamicResource C_16191E}"/>
-  <Rectangle Canvas.Left="14" Canvas.Top="35" Width="20" Height="18" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="40" Canvas.Top="35" Width="30" Height="18" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="74" Canvas.Top="35" Width="30" Height="18" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <TextBlock Canvas.Left="45" Canvas.Top="38" Text="NVMe" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource C_8B93A1}"/>
+  <Rectangle Canvas.Left="4" Canvas.Top="30" Width="110" Height="28" RadiusX="4" RadiusY="4" Fill="#20242B" Stroke="#3A404C" StrokeThickness="1.5"/>
+  <Ellipse Canvas.Left="1" Canvas.Top="39" Width="8" Height="10" Fill="#16191E"/>
+  <Rectangle Canvas.Left="14" Canvas.Top="35" Width="20" Height="18" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="40" Canvas.Top="35" Width="30" Height="18" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="74" Canvas.Top="35" Width="30" Height="18" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <TextBlock Canvas.Left="45" Canvas.Top="38" Text="NVMe" FontSize="8" FontWeight="Bold" Foreground="#8B93A1"/>
   <Rectangle Canvas.Left="112" Canvas.Top="33" Width="6" Height="22" Fill="{DynamicResource Ouro}"/>
-  <Ellipse x:Name="Led" Canvas.Left="20" Canvas.Top="24" Width="6" Height="6" Fill="{DynamicResource C_3DD68C}">
+  <Ellipse x:Name="Led" Canvas.Left="20" Canvas.Top="24" Width="6" Height="6" Fill="#3DD68C">
     <Ellipse.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="0" Color="#3DD68C" Opacity="0.9"/></Ellipse.Effect>
   </Ellipse>
 </Canvas>
@@ -81,11 +81,11 @@ $script:Desenhos = @{
   <Canvas.Triggers><EventTrigger RoutedEvent="Canvas.Loaded"><BeginStoryboard><Storyboard Timeline.DesiredFrameRate="30">
     <DoubleAnimation Storyboard.TargetName="Led" Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.4" AutoReverse="True" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="22" Canvas.Top="10" Width="76" Height="70" RadiusX="7" RadiusY="7" Fill="{DynamicResource C_20242B}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
-  <Rectangle Canvas.Left="32" Canvas.Top="22" Width="56" Height="30" RadiusX="4" RadiusY="4" Fill="{DynamicResource C_0B0C0F}"/>
+  <Rectangle Canvas.Left="22" Canvas.Top="10" Width="76" Height="70" RadiusX="7" RadiusY="7" Fill="#20242B" Stroke="#3A404C" StrokeThickness="1.5"/>
+  <Rectangle Canvas.Left="32" Canvas.Top="22" Width="56" Height="30" RadiusX="4" RadiusY="4" Fill="#0B0C0F"/>
   <TextBlock Canvas.Left="47" Canvas.Top="29" Text="SSD" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Ouro}"/>
-  <Rectangle Canvas.Left="34" Canvas.Top="62" Width="52" Height="6" RadiusX="1" RadiusY="1" Fill="{DynamicResource C_2E333D}"/>
-  <Ellipse x:Name="Led" Canvas.Left="86" Canvas.Top="61" Width="6" Height="6" Fill="{DynamicResource C_3DD68C}">
+  <Rectangle Canvas.Left="34" Canvas.Top="62" Width="52" Height="6" RadiusX="1" RadiusY="1" Fill="#2E333D"/>
+  <Ellipse x:Name="Led" Canvas.Left="86" Canvas.Top="61" Width="6" Height="6" Fill="#3DD68C">
     <Ellipse.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="0" Color="#3DD68C" Opacity="0.9"/></Ellipse.Effect>
   </Ellipse>
 </Canvas>
@@ -96,19 +96,19 @@ $script:Desenhos = @{
     <DoubleAnimation Storyboard.TargetName="Prato" Storyboard.TargetProperty="Angle" From="0" To="360" Duration="0:0:1.6" RepeatBehavior="Forever"/>
     <DoubleAnimation Storyboard.TargetName="Braco" Storyboard.TargetProperty="Angle" From="-8" To="14" Duration="0:0:0.9" AutoReverse="True" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="20" Canvas.Top="4" Width="80" Height="82" RadiusX="7" RadiusY="7" Fill="{DynamicResource C_20242B}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
+  <Rectangle Canvas.Left="20" Canvas.Top="4" Width="80" Height="82" RadiusX="7" RadiusY="7" Fill="#20242B" Stroke="#3A404C" StrokeThickness="1.5"/>
   <Grid Canvas.Left="28" Canvas.Top="10" Width="56" Height="56" RenderTransformOrigin="0.5,0.5">
     <Grid.RenderTransform><RotateTransform x:Name="Prato"/></Grid.RenderTransform>
-    <Ellipse Fill="{DynamicResource C_2E333D}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1"/>
-    <Ellipse Margin="10" Stroke="{DynamicResource C_3A404C}" StrokeThickness="0.8"/>
-    <Path Data="M 28,4 A 24,24 0 0 1 50,20" Stroke="{DynamicResource C_8B93A1}" StrokeThickness="1.4" Opacity="0.6"/>
-    <Ellipse Width="12" Height="12" Fill="{DynamicResource C_16191E}"/>
+    <Ellipse Fill="#2E333D" Stroke="#3A404C" StrokeThickness="1"/>
+    <Ellipse Margin="10" Stroke="#3A404C" StrokeThickness="0.8"/>
+    <Path Data="M 28,4 A 24,24 0 0 1 50,20" Stroke="#8B93A1" StrokeThickness="1.4" Opacity="0.6"/>
+    <Ellipse Width="12" Height="12" Fill="#16191E"/>
   </Grid>
   <Path Data="M 88,70 L 66,40" Stroke="{DynamicResource Ouro}" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.88,0.89">
     <Path.RenderTransform><RotateTransform x:Name="Braco"/></Path.RenderTransform>
   </Path>
   <Ellipse Canvas.Left="84" Canvas.Top="66" Width="9" Height="9" Fill="{DynamicResource Ouro}"/>
-  <TextBlock Canvas.Left="30" Canvas.Top="70" Text="HD" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource C_8B93A1}"/>
+  <TextBlock Canvas.Left="30" Canvas.Top="70" Text="HD" FontSize="10" FontWeight="Bold" Foreground="#8B93A1"/>
 </Canvas>
 '@
     sistema = @'
@@ -116,16 +116,16 @@ $script:Desenhos = @{
   <Canvas.Triggers><EventTrigger RoutedEvent="Canvas.Loaded"><BeginStoryboard><Storyboard Timeline.DesiredFrameRate="30">
     <DoubleAnimation Storyboard.TargetName="Logo" Storyboard.TargetProperty="Opacity" From="0.45" To="1" Duration="0:0:1.4" AutoReverse="True" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="20" Canvas.Top="8" Width="80" Height="54" RadiusX="5" RadiusY="5" Fill="{DynamicResource C_101216}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="3"/>
+  <Rectangle Canvas.Left="20" Canvas.Top="8" Width="80" Height="54" RadiusX="5" RadiusY="5" Fill="#101216" Stroke="#3A404C" StrokeThickness="3"/>
   <Canvas x:Name="Logo" Canvas.Left="49" Canvas.Top="24">
     <Canvas.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="0" Color="#5AA9F0" Opacity="0.9"/></Canvas.Effect>
-    <Rectangle Width="10" Height="10" Fill="{DynamicResource C_5AA9F0}"/>
-    <Rectangle Canvas.Left="12" Width="10" Height="10" Fill="{DynamicResource C_5AA9F0}"/>
-    <Rectangle Canvas.Top="12" Width="10" Height="10" Fill="{DynamicResource C_5AA9F0}"/>
-    <Rectangle Canvas.Left="12" Canvas.Top="12" Width="10" Height="10" Fill="{DynamicResource C_5AA9F0}"/>
+    <Rectangle Width="10" Height="10" Fill="#5AA9F0"/>
+    <Rectangle Canvas.Left="12" Width="10" Height="10" Fill="#5AA9F0"/>
+    <Rectangle Canvas.Top="12" Width="10" Height="10" Fill="#5AA9F0"/>
+    <Rectangle Canvas.Left="12" Canvas.Top="12" Width="10" Height="10" Fill="#5AA9F0"/>
   </Canvas>
-  <Path Data="M 12,64 L 108,64 L 116,74 L 4,74 Z" Fill="{DynamicResource C_2E333D}"/>
-  <Rectangle Canvas.Left="50" Canvas.Top="66" Width="20" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource C_8B93A1}"/>
+  <Path Data="M 12,64 L 108,64 L 116,74 L 4,74 Z" Fill="#2E333D"/>
+  <Rectangle Canvas.Left="50" Canvas.Top="66" Width="20" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#8B93A1"/>
 </Canvas>
 '@
 }
