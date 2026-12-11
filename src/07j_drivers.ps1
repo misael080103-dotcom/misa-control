@@ -11,7 +11,11 @@ $script:DrvAchados = @()
 
 $script:WorkDrvLista = {
     param($a)
-    $r = @{ Lista = @(); Gpu = $null }
+    $r = @{ Lista = @(); Gpu = $null; Problemas = @(); VideoBasico = $false; AudioGenerico = @() }
+    # Dispositivos com erro no Gerenciador de Dispositivos (o mesmo código do ponto de exclamação amarelo)
+    foreach ($e in @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object { $_.ConfigManagerErrorCode -and $_.ConfigManagerErrorCode -ne 45 })) {
+        $r.Problemas += @{ Nome = [string]$(if ($e.Name) { $e.Name } else { $e.DeviceID }); Codigo = [int]$e.ConfigManagerErrorCode; Classe = [string]$e.PNPClass }
+    }
     $classes = @{ DISPLAY = 'Vídeo'; NET = 'Rede'; MEDIA = 'Som'; BLUETOOTH = 'Bluetooth'; SCSIADAPTER = 'Armazenamento'; HDC = 'Armazenamento'; CAMERA = 'Câmera'; IMAGE = 'Câmera'; BIOMETRIC = 'Biometria'; FIRMWARE = 'BIOS' }
     $vistos = @{}
     foreach ($d in @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue)) {
@@ -19,7 +23,9 @@ $script:WorkDrvLista = {
         if (-not $classes.ContainsKey($c)) { continue }
         $n = [string]$d.DeviceName
         if (-not $n -or $vistos.ContainsKey($n)) { continue }
+        if ($c -eq 'DISPLAY' -and $n -match 'Microsoft Basic Display') { $r.VideoBasico = $true }
         if ($n -match 'WAN Miniport|Kernel Debug|Teredo|Virtual|Hyper-V|Personal Area|RAS Async|Wi-Fi Direct|Remote|Microsoft Basic|IP-HTTPS|6to4') { continue }
+        if ($c -eq 'MEDIA' -and [string]$d.DriverProviderName -match '^Microsoft' -and $n -match 'USB Audio') { $r.AudioGenerico += $n }
         $vistos[$n] = 1
         $data = $null; try { $data = [datetime]$d.DriverDate } catch {}
         $r.Lista += @{ Nome = $n; Classe = $classes[$c]; Fab = [string]$d.Manufacturer; Prov = [string]$d.DriverProviderName; Versao = [string]$d.DriverVersion; Data = $data }
@@ -124,6 +130,50 @@ function Render-DrvLista($r) {
     elseif ($r.Gpu -match 'Radeon|AMD') { $b.Content = 'AMD Adrenalin (vídeo)'; $b.Tag = 'https://www.amd.com/pt/support/download/drivers.html'; $b.Visibility = 'Visible' }
     elseif ($r.Gpu -match 'Intel') { $b.Content = 'Assistente da Intel (vídeo)'; $b.Tag = 'https://www.intel.com.br/content/www/br/pt/support/detect.html'; $b.Visibility = 'Visible' }
 }
+# Códigos do Gerenciador de Dispositivos, em português simples
+$script:CodigosDispositivo = @{
+    1 = 'não está configurado direito'; 3 = 'driver corrompido ou faltou memória'; 10 = 'não consegue iniciar'
+    12 = 'conflito de recursos com outro dispositivo'; 14 = 'precisa reiniciar o PC'; 18 = 'precisa reinstalar o driver'
+    19 = 'configuração com problema no registro'; 21 = 'está sendo removido'; 22 = 'desativado (alguém desligou)'
+    24 = 'sem driver ou não está presente'; 28 = 'sem driver instalado'; 31 = 'o driver não carregou'
+    32 = 'o serviço do driver está desativado'; 37 = 'o driver falhou ao iniciar'; 39 = 'driver corrompido ou faltando'
+    43 = 'o Windows parou o dispositivo porque ele relatou um problema'; 48 = 'driver bloqueado por incompatibilidade'
+    52 = 'o Windows não conseguiu verificar a assinatura do driver'
+}
+function Add-LinhaSaude($Painel, [string]$Titulo, [string]$Texto, [string]$Cor, [int]$Icone) {
+    $g = New-Object Windows.Controls.Grid; $g.Margin = '0,5,0,5'
+    foreach ($w in @('Auto', '*')) { $c = New-Object Windows.Controls.ColumnDefinition; $c.Width = $w; $g.ColumnDefinitions.Add($c) }
+    $ic = New-Icone $Icone 16 $Cor; $ic.Margin = '0,2,12,0'; $ic.VerticalAlignment = 'Top'
+    $sp = New-Object Windows.Controls.StackPanel
+    $t1 = New-Tb $Titulo 13.5 'SemiBold'; $t1.TextWrapping = 'Wrap'
+    [void]$sp.Children.Add($t1)
+    if ($Texto) { $t2 = New-Tb $Texto 12 'Normal' '#8B93A1'; $t2.TextWrapping = 'Wrap'; $t2.Margin = '0,2,0,0'; [void]$sp.Children.Add($t2) }
+    [Windows.Controls.Grid]::SetColumn($sp, 1)
+    [void]$g.Children.Add($ic); [void]$g.Children.Add($sp)
+    [void]$Painel.Children.Add($g)
+}
+function Render-DrvSaude($r) {
+    $p = $script:UI.DrvSaude; $p.Children.Clear()
+    if (-not $r) { [void]$p.Children.Add((New-Tb 'Não consegui ler os dispositivos.' 13 'Normal' '#8B93A1')); return }
+    $n = 0
+    foreach ($e in @($r.Problemas | Sort-Object { $_.Codigo -eq 22 }, { $_.Nome })) {
+        $txt = $script:CodigosDispositivo[$e.Codigo]; if (-not $txt) { $txt = 'o Windows marcou um problema' }
+        $cor = '#F0B429'; if ($e.Codigo -eq 22) { $cor = '#8B93A1' }
+        Add-LinhaSaude $p $e.Nome ('Código ' + $e.Codigo + ': ' + $txt + '.') $cor 0xE7BA
+        $n++
+    }
+    if ($r.VideoBasico) {
+        Add-LinhaSaude $p 'Vídeo usando o driver básico da Microsoft' 'A placa de vídeo está sem o driver do fabricante: a tela fica lenta e jogos e vídeos sofrem. Use "Procurar atualizações" ou o site do fabricante.' '#F0616D' 0xE7F4
+        $n++
+    }
+    foreach ($a in @($r.AudioGenerico)) {
+        Add-LinhaSaude $p ($a + ': driver genérico do Windows') 'Funciona, mas para tocar e gravar com pouca latência na DAW o certo é o driver ASIO do fabricante da interface de áudio.' '#5AA9F0' 0xE767
+        $n++
+    }
+    if ($n -eq 0) { Add-LinhaSaude $p 'Todos os dispositivos funcionando' 'Nenhum aviso no Gerenciador de Dispositivos, e vídeo e som com drivers de fabricante.' '#3DD68C' 0xE73E }
+    $script:DrvProblemas = @($r.Problemas | Where-Object { $_.Codigo -ne 22 }).Count + [int]$r.VideoBasico
+}
+$script:UI.BtnDrvGerenciador.Add_Click({ try { Start-Process 'devmgmt.msc' } catch {} })
 $script:UI.BtnDrvSite.Add_Click({ try { Start-Process ([string]$this.Tag) } catch {} })
 
 function Get-ResumoDrivers {
@@ -131,6 +181,7 @@ function Get-ResumoDrivers {
     if (-not $r) { return '' }
     $antigos = @($r.Lista | Where-Object { (Get-SeloDriver $_)[0] -eq 'Antigo' })
     $txt = "Seu PC tem $($r.Lista.Count) drivers principais"
+    if ($script:DrvProblemas -gt 0) { $txt += "; $($script:DrvProblemas) dispositivo(s) com aviso no Gerenciador de Dispositivos" }
     if ($antigos.Count -gt 0) { $txt += "; $($antigos.Count) com mais de 4 anos (" + (($antigos | Select-Object -First 2 | ForEach-Object { $_.Nome }) -join ', ') + ')' }
     return $txt + '.'
 }
@@ -140,6 +191,7 @@ function Load-Drivers {
     Start-Async -Work $script:WorkDrvLista -Done {
         param($r)
         Render-DrvLista $r
+        Render-DrvSaude $r
         Start-DrvBusca
     }
 }

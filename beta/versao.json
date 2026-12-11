@@ -1,6 +1,6 @@
 {
-  "versao": "4.6.4",
+  "versao": "4.7",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "A419944E2FE4DA20A17E71ABDF70A8F0403927E6A53B6CEA4C1E0E6125F7A0A8",
-  "notas": "Beta 4.6.4: o Benchmark avisa quando o PC está ocupado ou o app acabou de abrir, e guarda o uso do processador no início do teste. Inclui a memória em 3 rodadas da 4.6.3."
+  "sha256": "EFE5C7E05B8BA60B8CCD4AF58971E5F460BBADE0CB96ECA51B7D9BDB07461DB9",
+  "notas": "Beta 4.7 (Etapa D2, parte 1): diagnóstico de rede em camadas (Wi-Fi, roteador, internet, DNS e VPN) e saúde dos dispositivos em Drivers."
 }

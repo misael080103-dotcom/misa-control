@@ -1319,6 +1319,15 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <DockPanel Margin="0,0,0,10">
+                  <Button x:Name="BtnDrvGerenciador" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Gerenciador de Dispositivos" Margin="0"/>
+                  <TextBlock Text="Saúde dos dispositivos" Style="{StaticResource Secao}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <StackPanel x:Name="DrvSaude"><TextBlock Text="Conferindo..." Foreground="#8B93A1" FontSize="12.5"/></StackPanel>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,10">
                   <Button x:Name="BtnDrvSite" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Site do fabricante" Margin="0" Visibility="Collapsed"/>
                   <TextBlock Text="Seus drivers principais" Style="{StaticResource Secao}" VerticalAlignment="Center"/>
                 </DockPanel>
@@ -1372,6 +1381,26 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <StackPanel x:Name="PagRede" Visibility="Collapsed">
             <TextBlock Text="Rede e ping" Style="{StaticResource Titulo}"/>
             <TextBlock Text="Descubra se o problema é a internet, o Wi-Fi ou o PC." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14">
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnRedeDiag" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Diagnosticar a conexão" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                  <StackPanel>
+                    <TextBlock Text="Diagnóstico completo" Style="{StaticResource Secao}"/>
+                    <TextBlock x:Name="TxtRedeDiag" Text="Testa por partes, do PC até a internet: sinal do Wi-Fi, roteador, internet, DNS e VPN. Assim dá para saber onde está o problema. Leva uns 20 segundos." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Grid x:Name="RedeDiagBarraLinha" Visibility="Collapsed" Margin="0,14,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <ProgressBar x:Name="RedeDiagBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
+                  <TextBlock x:Name="RedeDiagFase" Grid.Column="1" Text="" MinWidth="200" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </Grid>
+                <UniformGrid x:Name="RedeDiagGrade" Columns="4" Margin="0,14,0,0" Visibility="Collapsed"/>
+                <Border x:Name="RedeDiagVeredito" CornerRadius="10" Padding="14,12" Margin="0,4,0,0" Background="#20242B" Visibility="Collapsed">
+                  <TextBlock x:Name="TxtRedeVeredito" Text="" FontSize="13.5" TextWrapping="Wrap" TextAlignment="Center"/>
+                </Border>
+              </StackPanel>
+            </Border>
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <TextBlock Text="Teste de ping e perda de pacotes" Style="{StaticResource Secao}"/>
