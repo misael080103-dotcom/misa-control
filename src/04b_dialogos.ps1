@@ -85,7 +85,7 @@ function Show-Dialogo([string]$Titulo, [string]$Texto, [string]$Tipo = 'info', [
 function Confirmar([string]$Texto, [string]$Titulo = 'Tem certeza?', [string]$Sim = 'Continuar', [string]$Nao = 'Cancelar') {
     return (Show-Dialogo $Titulo $Texto 'pergunta' $Sim $Nao)
 }
-function Avisar([string]$Texto, [string]$Titulo = 'Misa Control', [string]$Tipo = 'info') {
+function Avisar([string]$Texto, [string]$Titulo = 'Cloud Boost', [string]$Tipo = 'info') {
     [void](Show-Dialogo $Titulo $Texto $Tipo 'OK' '')
 }
 

@@ -270,7 +270,7 @@ $script:UI.BtnDrvInstalar.Add_Click({
     $o.BtnDrvInstalar.IsEnabled = $false; $o.BtnDrvBuscar.IsEnabled = $false
     $o.TxtDrvIa.Text = 'Criando o ponto de restauração...'
     Set-DrvGirando $true
-    Start-PontoRestauracao 'Misa Control - antes de atualizar drivers' {
+    Start-PontoRestauracao 'Cloud Boost - antes de atualizar drivers' {
         param($ok)
         $script:DrvSync.Fase = 'conferindo'
         $script:TimerDrv.Start()

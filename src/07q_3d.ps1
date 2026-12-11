@@ -59,7 +59,7 @@ function New-ImagemTela3D {
     $m = New-Object Windows.Controls.TextBlock; $m.Text = 'M'; $m.FontSize = 104; $m.FontWeight = 'Bold'; $m.Foreground = Brush '#17140E'
     $m.HorizontalAlignment = 'Center'; $m.VerticalAlignment = 'Center'
     $logo.Child = $m
-    $t = New-Object Windows.Controls.TextBlock; $t.Text = 'Misa Control'; $t.FontSize = 40; $t.FontWeight = 'SemiBold'; $t.Foreground = Brush '#ECEEF2'
+    $t = New-Object Windows.Controls.TextBlock; $t.Text = 'Cloud Boost'; $t.FontSize = 40; $t.FontWeight = 'SemiBold'; $t.Foreground = Brush '#ECEEF2'
     $t.HorizontalAlignment = 'Center'; $t.Margin = '0,22,0,0'
     [void]$sp.Children.Add($logo); [void]$sp.Children.Add($t)
     [void]$g.Children.Add($sp)

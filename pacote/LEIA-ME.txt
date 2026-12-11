@@ -1,4 +1,4 @@
-﻿MISA CONTROL 4.8 BETA
+﻿CLOUD BOOST 5.0 BETA
 Otimizador do Windows 10 e 11. Gratuito, sem assinatura, sem login e tudo que ele muda pode ser desfeito.
 Criado por Misael Rodrigues.
 
@@ -6,7 +6,7 @@ Criado por Misael Rodrigues.
 COMO INSTALAR (1 minuto)
 ======================================================================
 1. Extraia o .zip (botão direito no arquivo > "Extrair tudo"). Não rode de dentro do .zip.
-2. Abra a pasta e dê dois cliques em "Instalar Misa Control".
+2. Abra a pasta e dê dois cliques em "Instalar Cloud Boost".
 3. Se o Windows avisar:
    - "O Windows protegeu o computador": clique em "Mais informações" > "Executar assim mesmo".
    - "Fornecedor desconhecido": clique em "Executar".
@@ -16,16 +16,16 @@ COMO INSTALAR (1 minuto)
    Pronto: ele fica no Menu Iniciar e na Área de Trabalho e, daí em diante, abre direto como
    administrador, sem perguntar de novo. (Precisa disso para mexer em energia, serviços, memória e drivers.)
 
-SEGUNDO PLANO: fechar a janela não encerra o Misa Control. Ele fica no ícone perto do relógio
+SEGUNDO PLANO: fechar a janela não encerra o Cloud Boost. Ele fica no ícone perto do relógio
 cuidando do PC (memória automática, jogos, revisão e medição dos ganhos) sem pesar.
-Clique no ícone para abrir; botão direito > "Sair do Misa Control" para encerrar de vez.
+Clique no ícone para abrir; botão direito > "Sair do Cloud Boost" para encerrar de vez.
 (Dá para desligar isso em Meu perfil > "Continuar na bandeja ao fechar".)
 
 ======================================================================
 PRIMEIROS PASSOS (recomendado)
 ======================================================================
 1. Painel > "Boost agora": cria um ponto de restauração e aplica as otimizações seguras de uma vez.
-2. Otimizações: a Misa IA marca cada uma como "recomendo", "opcional" ou "melhor não" para o SEU uso.
+2. Otimizações: a Cloud IA marca cada uma como "recomendo", "opcional" ou "melhor não" para o SEU uso.
 3. Inicialização: desligue o que "Pode esperar você abrir" (o PC liga mais rápido; nada é desinstalado).
 4. Limpeza: veja quanto espaço dá para liberar antes de apagar.
 5. Escolha um modo no Painel: Economia, Equilíbrio, Desempenho, Turbo ou Gamer.
@@ -49,15 +49,15 @@ SEGURANÇA
 - Antes do Boost ele cria um ponto de restauração do Windows.
 - Tudo que ele muda fica registrado em "Restauração" e pode voltar ao que era
   ("Desfazer todas as otimizações").
-- Nada sai do seu PC: a Misa IA analisa tudo aqui mesmo, sem internet.
+- Nada sai do seu PC: a Cloud IA analisa tudo aqui mesmo, sem internet.
   A internet só é usada no Teste de velocidade, para baixar programas que você escolher,
   as capas dos jogos e o contador de FPS (PresentMon, ferramenta oficial da Intel).
 
 ======================================================================
 COMO DESINSTALAR
 ======================================================================
-Configurações do Windows > Aplicativos > Aplicativos instalados > Misa Control > Desinstalar.
-Dica: antes, abra o Misa Control e use Restauração > "Desfazer todas as otimizações".
+Configurações do Windows > Aplicativos > Aplicativos instalados > Cloud Boost > Desinstalar.
+Dica: antes, abra o Cloud Boost e use Restauração > "Desfazer todas as otimizações".
 
 ======================================================================
 ACHOU UM ERRO?
@@ -66,6 +66,13 @@ Mande para o Misael o arquivo erro.log. Para achar: aperte Windows + R, cole
 %LOCALAPPDATA%\MisaControl e dê Enter.
 
 Requisitos: Windows 10 ou 11 (64 bits). Não precisa instalar mais nada.
+
+NOVIDADES DA 5.0 (BETA, CANAL DE TESTES): CLOUD BOOST
+- O Misa Control agora se chama Cloud Boost: logo novo (nuvem com seta), ícone novo e as cores
+  azul, ciano e branco. A assistente passa a se chamar Cloud IA.
+- Nada muda no que já está aplicado: ajustes, perfis, jogos, histórico e o desfazer continuam iguais.
+  Na primeira abertura, os atalhos e "Aplicativos instalados" passam a mostrar o nome novo.
+- Ainda dá para usar o dourado de antes: Meu perfil > Cor fixa > Ouro.
 
 NOVIDADES DA 4.8 (BETA, CANAL DE TESTES)
 - Jogos > Perfil de cada jogo: Padrão, Competitivo, Desempenho, Equilibrado ou Personalizado.
@@ -95,7 +102,7 @@ NOVIDADES DA 4.5 (BETA, CANAL DE TESTES)
   aplicadas (nem pelo Boost).
 - Cada otimização tem a ficha completa em "O que muda exatamente?": por que, benefício, risco e
   se serve para este PC.
-- Sugestões da Misa IA no Painel conforme o momento (bateria, calor, memória, DAW ou jogo aberto).
+- Sugestões da Cloud IA no Painel conforme o momento (bateria, calor, memória, DAW ou jogo aberto).
   Nada muda sem você clicar. Liga e desliga em Meu perfil.
 Esta versão recebe atualizações do canal de testes, não do canal oficial.
 
@@ -124,7 +131,7 @@ NOVIDADES DA 4.3
 - Raio-X avisa quando uma VPN está ligada e deixando a internet lenta.
 
 NOVIDADES DA 4.2
-- Pergunte à Misa IA (menu Principal): conversa de verdade sobre o seu PC. A IA já conhece as
+- Pergunte à Cloud IA (menu Principal): conversa de verdade sobre o seu PC. A IA já conhece as
   peças, a temperatura, o Raio-X e as otimizações. Precisa de uma chave da Anthropic
   (console.anthropic.com), que cobra centavos por pergunta.
 - Meu PC: modelo 3D do seu computador (notebook ou PC de mesa) girando; arraste para girar.
@@ -147,7 +154,7 @@ NOVIDADES DA 4.0
 
 NOVIDADES DA 3.9
 - Relatório do PC (Meu perfil > Relatório do PC): gera um arquivo na Área de Trabalho com o
-  computador, o que o Misa consegue controlar nele, as otimizações ligadas, os ganhos e os erros.
+  computador, o que o Cloud Boost consegue controlar nele, as otimizações ligadas, os ganhos e os erros.
 - Programa de testes: com a sua permissão, o relatório vai sozinho uma vez por dia para a equipe.
 - "Menos animações" agora vale na hora: desliga os efeitos de animação do Windows (janelas,
   menus, dicas, rolagem suave) sem precisar sair da conta.
@@ -181,7 +188,7 @@ NOVIDADES DA 3.7 (revisão completa feita pelo Claude, aba por aba)
 - Inicialização: programas desligados apareciam como ligados (a leitura do registro falhava).
   Agora a lista e a contagem mostram a verdade, inclusive o que você desligou pelo Gerenciador de Tarefas.
 - Otimizações: um ajuste de serviço protegido pelo Windows aparecia como "ligado" sem estar.
-  A Misa IA agora avisa quando há algo ligado que ela desligaria no seu caso, e o botão dela desfaz.
+  A Cloud IA agora avisa quando há algo ligado que ela desligaria no seu caso, e o botão dela desfaz.
 - Troca de modo sem travar: a cor muda primeiro e o trabalho no Windows vem logo depois.
 - Teste de velocidade: sem a "bolinha" parada no fim; botão Iniciar centralizado no ponteiro.
 - Instalar programas e Manutenção: os cartões ocupam a largura toda da janela.
@@ -202,7 +209,7 @@ NOVIDADES DA 3.6
   arquivo e instala sozinha. Fica ativa quando a cópia tiver o canal de atualização configurado.
 
 NOVIDADES DA 3.5
-- Segundo plano: fechar a janela deixa o Misa Control na bandeja (perto do relógio) cuidando do PC.
+- Segundo plano: fechar a janela deixa o Cloud Boost na bandeja (perto do relógio) cuidando do PC.
   Menu do ícone: abrir, trocar o modo, liberar memória, limpeza rápida e sair. Pode iniciar com o Windows.
 - Instalador com Permissões: o Windows pergunta uma vez na instalação e o app passa a abrir como
   administrador sem perguntar toda vez.

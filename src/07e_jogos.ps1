@@ -593,7 +593,7 @@ $script:TimerOverlay.Add_Tick({
     $tmp = ''; if ($null -ne $s.Temp) { $tmp = ('  {0}°C' -f $s.Temp) }
     $ram = 0; if ($s.RamTotal -gt 0) { $ram = [math]::Round(100 * $s.RamUso / $s.RamTotal) }
     $o.FindName('OvLinha1').Text = ('1% low {0}   CPU {1:N0}%   GPU {2}' -f $low, $s.Cpu, $gpu)
-    $o.FindName('OvLinha2').Text = ('RAM {0}%{1}   Misa Control' -f $ram, $tmp)
+    $o.FindName('OvLinha2').Text = ('RAM {0}%{1}   Cloud Boost' -f $ram, $tmp)
 })
 $script:UI.BtnFpsTeste.Add_Click({
     Show-Overlay

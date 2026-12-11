@@ -40,7 +40,7 @@ $script:WorkAtualizar = {
         $hash = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash
         if ($m.sha256 -and $hash -ne ([string]$m.sha256).ToUpper()) { throw 'o arquivo baixado não confere (SHA-256 diferente)' }
         $txt = [IO.File]::ReadAllText($tmp)
-        if ($txt -notmatch ("\`$script:Versao = '" + [regex]::Escape($nova) + "'")) { throw 'o arquivo baixado não é o Misa Control ' + $nova }
+        if ($txt -notmatch ("\`$script:Versao = '" + [regex]::Escape($nova) + "'")) { throw 'o arquivo baixado não é o Cloud Boost ' + $nova }
         # Guarda a versão atual (dá para voltar) e troca
         Copy-Item -LiteralPath $a.Alvo -Destination ($a.Alvo + '.anterior') -Force
         Copy-Item -LiteralPath $tmp -Destination $a.Alvo -Force
@@ -52,7 +52,7 @@ $script:WorkAtualizar = {
 
 function Update-TextoAtualizacao([string]$Extra = '') {
     $o = $script:UI
-    $o.TxtAtuTitulo.Text = "Misa Control $($script:Versao)"
+    $o.TxtAtuTitulo.Text = "Cloud Boost $($script:Versao)"
     $canal = Get-CanalAtualizacao
     if (-not $canal) {
         $o.TxtAtuInfo.Text = 'A atualização automática chega na próxima versão. Até lá, as versões novas vêm pelo instalador.'
@@ -94,11 +94,11 @@ function Start-VerificarAtualizacao([bool]$Manual = $false) {
             return
         }
         Write-Historico 'Atualização instalada' ("{0} -> {1}" -f $script:Versao, $r.Nova)
-        Update-TextoAtualizacao "Versão $($r.Nova) instalada. Ela começa a valer quando o Misa Control reiniciar."
+        Update-TextoAtualizacao "Versão $($r.Nova) instalada. Ela começa a valer quando o Cloud Boost reiniciar."
         # Escondido na bandeja: reinicia sozinho. Em uso: pergunta.
         if (-not $script:W.IsVisible) { Restart-App $true; return }
         $notas = ''; if ($r.Notas) { $notas = "`n`nO que mudou:`n" + $r.Notas }
-        if (Confirmar ("A versão $($r.Nova) já foi baixada, conferida e instalada." + $notas) 'Reiniciar o Misa Control para atualizar?' 'Reiniciar agora' 'Depois') { Restart-App $false }
+        if (Confirmar ("A versão $($r.Nova) já foi baixada, conferida e instalada." + $notas) 'Reiniciar o Cloud Boost para atualizar?' 'Reiniciar agora' 'Depois') { Restart-App $false }
     }
 }
 $script:UI.BtnAtualizar.Add_Click({ Start-VerificarAtualizacao $true })

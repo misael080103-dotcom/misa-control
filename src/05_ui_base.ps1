@@ -426,7 +426,7 @@ function Start-PontoRestauracao([string]$Desc, [scriptblock]$Depois) {
 $script:UI.BtnCriarPonto.Add_Click({
     $script:UI.BtnCriarPonto.IsEnabled = $false
     Show-Toast 'Criando ponto de restauração...' 'info'
-    Start-PontoRestauracao 'Misa Control - ponto manual' {
+    Start-PontoRestauracao 'Cloud Boost - ponto manual' {
         param($ok)
         $script:UI.BtnCriarPonto.IsEnabled = $true
         if ($ok) { Show-Toast 'Ponto de restauração criado.' } else { Avisar 'O Windows não conseguiu criar o ponto agora. Confira se a Proteção do Sistema está ligada no disco C:.' 'Não deu certo' 'aviso' }
@@ -473,7 +473,7 @@ function Set-Sobreposicao([string]$Guid) {
     try { $g = [Guid]$Guid; [void][Misa.Nativo]::PowerSetActiveOverlayScheme([ref]$g) } catch {}
 }
 function Reset-Energia {
-    # Volta para o plano que a pessoa usava antes do Misa (se ainda existir); senão, Equilibrado
+    # Volta para o plano que a pessoa usava antes do Cloud Boost (se ainda existir); senão, Equilibrado
     $alvo = $script:GuidEquilibrado
     $orig = Get-Config 'plano_original' ''
     $lista = (powercfg /list | Out-String)
@@ -681,11 +681,11 @@ function Start-Boost {
     $o.BoostNota.Text = ''
     $o.BoostOverlay.Visibility = 'Visible'
     $o.BoostOverlay.BeginAnimation([Windows.UIElement]::OpacityProperty, (New-Anim 0 1 180))
-    Start-PontoRestauracao 'Misa Control - antes do Boost' {
+    Start-PontoRestauracao 'Cloud Boost - antes do Boost' {
         param($ok)
         $o = $script:UI
         if ($ok) { Add-BoostLinha 'Ponto de restauração criado' }
-        else { Add-BoostLinha 'Ponto de restauração não criado agora (as cópias de segurança do Misa Control continuam valendo)' 'aviso' }
+        else { Add-BoostLinha 'Ponto de restauração não criado agora (as cópias de segurança do Cloud Boost continuam valendo)' 'aviso' }
         $o.BoostBarra.Value = 15
         $total = $script:BoostPend.Count
         $n = 0; $i = 0
@@ -772,7 +772,7 @@ $script:UI.ChkAutoRam.Add_Click({
     $script:AutoRam = [bool]$this.IsChecked
     if ($script:AutoRam) { Set-Content -LiteralPath $script:ArqAutoRam -Value '85' } else { Remove-Item -LiteralPath $script:ArqAutoRam -ErrorAction SilentlyContinue }
     Show-AutoRam
-    if ($script:AutoRam) { Show-Toast 'Com o Misa Control aberto (mesmo minimizado), a memória é liberada sozinha quando passar de 85%.' 'info' }
+    if ($script:AutoRam) { Show-Toast 'Com o Cloud Boost aberto (mesmo minimizado), a memória é liberada sozinha quando passar de 85%.' 'info' }
 })
 
 # ---------------- Monitor (runspace contínuo) ----------------

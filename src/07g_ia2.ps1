@@ -1,5 +1,5 @@
 ﻿# ================================================================
-#  MISA IA 2: recomenda otimizações pelo seu uso, explica a
+#  CLOUD IA 2: recomenda otimizações pelo seu uso, explica a
 #  inicialização em português, sugere prioridades, escolhe o
 #  horário da revisão semanal e compara o PC com consoles,
 #  jogos e programas. Tudo offline.
@@ -120,11 +120,11 @@ $script:UI.BtnTwIa.Add_Click({
     $txt = ''
     if ($lista.Count -gt 0) { $txt += "Ligar:`n" + (($lista | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
     if ($desfazer.Count -gt 0) { if ($txt) { $txt += "`n`n" }; $txt += "Desfazer (melhor não no seu caso):`n" + (($desfazer | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
-    if (-not (Confirmar $txt 'Deixar o PC como a Misa IA recomenda?' 'Aplicar')) { return }
-    if (-not (Enter-Operacao 'Sugestões da Misa IA')) { return }
+    if (-not (Confirmar $txt 'Deixar o PC como a Cloud IA recomenda?' 'Aplicar')) { return }
+    if (-not (Enter-Operacao 'Sugestões da Cloud IA')) { return }
     $script:IaTwLista = $lista; $script:IaTwDesfazer = $desfazer
     Show-Toast 'Criando ponto de restauração antes...' 'info'
-    Start-PontoRestauracao 'Misa Control - sugestões da Misa IA' {
+    Start-PontoRestauracao 'Cloud Boost - sugestões da Cloud IA' {
         param($ok)
         $n = 0; $rein = $false
         foreach ($t in $script:IaTwLista) { try { Invoke-Tweak $t; $n++; if ($t.Reiniciar) { $rein = $true } } catch {} }
@@ -134,8 +134,8 @@ $script:UI.BtnTwIa.Add_Click({
         Sync-Tweaks
         Update-Score | Out-Null
         Update-ResumoIaTweaks
-        Write-Historico 'Sugestões da Misa IA' "$n otimizações"
-        $msg = "$n ajuste(s) feitos como a Misa IA recomenda."; if ($rein) { $msg += ' Algumas valem depois de reiniciar.' }
+        Write-Historico 'Sugestões da Cloud IA' "$n otimizações"
+        $msg = "$n ajuste(s) feitos como a Cloud IA recomenda."; if ($rein) { $msg += ' Algumas valem depois de reiniciar.' }
         Show-Toast $msg
     }
 })
@@ -173,7 +173,7 @@ $script:StartupConhecidos = @(
     @{ Rx = 'Dropbox'; Nome = 'Dropbox'; Tipo = 'Nuvem'; Desc = 'Sincroniza seus arquivos com o Dropbox. Se usa, mantenha.'; V = 'decide'; Imp = 'médio' },
     @{ Rx = 'AnyDesk|TeamViewer|RustDesk'; Nome = ''; Tipo = 'Acesso remoto'; Desc = 'Só precisa abrir sozinho se alguém acessa o seu PC de fora.'; V = 'decide'; Imp = 'baixo' },
     @{ Rx = 'Creative Cloud|CCXProcess|Adobe'; Nome = 'Adobe Creative Cloud'; Tipo = 'Criação'; Desc = 'Atualizador da Adobe. Os programas abrem normal sem ele.'; V = 'esperar'; Imp = 'alto' },
-    @{ Rx = 'CCleaner'; Nome = 'CCleaner'; Tipo = 'Limpeza'; Desc = 'O Misa Control já faz a limpeza. Não precisa abrir com o Windows.'; V = 'esperar'; Imp = 'médio' },
+    @{ Rx = 'CCleaner'; Nome = 'CCleaner'; Tipo = 'Limpeza'; Desc = 'O Cloud Boost já faz a limpeza. Não precisa abrir com o Windows.'; V = 'esperar'; Imp = 'médio' },
     @{ Rx = 'LGHUB|Logitech|Razer|Corsair|iCUE|SteelSeries'; Nome = ''; Tipo = 'Periféricos'; Desc = 'Luzes e botões extras do mouse/teclado. Sem ele, eles funcionam no modo padrão.'; V = 'decide'; Imp = 'médio' },
     @{ Rx = 'Overwolf|Medal|Wallpaper ?Engine'; Nome = ''; Tipo = 'Extras'; Desc = 'Extra que fica rodando em segundo plano.'; V = 'esperar'; Imp = 'médio' }
 )
@@ -374,7 +374,7 @@ function Update-SemanalTexto {
     $o = $script:UI
     $sug = Get-SugestaoSemanal
     $dia = Get-Config 'semanal_dia' $sug.Dia; $hora = Get-Config 'semanal_hora' $sug.Hora
-    $txt = "Sugestão da Misa IA: $($script:DiasLongos[$sug.Dia]) às $($sug.Hora)."
+    $txt = "Sugestão da Cloud IA: $($script:DiasLongos[$sug.Dia]) às $($sug.Hora)."
     if ($sug.Dados) { $txt += ' Pelos últimos 14 dias, é quando o seu PC costuma estar ligado. Domingo fica de fora.' }
     else { $txt += ' Ainda não tenho histórico suficiente; uso um horário de almoço, que costuma ter o PC ligado e parado.' }
     if ($dia -ne $sug.Dia -or $hora -ne $sug.Hora) { $txt += " Você escolheu $($script:DiasLongos[$dia]) às $hora." }
@@ -386,7 +386,7 @@ function Update-SemanalTexto {
     else { $o.SemanalUltima.Text = '' }
 }
 $script:ScriptRevisao = @'
-# Revisão semanal do Misa Control (roda como SYSTEM, com o PC parado)
+# Revisão semanal do Cloud Boost (roda como SYSTEM, com o PC parado)
 $ErrorActionPreference = 'SilentlyContinue'
 $pasta = Join-Path $env:ProgramData 'MisaControl'
 $letra = $env:SystemDrive.Substring(0, 1)
@@ -401,7 +401,7 @@ Get-ChildItem (Join-Path $env:ProgramData 'Microsoft\Windows\WER') -Recurse -For
 # Drivers: atualizações oficiais do Windows Update (se o usuário ligou)
 if (([string](Get-Content -LiteralPath (Join-Path $pasta 'drivers_auto.txt') -TotalCount 1)).Trim() -eq '1') {
     try {
-        Checkpoint-Computer -Description 'Misa Control - revisao semanal (drivers)' -RestorePointType MODIFY_SETTINGS
+        Checkpoint-Computer -Description 'Cloud Boost - revisao semanal (drivers)' -RestorePointType MODIFY_SETTINGS
         $sess = New-Object -ComObject Microsoft.Update.Session
         $sess.ClientApplicationID = 'Misa Control'
         $res = $sess.CreateUpdateSearcher().Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
@@ -443,7 +443,7 @@ function Register-Semanal([bool]$Silencioso = $false) {
     $cfg = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfIdle -IdleDuration (New-TimeSpan -Minutes 10) -IdleWaitTimeout (New-TimeSpan -Hours 3) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2)
     $cfg.IdleSettings.StopOnIdleEnd = $true
     $cfg.IdleSettings.RestartOnIdle = $true
-    Register-ScheduledTask -TaskName $script:TarefaNome -Action $acao -Trigger $gat -Principal $quem -Settings $cfg -Description 'Revisão semanal criada pelo Misa Control' -Force | Out-Null
+    Register-ScheduledTask -TaskName $script:TarefaNome -Action $acao -Trigger $gat -Principal $quem -Settings $cfg -Description 'Revisão semanal criada pelo Cloud Boost' -Force | Out-Null
     if (-not $Silencioso) { Show-Toast ("Revisão semanal ligada: toda {0} às {1}, só com o PC parado." -f $script:DiasLongos[$dia], $hora) }
     else { Show-Toast ("Revisão semanal remarcada para {0} às {1}." -f $script:DiasLongos[$dia], $hora) }
     Update-SemanalTexto

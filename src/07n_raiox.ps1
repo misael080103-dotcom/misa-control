@@ -226,7 +226,7 @@ $script:WorkRaioX = {
             try { $inst += @(Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName } | ForEach-Object { [string]$_.DisplayName }) } catch {}
         }
         $pesados = @($inst | Where-Object { $_ -match 'WildTangent|Advanced SystemCare|Driver Booster|DriverEasy|Driver Easy|PC Cleaner|Reimage|Restoro|Glary|Wise Care|Avast Cleanup|AVG TuneUp|Norton Utilities|Segurazo|ByteFence|WebCompanion|Wave Browser|OneLaunch|Shift Browser' } | Select-Object -Unique)
-        if ($pesados.Count) { Add-Item 'atencao' ('Programas que pesam ou atrapalham: ' + (($pesados | Select-Object -First 4) -join ', ')) 'Vêm de fábrica ou de instalações "de carona" e ficam rodando à toa. Otimizadores e "atualizadores de driver" de terceiros brigam com o Misa e com o Windows.' 'apps' 'Abrir Programas instalados' }
+        if ($pesados.Count) { Add-Item 'atencao' ('Programas que pesam ou atrapalham: ' + (($pesados | Select-Object -First 4) -join ', ')) 'Vêm de fábrica ou de instalações "de carona" e ficam rodando à toa. Otimizadores e "atualizadores de driver" de terceiros brigam com o Cloud Boost e com o Windows.' 'apps' 'Abrir Programas instalados' }
 
         # ---------- 9. Vídeo ----------
         $S.Pct = 88; $S.Fase = 'Conferindo o vídeo...'

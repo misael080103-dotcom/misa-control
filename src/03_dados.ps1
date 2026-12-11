@@ -107,7 +107,7 @@ $script:Catalogo = @(
 $script:CatalogoEssenciais = @('Google.Chrome', '7zip.7zip', 'VideoLAN.VLC', 'Microsoft.VCRedist.2015+.x64', '9NKSQGP7F2NH')
 
 # ================================================================
-#  BASE DE CONHECIMENTO DA MISA IA (offline)
+#  BASE DE CONHECIMENTO DA CLOUD IA (offline)
 # ================================================================
 $script:CategoriasUso = [ordered]@{
     audio    = @{ Nome = 'Música e áudio'; Icone = 0xEC4F; Cor = '#9B6BFF'

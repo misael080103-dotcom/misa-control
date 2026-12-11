@@ -1,4 +1,4 @@
-# ================================================================
+﻿# ================================================================
 #  MOTOR ADAPTATIVO
 #  A cada 45 s olha o momento (tomada ou bateria, carga, temperatura,
 #  memória, DAW ou jogo aberto) e, se fizer sentido, mostra UMA sugestão
@@ -122,7 +122,7 @@ $script:UI.BtnSugNunca.Add_Click({
     Set-Config 'sug_off' (($off | Select-Object -Unique) -join ',')
     Write-Log 'INFO' ('Sugestão desligada: ' + $r.Id)
     Hide-Sugestao
-    Show-Toast 'Combinado, não sugiro mais isso. Para voltar: Meu perfil > Sugestões da Misa IA.' 'info'
+    Show-Toast 'Combinado, não sugiro mais isso. Para voltar: Meu perfil > Sugestões da Cloud IA.' 'info'
 })
 
 $script:TimerSugestao = New-Object Windows.Threading.DispatcherTimer

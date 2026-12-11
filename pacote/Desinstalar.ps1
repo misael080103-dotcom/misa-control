@@ -11,9 +11,9 @@ if (-not (New-Object Security.Principal.WindowsPrincipal($id)).IsInRole([Securit
 }
 Add-Type -AssemblyName PresentationFramework
 
-$titulo = 'Desinstalar o Misa Control'
-$r = [Windows.MessageBox]::Show(("Isto remove o Misa Control, os atalhos e a revisão semanal automática.`n`n" +
-    "DICA: se quiser o Windows exatamente como era antes, cancele, abra o Misa Control e use " +
+$titulo = 'Desinstalar o Cloud Boost'
+$r = [Windows.MessageBox]::Show(("Isto remove o Cloud Boost, os atalhos e a revisão semanal automática.`n`n" +
+    "DICA: se quiser o Windows exatamente como era antes, cancele, abra o Cloud Boost e use " +
     "Restauração > ""Desfazer todas as otimizações"". Depois desinstale.`n`nRemover agora?"), $titulo, 'YesNo', 'Question')
 if ($r -ne 'Yes') { exit }
 
@@ -26,6 +26,7 @@ Unregister-ScheduledTask -TaskPath '\Misa\' -TaskName 'Misa Control' -Confirm:$f
 Unregister-ScheduledTask -TaskPath '\Misa\' -TaskName 'Misa Control - Iniciar com o Windows' -Confirm:$false
 foreach ($p in @([Environment]::GetFolderPath('Desktop'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'))) {
     Remove-Item -LiteralPath (Join-Path $p 'Misa Control.lnk') -Force
+    Remove-Item -LiteralPath (Join-Path $p 'Cloud Boost.lnk') -Force
 }
 Remove-Item -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MisaControl' -Recurse -Force
 Remove-Item -LiteralPath (Join-Path $env:ProgramData 'MisaControl') -Recurse -Force
@@ -35,4 +36,4 @@ $dados = Join-Path $env:LOCALAPPDATA 'MisaControl'
 $r2 = [Windows.MessageBox]::Show(("Programa removido.`n`nApagar também as configurações, perfis e as cópias de segurança dos ajustes?`n`n" +
     "(Recomendo manter se você ainda tem otimizações ativas: com elas dá para desfazer tudo se reinstalar.)"), $titulo, 'YesNo', 'Question', 'No')
 if ($r2 -eq 'Yes') { Remove-Item -LiteralPath $dados -Recurse -Force }
-[void][Windows.MessageBox]::Show('Pronto, o Misa Control foi desinstalado.', $titulo, 'OK', 'Information')
+[void][Windows.MessageBox]::Show('Pronto, o Cloud Boost foi desinstalado.', $titulo, 'OK', 'Information')

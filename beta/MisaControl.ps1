@@ -1,5 +1,5 @@
 ﻿# ================================================================
-#  MISA CONTROL v3.8.1 - Otimizador do Windows de Misael Rodrigues
+#  CLOUD BOOST (antigo Misa Control) - Otimizador do Windows de Misael Rodrigues
 #  Feito do zero por Misael Rodrigues. Tudo que ele aplica pode ser desfeito.
 #  Requer Windows 10/11 e PowerShell 5.1 (já vem no Windows).
 # ================================================================
@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.8.1'
+$script:Versao = '5.0'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -24,7 +24,7 @@ if (-not $Teste -and -not $principal.IsInRole([Security.Principal.WindowsBuiltIn
     exit
 }
 
-# ---------- Um Misa Control por vez ----------
+# ---------- Um Cloud Boost por vez ----------
 # Se já estiver aberto (mesmo escondido na bandeja), só pede para a janela aparecer e sai.
 $script:EvMostrar = $null
 if (-not $Teste) { try {
@@ -80,9 +80,11 @@ function Set-Config([string]$Nome, [string]$Valor) {
 $script:Modo = Get-Config 'modo' 'equilibrio'
 $script:Tema = Get-Config 'tema' 'escuro'
 if ($script:Tema -notin @('escuro', 'claro')) { $script:Tema = 'escuro' }
-$script:Destaque = Get-Config 'destaque' 'ouro'
+$script:Destaque = Get-Config 'destaque' 'cloud'
+# Marca Cloud Boost: quem estava no dourado antigo (padrão da marca anterior) passa para o Cloud uma vez
+if ((Get-Config 'marca_cloud' '') -ne '1') { if ($script:Destaque -eq 'ouro') { $script:Destaque = 'cloud'; Set-Config 'destaque' 'cloud' }; Set-Config 'marca_cloud' '1' }
 # Cada modo tem a sua cor (pode desligar no perfil e usar uma cor fixa)
-$script:CorDoModo = @{ economia = 'verde'; equilibrio = 'azul'; desempenho = 'amarelo'; turbo = 'vermelho'; gamer = 'gamer' }
+$script:CorDoModo = @{ economia = 'verde'; equilibrio = 'cloud'; desempenho = 'amarelo'; turbo = 'vermelho'; gamer = 'gamer' }
 function Get-VisualDoModo([string]$Modo) {
     if ($Modo -eq 'gamer') { return @('gamer', 'gamer') }
     $d = $script:Destaque
@@ -93,6 +95,7 @@ $v0 = Get-VisualDoModo $script:Modo
 $script:TemaAtivo = $v0[0]; $script:DestaqueAtivo = $v0[1]
 
 $script:Destaques = @{
+    cloud     = @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F')
     ouro      = @('D9A441', 'E5B256', 'F2C46A', 'C98E2C', '17140E')
     ciano     = @('22C3DD', '4FD4EA', '6FE3F5', '1495AE', '04161A')
     esmeralda = @('2FC97D', '52D894', '74E6AB', '1F9A5E', '04170D')
@@ -127,7 +130,7 @@ function Mix-Cor([string]$A, [string]$B, [double]$t) {
     return ('{0:X2}{1:X2}{2:X2}' -f [int]($rb + ($ra - $rb) * $t), [int]($gb + ($ga - $gb) * $t), [int]($bb + ($ba - $bb) * $t))
 }
 function Initialize-Tema {
-    $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['ouro'] }
+    $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['cloud'] }
     $card = '16191E'; $base = @{}
     if ($script:TemaAtivo -eq 'claro') { $card = 'FFFFFF'; $base = $script:MapaClaro }
     if ($script:TemaAtivo -eq 'gamer') { $card = '12101F'; $base = $script:MapaGamer }
@@ -212,25 +215,32 @@ $script:XamlSplash = Convert-Cores @'
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
         <Grid Width="92" Height="92" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
           <Grid.RenderTransform><ScaleTransform x:Name="Escala" ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
-          <Ellipse x:Name="Brilho" Width="130" Height="130" Margin="-19" Fill="#D9A441" Opacity="0.3">
+          <Ellipse x:Name="Brilho" Width="130" Height="130" Margin="-19" Fill="#2F8CFE" Opacity="0.3">
             <Ellipse.Effect><BlurEffect Radius="40"/></Ellipse.Effect>
           </Ellipse>
           <Border CornerRadius="26">
             <Border.Background>
               <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#F2C46A" Offset="0"/><GradientStop Color="#C98E2C" Offset="1"/>
+                <GradientStop Color="#5BD8FE" Offset="0"/><GradientStop Color="#1F6FE5" Offset="1"/>
               </LinearGradientBrush>
             </Border.Background>
-            <Path Data="M 24,64 L 24,29 L 46,51 L 68,29 L 68,64" Stroke="#17140E" StrokeThickness="8.5"
-                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Viewbox Width="92" Height="92">
+            <Grid Width="44" Height="44">
+              <Ellipse Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,18.5,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FEFEFE"/>
+              <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FEFEFE"/>
+              <Path Data="M 23.5,29.2 L 23.5,19.8 M 19.6,23.6 L 23.5,19.6 L 27.4,23.6" Stroke="#1F6FE5" StrokeThickness="2.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Grid>
+            </Viewbox>
           </Border>
         </Grid>
         <TextBlock x:Name="Nome" FontSize="28" Foreground="#ECEEF2" HorizontalAlignment="Center" Margin="0,22,0,0" Opacity="0">
-          <Run Text="Misa" FontWeight="Bold"/><Run Text=" Control" FontWeight="Light" Foreground="#E5B256"/>
+          <Run Text="Cloud" FontWeight="Bold"/><Run Text=" Boost" FontWeight="Light" Foreground="#3C9BFE"/>
         </TextBlock>
         <TextBlock x:Name="Status" Text="Preparando..." FontSize="12.5" Foreground="#8B93A1" HorizontalAlignment="Center" Margin="0,6,0,18"/>
         <Border Width="260" Height="4" CornerRadius="2" Background="#23272F" ClipToBounds="True">
-          <Border Width="90" HorizontalAlignment="Left" CornerRadius="2" Background="#D9A441">
+          <Border Width="90" HorizontalAlignment="Left" CornerRadius="2" Background="#2F8CFE">
             <Border.RenderTransform><TranslateTransform x:Name="Corredor" X="-90"/></Border.RenderTransform>
           </Border>
         </Border>
@@ -506,7 +516,7 @@ function Write-ErroLog($ex) {
 trap {
     Write-ErroLog ($_.Exception.Message + "`r`n" + $_.InvocationInfo.PositionMessage)
     $script:SplashSync.Fechar = $true
-    [void][System.Windows.MessageBox]::Show("O Misa Control encontrou um erro e precisa fechar:`n`n" + $_.Exception.Message + "`n`nDetalhes em %LOCALAPPDATA%\MisaControl\erro.log", 'Misa Control', 'OK', 'Error')
+    [void][System.Windows.MessageBox]::Show("O Cloud Boost encontrou um erro e precisa fechar:`n`n" + $_.Exception.Message + "`n`nDetalhes em %LOCALAPPDATA%\MisaControl\erro.log", 'Cloud Boost', 'OK', 'Error')
     [Environment]::Exit(1)
 }
 
@@ -800,6 +810,58 @@ function Save-PlanoOriginal {
         if ($m.Success) { Set-Config 'plano_original' $m.Value.ToLower(); Write-Log 'INFO' ('Plano de energia original guardado: ' + $m.Value) }
     } catch {}
 }
+
+# ================================================================
+#  MARCA CLOUD BOOST
+#  O ícone vai dentro do script: quem atualiza pelo app (sem reinstalar)
+#  também recebe o ícone novo. Pastas, tarefas e arquivos internos
+#  continuam com o nome antigo (MisaControl) para não quebrar nada.
+# ================================================================
+$script:IcoMarca = Join-Path $script:DataDir 'cloudboost.ico'
+$script:IcoMarcaB64 = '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'
+function Install-IconeMarca {
+    try {
+        $bytes = [Convert]::FromBase64String($script:IcoMarcaB64)
+        $igual = $false
+        if (Test-Path $script:IcoMarca) { $igual = ((Get-Item $script:IcoMarca).Length -eq $bytes.Length) }
+        if (-not $igual) { [IO.File]::WriteAllBytes($script:IcoMarca, $bytes) }
+    } catch { Write-ErroLog ('Ícone da marca: ' + $_.Exception.Message) }
+}
+# Uma vez: atalhos, "Aplicativos instalados" e desinstalador passam a se chamar Cloud Boost
+function Update-MarcaInstalada {
+    if ((Get-Config 'marca_atalhos' '') -eq '1') { return }
+    try {
+        $sh = New-Object -ComObject WScript.Shell
+        foreach ($p in @([Environment]::GetFolderPath('Desktop'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'))) {
+            $velho = Join-Path $p 'Misa Control.lnk'; $novo = Join-Path $p 'Cloud Boost.lnk'
+            if (-not (Test-Path -LiteralPath $velho)) { continue }
+            $l = $sh.CreateShortcut($velho)
+            $n = $sh.CreateShortcut($novo)
+            $n.TargetPath = $l.TargetPath; $n.Arguments = $l.Arguments; $n.WorkingDirectory = $l.WorkingDirectory
+            $n.IconLocation = $script:IcoMarca + ',0'; $n.Description = 'Cloud Boost - otimizador do Windows'
+            $n.Save()
+            if (Test-Path -LiteralPath $novo) { Remove-Item -LiteralPath $velho -Force -ErrorAction SilentlyContinue }
+        }
+        $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MisaControl'
+        if (Test-Path $k) {
+            Set-ItemProperty -Path $k -Name 'DisplayName' -Value 'Cloud Boost' -ErrorAction SilentlyContinue
+            Set-ItemProperty -Path $k -Name 'DisplayIcon' -Value $script:IcoMarca -ErrorAction SilentlyContinue
+        }
+        # O desinstalador instalado passa a apagar também o atalho novo
+        $des = Join-Path $script:AppDir 'Desinstalar.ps1'
+        if (Test-Path $des) {
+            $t = [IO.File]::ReadAllText($des)
+            $velhaLinha = "Remove-Item -LiteralPath (Join-Path `$p 'Misa Control.lnk') -Force"
+            if ($t.Contains($velhaLinha) -and -not $t.Contains('Cloud Boost.lnk')) {
+                $t = $t.Replace($velhaLinha, $velhaLinha + "`r`n    Remove-Item -LiteralPath (Join-Path `$p 'Cloud Boost.lnk') -Force")
+                [IO.File]::WriteAllText($des, $t, (New-Object Text.UTF8Encoding $true))
+            }
+        }
+        Set-Config 'marca_atalhos' '1'
+        Write-Log 'INFO' 'Marca Cloud Boost: atalhos, ícone e desinstalador atualizados'
+    } catch { Write-ErroLog ('Marca nos atalhos: ' + $_.Exception.Message) }
+}
+Install-IconeMarca
 
 # ================================================================
 #  CATÁLOGO DE AJUSTES
@@ -1222,9 +1284,9 @@ function Undo-Tweak($t) {
     $res = 'ok'; $obs = ''
     if ($script:Estado[$t.Id]) {
         if ($b -and $voltouIgual) {
-            # O "antes do Misa" já era igual à otimização (outro programa tinha aplicado):
+            # O "antes do Cloud Boost" já era igual à otimização (outro programa tinha aplicado):
             # voltou certinho para como estava; um novo clique volta ao padrão do Windows.
-            $obs = 'Voltou para como estava antes do Misa, e esses valores já eram os da otimização (outro programa tinha aplicado). Desligue de novo para voltar ao padrão do Windows.'
+            $obs = 'Voltou para como estava antes do Cloud Boost, e esses valores já eram os da otimização (outro programa tinha aplicado). Desligue de novo para voltar ao padrão do Windows.'
         } else { $res = 'parcial' }
     }
     [void](Add-Diario 'Otimização' $t.Nome 'Desfeita' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'reaplicar'; Id = $t.Id } $obs)
@@ -1276,7 +1338,7 @@ function Get-DetalheTweak($t) {
         $linhas += ('Serviço {0}: desejado {1}   ·   agora: {2}{3}' -f $s.N, $s.Start, $agora, $extra)
     }
     if ($t.Reiniciar) { $linhas += ''; $linhas += 'Precisa reiniciar o PC para valer.' }
-    $linhas += ''; $linhas += 'Antes de aplicar, o Misa Control guarda o valor original para poder desfazer.'
+    $linhas += ''; $linhas += 'Antes de aplicar, o Cloud Boost guarda o valor original para poder desfazer.'
     return ($linhas -join "`n")
 }
 
@@ -1538,7 +1600,7 @@ $script:Catalogo = @(
 $script:CatalogoEssenciais = @('Google.Chrome', '7zip.7zip', 'VideoLAN.VLC', 'Microsoft.VCRedist.2015+.x64', '9NKSQGP7F2NH')
 
 # ================================================================
-#  BASE DE CONHECIMENTO DA MISA IA (offline)
+#  BASE DE CONHECIMENTO DA CLOUD IA (offline)
 # ================================================================
 $script:CategoriasUso = [ordered]@{
     audio    = @{ Nome = 'Música e áudio'; Icone = 0xEC4F; Cor = '#9B6BFF'
@@ -1594,7 +1656,7 @@ Set-Splash 'Montando a interface...'
 $script:XamlTexto = Convert-XamlDinamico @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Misa Control" Width="1280" Height="800" MinWidth="1100" MinHeight="680"
+        Title="Cloud Boost" Width="1280" Height="800" MinWidth="1100" MinHeight="680"
         WindowStartupLocation="CenterScreen" Background="#0E1013" FontFamily="Segoe UI" Foreground="#ECEEF2"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" RenderOptions.BitmapScalingMode="HighQuality" RenderOptions.ClearTypeHint="Enabled">
   <Window.Resources>
@@ -2003,16 +2065,24 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
-          <Border x:Name="LogoTile" Width="44" Height="44" CornerRadius="13" Background="{StaticResource Ouro}">
+          <Border x:Name="LogoTile" Width="44" Height="44" CornerRadius="13">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#5BD8FE" Offset="0"/><GradientStop Color="#1F6FE5" Offset="1"/></LinearGradientBrush>
+            </Border.Background>
             <Border.Effect>
-              <DropShadowEffect Color="#D9A441" BlurRadius="22" ShadowDepth="0" Opacity="0.35"/>
+              <DropShadowEffect Color="#2F8CFE" BlurRadius="22" ShadowDepth="0" Opacity="0.4"/>
             </Border.Effect>
-            <Path Data="M 11,31 L 11,13 L 22,24 L 33,13 L 33,31" Stroke="#17140E" StrokeThickness="4.2"
-                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Grid Width="44" Height="44">
+              <Ellipse Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,18.5,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FEFEFE"/>
+              <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FEFEFE"/>
+              <Path Data="M 23.5,29.2 L 23.5,19.8 M 19.6,23.6 L 23.5,19.6 L 27.4,23.6" Stroke="#1F6FE5" StrokeThickness="2.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Grid>
           </Border>
           <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
             <TextBlock FontSize="19" Foreground="#FFFFFF">
-              <Run Text="Misa" FontWeight="Bold"/><Run Text=" Control" FontWeight="Light" Foreground="#E5B256"/>
+              <Run Text="Cloud" FontWeight="Bold"/><Run Text=" Boost" FontWeight="Light" Foreground="#3C9BFE"/>
             </TextBlock>
             <TextBlock x:Name="TxtVersao" Text="versão 2.0" FontSize="11" Foreground="#6E7684" Margin="1,1,0,0"/>
           </StackPanel>
@@ -2046,7 +2116,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavPainel" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Painel" IsChecked="True"/>
             <RadioButton x:Name="NavPC" Style="{StaticResource Nav}" Tag="&#xE7F4;" Content="Meu PC e Check-up"/>
             <RadioButton x:Name="NavRaioX" Style="{StaticResource Nav}" Tag="&#xE721;" Content="Raio-X do PC"/>
-            <RadioButton x:Name="NavIA" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Misa IA"/>
+            <RadioButton x:Name="NavIA" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Cloud IA"/>
             <RadioButton x:Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Monitor em tempo real"/>
             <TextBlock Text="OTIMIZAR" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Otimizações"/>
@@ -2116,7 +2186,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="22" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,20,0" VerticalAlignment="Center">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="IaTexto" Text="" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -2134,7 +2204,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock x:Name="SugIcone" Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#5AA9F0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Text="SUGESTÃO DA MISA IA" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
+                  <TextBlock Text="SUGESTÃO DA CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
                   <TextBlock x:Name="SugTitulo" Text="" FontSize="14.5" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="SugTexto" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
                 </StackPanel>
@@ -2605,7 +2675,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,16,0">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="TwIaTexto" Text="Analisando o seu uso..." FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,10" LineHeight="20"/>
                   <WrapPanel>
                     <RadioButton x:Name="TwFiltroTodos" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="todos" Content="Todas" IsChecked="True"/>
@@ -2635,7 +2705,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,16,0">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="IaStartupTexto" Text="" FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
                 <Button x:Name="BtnIaStartup" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Desligar sugeridos" VerticalAlignment="Center"/>
@@ -2672,7 +2742,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== PRIORIDADE ========== -->
           <StackPanel x:Name="PagPrio" Visibility="Collapsed">
             <TextBlock Text="Prioridade de programas" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Quando o processador está ocupado, o Windows decide quem vai primeiro na fila. Aqui você coloca os seus programas importantes na frente. Fica gravado no Windows: vale sempre que o programa abrir, mesmo com o Misa Control fechado." Style="{StaticResource Sub}"/>
+            <TextBlock Text="Quando o processador está ocupado, o Windows decide quem vai primeiro na fila. Aqui você coloca os seus programas importantes na frente. Fica gravado no Windows: vale sempre que o programa abrir, mesmo com o Cloud Boost fechado." Style="{StaticResource Sub}"/>
             <Border x:Name="PrioIaCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Visibility="Collapsed">
               <StackPanel>
                 <StackPanel Orientation="Horizontal">
@@ -2680,7 +2750,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                   <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                    <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                     <TextBlock Text="Programas do seu PC que ganham com prioridade" FontSize="14.5" FontWeight="SemiBold"/>
                   </StackPanel>
                 </StackPanel>
@@ -2792,11 +2862,11 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== INSTALAR ========== -->
           <!-- ========== DRIVERS ========== -->
           <StackPanel x:Name="PagIA" Visibility="Collapsed">
-            <TextBlock Text="Pergunte à Misa IA" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Converse sobre o seu PC como numa conversa normal. A Misa IA já conhece as peças, a temperatura, o Raio-X e as otimizações deste computador." Style="{StaticResource Sub}"/>
+            <TextBlock Text="Pergunte à Cloud IA" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Converse sobre o seu PC como numa conversa normal. A Cloud IA já conhece as peças, a temperatura, o Raio-X e as otimizações deste computador." Style="{StaticResource Sub}"/>
             <Border x:Name="IaChaveCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14" Visibility="Collapsed">
               <StackPanel>
-                <TextBlock Text="Ligar a Misa IA" Style="{StaticResource Secao}"/>
+                <TextBlock Text="Ligar a Cloud IA" Style="{StaticResource Secao}"/>
                 <TextBlock Text="A conversa usa a inteligência artificial do Claude, da Anthropic, que cobra por uso (centavos por pergunta). Crie uma chave em console.anthropic.com > API Keys, cole aqui e pronto. A chave fica guardada protegida pelo Windows, só nesta conta." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
                 <DockPanel>
                   <Button x:Name="BtnIaSite" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Criar chave" Margin="10,0,0,0"/>
@@ -2852,7 +2922,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     </Border>
                   </Grid>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                    <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                     <TextBlock x:Name="RxTitulo" Text="Pronto para examinar o seu PC" FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0"/>
                     <TextBlock x:Name="RxResumo" Text="Deixe os programas que você usa abertos, como no dia a dia, para a medição ser real." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                   </StackPanel>
@@ -2880,7 +2950,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   </TextBlock>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="TxtDrvIa" Text="Lendo os drivers do seu PC..." FontSize="13.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
@@ -3069,11 +3139,12 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkCorModo" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Cor acompanha o modo" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock Text="Economia verde, Equilíbrio azul, Desempenho amarelo, Turbo vermelho e Gamer RGB." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Text="Economia verde, Equilíbrio azul Cloud, Desempenho amarelo, Turbo vermelho e Gamer RGB." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
                 <TextBlock Text="COR FIXA (quando a cor não acompanha o modo)" Style="{StaticResource Rotulo}" Margin="0,0,0,8"/>
                 <WrapPanel>
+                  <RadioButton x:Name="CorCloud" Style="{StaticResource Amostra}" Tag="#2F8CFE" ToolTip="Cloud (padrão)"/>
                   <RadioButton x:Name="CorOuro" Style="{StaticResource Amostra}" Tag="#D9A442" ToolTip="Ouro"/>
                   <RadioButton x:Name="CorCiano" Style="{StaticResource Amostra}" Tag="#22C3DD" ToolTip="Ciano"/>
                   <RadioButton x:Name="CorEsmeralda" Style="{StaticResource Amostra}" Tag="#2FC97D" ToolTip="Esmeralda"/>
@@ -3091,7 +3162,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <DockPanel Margin="0,16,0,0">
                   <CheckBox x:Name="ChkSugestoes" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
-                    <TextBlock Text="Sugestões da Misa IA no Painel" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock Text="Sugestões da Cloud IA no Painel" FontSize="13.5" FontWeight="SemiBold"/>
                     <TextBlock Text="Quando fizer sentido (bateria baixa, PC quente, memória cheia, DAW ou jogo aberto), aparece uma sugestão no Painel. Nada muda sem você clicar. Ligar de novo traz de volta as sugestões que você calou." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
@@ -3099,7 +3170,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkBandeja" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Continuar na bandeja ao fechar" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock Text="Fechando a janela, o Misa Control fica perto do relógio cuidando do PC (memória automática, jogos e ganhos) sem pesar. Para sair de vez: botão direito no ícone &gt; Sair." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Text="Fechando a janela, o Cloud Boost fica perto do relógio cuidando do PC (memória automática, jogos e ganhos) sem pesar. Para sair de vez: botão direito no ícone &gt; Sair." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
               </StackPanel>
@@ -3109,7 +3180,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <DockPanel>
                 <Button x:Name="BtnAtualizar" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Procurar atualização" Margin="0" VerticalAlignment="Center"/>
                 <StackPanel Margin="0,0,16,0">
-                  <TextBlock x:Name="TxtAtuTitulo" Text="Misa Control" FontSize="14" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="TxtAtuTitulo" Text="Cloud Boost" FontSize="14" FontWeight="SemiBold"/>
                   <TextBlock x:Name="TxtAtuInfo" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel>
               </DockPanel>
@@ -3120,7 +3191,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <DockPanel>
                   <Button x:Name="BtnRelatorio" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Gerar relatório" Margin="0" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
-                    <TextBlock Text="Como o Misa está funcionando neste PC" FontSize="14" FontWeight="SemiBold"/>
+                    <TextBlock Text="Como o Cloud Boost está funcionando neste PC" FontSize="14" FontWeight="SemiBold"/>
                     <TextBlock Text="Salva um arquivo na pasta Downloads com o PC, o que está ligado, os ganhos medidos e os erros, e já copia o texto. É só colar no WhatsApp de quem cuida do app. Não leva nome, senha nem arquivos seus." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                   </StackPanel>
                 </DockPanel>
@@ -3128,7 +3199,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkRelAuto" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Enviar o relatório sozinho (programa de testes)" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="TxtRelAuto" Text="Uma vez por dia o mesmo relatório vai direto para a equipe do Misa, sem você precisar fazer nada." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock x:Name="TxtRelAuto" Text="Uma vez por dia o mesmo relatório vai direto para a equipe do Cloud Boost, sem você precisar fazer nada." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
               </StackPanel>
@@ -3384,7 +3455,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   </Border>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="Jogo não abre? Falta arquivo?" Style="{StaticResource Secao}"/>
-                    <TextBlock x:Name="TxtJogoReparo" Text="Erros como &quot;VCRUNTIME140.dll não encontrado&quot;, &quot;d3dx9_43.dll&quot; ou &quot;xinput1_3.dll&quot; são peças do Windows que o jogo espera e não vieram junto. O Misa procura no registro do Windows quais arquivos faltaram e instala os pacotes oficiais da Microsoft que trazem eles." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="TxtJogoReparo" Text="Erros como &quot;VCRUNTIME140.dll não encontrado&quot;, &quot;d3dx9_43.dll&quot; ou &quot;xinput1_3.dll&quot; são peças do Windows que o jogo espera e não vieram junto. O Cloud Boost procura no registro do Windows quais arquivos faltaram e instala os pacotes oficiais da Microsoft que trazem eles." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
                   </StackPanel>
                   <Button x:Name="BtnJogoReparo" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Procurar e corrigir" Margin="16,0,0,0" VerticalAlignment="Center"/>
                 </Grid>
@@ -3405,7 +3476,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkAutoJogo" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Otimizar sozinho quando um jogo abrir" Style="{StaticResource Secao}"/>
-                    <TextBlock Text="Com o Misa Control aberto (mesmo fechado na bandeja), qualquer jogo da lista ganha prioridade alta e memória limpa assim que abre." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <TextBlock Text="Com o Cloud Boost aberto (mesmo fechado na bandeja), qualquer jogo da lista ganha prioridade alta e memória limpa assim que abre." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
                   </StackPanel>
                 </DockPanel>
                 <WrapPanel Margin="0,16,0,0">
@@ -3451,7 +3522,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== FORMATAÇÃO ========== -->
           <StackPanel x:Name="PagFormatacao" Visibility="Collapsed">
             <TextBlock Text="Formatação guiada" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="O passo a passo para formatar do jeito certo, sem perder nada. A Misa IA olha o seu PC e adapta cada etapa." Style="{StaticResource Sub}"/>
+            <TextBlock Text="O passo a passo para formatar do jeito certo, sem perder nada. A Cloud IA olha o seu PC e adapta cada etapa." Style="{StaticResource Sub}"/>
             <Border Style="{StaticResource Card}" BorderBrush="#4A4232">
               <Grid>
                 <Grid.ColumnDefinitions>
@@ -3462,7 +3533,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,0,0">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="FormIa" Text="Analisando o seu PC..." FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
               </Grid>
@@ -3684,7 +3755,7 @@ function Show-Dialogo([string]$Titulo, [string]$Texto, [string]$Tipo = 'info', [
 function Confirmar([string]$Texto, [string]$Titulo = 'Tem certeza?', [string]$Sim = 'Continuar', [string]$Nao = 'Cancelar') {
     return (Show-Dialogo $Titulo $Texto 'pergunta' $Sim $Nao)
 }
-function Avisar([string]$Texto, [string]$Titulo = 'Misa Control', [string]$Tipo = 'info') {
+function Avisar([string]$Texto, [string]$Titulo = 'Cloud Boost', [string]$Tipo = 'info') {
     [void](Show-Dialogo $Titulo $Texto $Tipo 'OK' '')
 }
 
@@ -4137,7 +4208,7 @@ function Start-PontoRestauracao([string]$Desc, [scriptblock]$Depois) {
 $script:UI.BtnCriarPonto.Add_Click({
     $script:UI.BtnCriarPonto.IsEnabled = $false
     Show-Toast 'Criando ponto de restauração...' 'info'
-    Start-PontoRestauracao 'Misa Control - ponto manual' {
+    Start-PontoRestauracao 'Cloud Boost - ponto manual' {
         param($ok)
         $script:UI.BtnCriarPonto.IsEnabled = $true
         if ($ok) { Show-Toast 'Ponto de restauração criado.' } else { Avisar 'O Windows não conseguiu criar o ponto agora. Confira se a Proteção do Sistema está ligada no disco C:.' 'Não deu certo' 'aviso' }
@@ -4184,7 +4255,7 @@ function Set-Sobreposicao([string]$Guid) {
     try { $g = [Guid]$Guid; [void][Misa.Nativo]::PowerSetActiveOverlayScheme([ref]$g) } catch {}
 }
 function Reset-Energia {
-    # Volta para o plano que a pessoa usava antes do Misa (se ainda existir); senão, Equilibrado
+    # Volta para o plano que a pessoa usava antes do Cloud Boost (se ainda existir); senão, Equilibrado
     $alvo = $script:GuidEquilibrado
     $orig = Get-Config 'plano_original' ''
     $lista = (powercfg /list | Out-String)
@@ -4392,11 +4463,11 @@ function Start-Boost {
     $o.BoostNota.Text = ''
     $o.BoostOverlay.Visibility = 'Visible'
     $o.BoostOverlay.BeginAnimation([Windows.UIElement]::OpacityProperty, (New-Anim 0 1 180))
-    Start-PontoRestauracao 'Misa Control - antes do Boost' {
+    Start-PontoRestauracao 'Cloud Boost - antes do Boost' {
         param($ok)
         $o = $script:UI
         if ($ok) { Add-BoostLinha 'Ponto de restauração criado' }
-        else { Add-BoostLinha 'Ponto de restauração não criado agora (as cópias de segurança do Misa Control continuam valendo)' 'aviso' }
+        else { Add-BoostLinha 'Ponto de restauração não criado agora (as cópias de segurança do Cloud Boost continuam valendo)' 'aviso' }
         $o.BoostBarra.Value = 15
         $total = $script:BoostPend.Count
         $n = 0; $i = 0
@@ -4483,7 +4554,7 @@ $script:UI.ChkAutoRam.Add_Click({
     $script:AutoRam = [bool]$this.IsChecked
     if ($script:AutoRam) { Set-Content -LiteralPath $script:ArqAutoRam -Value '85' } else { Remove-Item -LiteralPath $script:ArqAutoRam -ErrorAction SilentlyContinue }
     Show-AutoRam
-    if ($script:AutoRam) { Show-Toast 'Com o Misa Control aberto (mesmo minimizado), a memória é liberada sozinha quando passar de 85%.' 'info' }
+    if ($script:AutoRam) { Show-Toast 'Com o Cloud Boost aberto (mesmo minimizado), a memória é liberada sozinha quando passar de 85%.' 'info' }
 })
 
 # ---------------- Monitor (runspace contínuo) ----------------
@@ -5284,7 +5355,7 @@ $script:WorkPC = {
 
     $plano = (powercfg /getactivescheme | Out-String)
     $nomePlano = ''; $mp = [regex]::Match($plano, '\((.+)\)'); if ($mp.Success) { $nomePlano = $mp.Groups[1].Value }
-    if ($plano -match 'Econom|saver') { Add-Check 'aviso' 'Plano de energia em economia' ("Plano ativo: {0}. Use o plano Misa Desempenho nas Otimizações." -f $nomePlano) }
+    if ($plano -match 'Econom|saver') { Add-Check 'aviso' 'Plano de energia em economia' ("Plano ativo: {0}. Troque para o modo Equilíbrio ou Desempenho (Modo atual, no canto de baixo do menu)." -f $nomePlano) }
     else { Add-Check 'ok' 'Plano de energia' ("Ativo: {0}" -f $nomePlano) }
 
     foreach ($g in $gpus) {
@@ -5308,7 +5379,7 @@ $script:WorkPC = {
 
     $rp = $null; try { $rp = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -ErrorAction Stop).RPSessionInterval } catch {}
     if ($rp -eq 1) { Add-Check 'ok' 'Proteção do Sistema ligada' 'Pontos de restauração funcionando.' }
-    else { Add-Check 'aviso' 'Proteção do Sistema desligada' 'Clique em "Criar ponto agora" no Painel: o Misa Control liga a proteção no disco C:.' }
+    else { Add-Check 'aviso' 'Proteção do Sistema desligada' 'Clique em "Criar ponto agora" no Painel: o Cloud Boost liga a proteção no disco C:.' }
 
     if (-not $cs.AutomaticManagedPagefile) { Add-Check 'aviso' 'Memória virtual configurada à mão' 'Se não foi você que mudou, volte para "Gerenciar automaticamente". Tamanho errado causa travamentos.' }
 
@@ -5555,7 +5626,7 @@ function Undo-Tudo {
     return $n
 }
 $script:BtnUndoAllAcao = {
-    if (-not (Confirmar "Todas as otimizações do Misa Control voltam para como o Windows estava antes, e o modo de desempenho volta para Equilíbrio." 'Desfazer tudo?' 'Desfazer tudo')) { return }
+    if (-not (Confirmar "Todas as otimizações do Cloud Boost voltam para como o Windows estava antes, e o modo de desempenho volta para Equilíbrio." 'Desfazer tudo?' 'Desfazer tudo')) { return }
     if (-not (Enter-Operacao 'Desfazer tudo')) { return }
     try {
     $n = Undo-Tudo
@@ -5625,7 +5696,7 @@ function Load-Startup {
         $grupos[$info.V] += , @($chave, $it, $info)
     }
     $titulos = @{
-        esperar = @('Podem esperar você abrir', 'A Misa IA sugere desligar: não fazem falta logo que o PC liga.', '#E5B256')
+        esperar = @('Podem esperar você abrir', 'A Cloud IA sugere desligar: não fazem falta logo que o PC liga.', '#E5B256')
         decide  = @('Você decide', 'Úteis para alguns, dispensáveis para outros.', '#5AA9F0')
         manter  = @('Melhor deixar ligados', 'Drivers, segurança e coisas que você usa todo dia.', '#3DD68C')
     }
@@ -5763,7 +5834,7 @@ $script:UI.BtnBloatRemover.Add_Click({
         foreach ($b in $script:BloatSel) {
             Write-Historico 'App removido' $b.Nome
             $res = 'ok'; if ($r -and @($r.Falha) -contains $b.Pkg) { $res = 'falhou' } elseif ($r -and @($r.Ok) -notcontains $b.Pkg) { $res = 'parcial' }
-            [void](Add-Diario 'Apps' $b.Nome 'Removido' 'instalado' $(if ($res -eq 'ok') { 'removido' } else { 'não removido' }) $res $null 'Não volta pelo Misa: reinstale pela Microsoft Store se sentir falta.')
+            [void](Add-Diario 'Apps' $b.Nome 'Removido' 'instalado' $(if ($res -eq 'ok') { 'removido' } else { 'não removido' }) $res $null 'Não volta pelo Cloud Boost: reinstale pela Microsoft Store se sentir falta.')
         }
         $n = 0; if ($r) { $n = $r.N }
         Show-Toast "$n apps removidos."
@@ -6551,7 +6622,7 @@ $script:UI.BtnPerfMax.Add_Click({
         Set-Perfil (@($script:Tweaks | Where-Object { $_.Rec } | ForEach-Object { $_.Id }) + @('transparencia', 'inicio_rapido', 'apps_fundo')) 'Desempenho máximo'
     }
 })
-$script:UI.BtnPerfOrig.Add_Click({ if (Confirmar 'Desfaz tudo o que o Misa Control aplicou nas otimizações.' 'Voltar ao Windows original?' 'Voltar ao original') { Set-Perfil @() 'Windows original' } })
+$script:UI.BtnPerfOrig.Add_Click({ if (Confirmar 'Desfaz tudo o que o Cloud Boost aplicou nas otimizações.' 'Voltar ao Windows original?' 'Voltar ao original') { Set-Perfil @() 'Windows original' } })
 
 function Load-Perfis {
     $p = $script:UI.PerfisPanel
@@ -6571,7 +6642,7 @@ function Load-Perfis {
         }))
         [void]$bt.Children.Add((New-Btn 'Exportar' $false $a.FullName {
             $dlg = New-Object Microsoft.Win32.SaveFileDialog
-            $dlg.Filter = 'Perfil Misa Control (*.json)|*.json'; $dlg.FileName = [IO.Path]::GetFileName($this.Tag)
+            $dlg.Filter = 'Perfil Cloud Boost (*.json)|*.json'; $dlg.FileName = [IO.Path]::GetFileName($this.Tag)
             if ($dlg.ShowDialog() -eq $true) { Copy-Item -LiteralPath $this.Tag -Destination $dlg.FileName -Force; Set-Status 'Perfil exportado.' }
         }))
         $bx = New-Btn 'Excluir' $false $a.FullName {
@@ -6598,7 +6669,7 @@ $script:UI.BtnPerfSalvar.Add_Click({
 })
 $script:UI.BtnPerfImport.Add_Click({
     $dlg = New-Object Microsoft.Win32.OpenFileDialog
-    $dlg.Filter = 'Perfil Misa Control (*.json)|*.json'
+    $dlg.Filter = 'Perfil Cloud Boost (*.json)|*.json'
     if ($dlg.ShowDialog() -ne $true) { return }
     try {
         $j = Get-Content -LiteralPath $dlg.FileName -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -6606,7 +6677,7 @@ $script:UI.BtnPerfImport.Add_Click({
         Copy-Item -LiteralPath $dlg.FileName -Destination (Join-Path $script:PerfilDir ([IO.Path]::GetFileName($dlg.FileName))) -Force
         Load-Perfis
         Set-Status 'Perfil importado.'
-    } catch { Avisar 'Esse arquivo não é um perfil do Misa Control.' 'Arquivo inválido' 'erro' }
+    } catch { Avisar 'Esse arquivo não é um perfil do Cloud Boost.' 'Arquivo inválido' 'erro' }
 })
 
 # ---------------- RESTAURAÇÃO ----------------
@@ -6747,14 +6818,14 @@ $script:UI.RestFiltroTudo.Add_Click({ Load-Historico })
 $script:UI.RestFiltroVolta.Add_Click({ Load-Historico })
 $script:UI.BtnRestExportar.Add_Click({
     try {
-        $l = @('Registro de alterações do Misa Control - ' + (Get-Date).ToString('dd/MM/yyyy HH:mm'), '')
+        $l = @('Registro de alterações do Cloud Boost - ' + (Get-Date).ToString('dd/MM/yyyy HH:mm'), '')
         foreach ($e in @(Get-Diario 5000)) {
             $l += ('[{0}] {1} | {2}: {3} | resultado: {4}{5}' -f $e.data, $e.cat, $e.acao, $e.item, $e.resultado, $(if ($e.desfeito) { ' | DESFEITO' } else { '' }))
             if (Format-Valor $e.antes) { $l += ('    antes:  ' + ((Format-Valor $e.antes) -replace "`n", ' ; ')) }
             if (Format-Valor $e.depois) { $l += ('    depois: ' + ((Format-Valor $e.depois) -replace "`n", ' ; ')) }
             if ($e.obs) { $l += ('    obs:    ' + $e.obs) }
         }
-        $arq = Join-Path (Get-PastaSegura) ('Registro Misa Control ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt')
+        $arq = Join-Path (Get-PastaSegura) ('Registro Cloud Boost ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt')
         [IO.File]::WriteAllLines($arq, $l, (New-Object Text.UTF8Encoding $true))
         Start-Process explorer.exe ('/select,"' + $arq + '"')
         Show-Toast ('Registro salvo em ' + (Split-Path $arq -Parent) + '.')
@@ -6764,7 +6835,7 @@ $script:UI.BtnRestUndoAll.Add_Click($script:BtnUndoAllAcao)
 $script:UI.BtnRestPonto.Add_Click({
     $script:UI.BtnRestPonto.IsEnabled = $false
     Show-Toast 'Criando ponto de restauração...' 'info'
-    Start-PontoRestauracao 'Misa Control - ponto manual' {
+    Start-PontoRestauracao 'Cloud Boost - ponto manual' {
         param($ok)
         $script:UI.BtnRestPonto.IsEnabled = $true
         if ($ok) { Show-Toast 'Ponto de restauração criado.' } else { Avisar 'O Windows não conseguiu criar o ponto agora.' 'Não deu certo' 'aviso' }
@@ -6839,7 +6910,7 @@ function Render-Catalogo {
     $p.Children.Clear()
     $script:Tiles = @{}
     if (-not $script:Winget) {
-        $script:UI.TxtWinget.Text = 'O winget não foi encontrado. Instale o "Instalador de Aplicativo" (App Installer) pela Microsoft Store e abra o Misa Control de novo.'
+        $script:UI.TxtWinget.Text = 'O winget não foi encontrado. Instale o "Instalador de Aplicativo" (App Installer) pela Microsoft Store e abra o Cloud Boost de novo.'
     }
     $cats = @(); foreach ($c in $script:Catalogo) { if ($cats -notcontains $c.Cat) { $cats += $c.Cat } }
     foreach ($cat in $cats) {
@@ -7482,7 +7553,7 @@ function Load-PerfilCabecalho {
     if ($o.PerfBadges.Children.Count -eq 0) { [void]$o.PerfBadges.Children.Add((New-Tb 'Use o app para ganhar conquistas.' 12.5 'Normal' '#6E7684')) }
     # Aparência atual
     $o.TemaEscuro.IsChecked = ($script:Tema -eq 'escuro'); $o.TemaClaro.IsChecked = ($script:Tema -eq 'claro')
-    $mapa = @{ ouro = 'CorOuro'; ciano = 'CorCiano'; esmeralda = 'CorEsmeralda'; rubi = 'CorRubi'; roxo = 'CorRoxo' }
+    $mapa = @{ cloud = 'CorCloud'; ouro = 'CorOuro'; ciano = 'CorCiano'; esmeralda = 'CorEsmeralda'; rubi = 'CorRubi'; roxo = 'CorRoxo' }
     if ($mapa.ContainsKey($script:Destaque)) { $o[$mapa[$script:Destaque]].IsChecked = $true }
     $o.ChkCorModo.IsChecked = ((Get-Config 'corpormodo' '1') -eq '1')
     $o.ChkEfeitos.IsChecked = ((Get-Config 'efeitos' '1') -eq '1')
@@ -7525,7 +7596,7 @@ function Set-Aparencia([string]$Chave, [string]$Valor) {
     Load-PerfilCabecalho
 }
 foreach ($n in @('TemaEscuro', 'TemaClaro')) { $script:UI[$n].Add_Click({ Set-Aparencia 'tema' ([string]$this.Tag) }) }
-$script:CoresBotoes = @{ CorOuro = 'ouro'; CorCiano = 'ciano'; CorEsmeralda = 'esmeralda'; CorRubi = 'rubi'; CorRoxo = 'roxo' }
+$script:CoresBotoes = @{ CorCloud = 'cloud'; CorOuro = 'ouro'; CorCiano = 'ciano'; CorEsmeralda = 'esmeralda'; CorRubi = 'rubi'; CorRoxo = 'roxo' }
 foreach ($n in $script:CoresBotoes.Keys) { $script:UI[$n].Add_Click({ Set-Aparencia 'destaque' $script:CoresBotoes[$this.Name] }) }
 
 $script:UI.ChkCorModo.Add_Click({
@@ -7534,8 +7605,8 @@ $script:UI.ChkCorModo.Add_Click({
     if ($vis[0] -ne $script:TemaAtivo -or $vis[1] -ne $script:DestaqueAtivo) { Switch-Tema $vis[0] $vis[1] }
 })
 $script:UI.ChkBandeja.Add_Click({
-    if ($this.IsChecked) { Set-Config 'bandeja' '1'; Show-Toast 'Ao fechar, o Misa Control fica na bandeja cuidando do PC.' 'info' }
-    else { Set-Config 'bandeja' '0'; Show-Toast 'Ao fechar, o Misa Control sai de vez.' 'info' }
+    if ($this.IsChecked) { Set-Config 'bandeja' '1'; Show-Toast 'Ao fechar, o Cloud Boost fica na bandeja cuidando do PC.' 'info' }
+    else { Set-Config 'bandeja' '0'; Show-Toast 'Ao fechar, o Cloud Boost sai de vez.' 'info' }
 })
 $script:UI.ChkEfeitos.Add_Click({
     if ($this.IsChecked) { Set-Config 'efeitos' '1' } else { Set-Config 'efeitos' '0' }
@@ -8142,7 +8213,7 @@ $script:TimerOverlay.Add_Tick({
     $tmp = ''; if ($null -ne $s.Temp) { $tmp = ('  {0}°C' -f $s.Temp) }
     $ram = 0; if ($s.RamTotal -gt 0) { $ram = [math]::Round(100 * $s.RamUso / $s.RamTotal) }
     $o.FindName('OvLinha1').Text = ('1% low {0}   CPU {1:N0}%   GPU {2}' -f $low, $s.Cpu, $gpu)
-    $o.FindName('OvLinha2').Text = ('RAM {0}%{1}   Misa Control' -f $ram, $tmp)
+    $o.FindName('OvLinha2').Text = ('RAM {0}%{1}   Cloud Boost' -f $ram, $tmp)
 })
 $script:UI.BtnFpsTeste.Add_Click({
     Show-Overlay
@@ -8154,7 +8225,7 @@ $script:UI.BtnFpsTeste.Add_Click({
 })
 
 # ================================================================
-#  MISA IA (assistente offline) + FORMATAÇÃO GUIADA
+#  CLOUD IA (assistente offline) + FORMATAÇÃO GUIADA
 #  Tudo é analisado aqui no PC: nada sai da máquina.
 # ================================================================
 $script:IaResultado = $null
@@ -8297,7 +8368,7 @@ $script:UI.BtnIaFechar.Add_Click({
 })
 $script:UI.BtnIaVer.Add_Click({
     $r = $script:IaResultado
-    if (-not $r) { Avisar 'Ainda estou analisando o PC. Tente de novo em alguns segundos.' 'Misa IA' 'info'; return }
+    if (-not $r) { Avisar 'Ainda estou analisando o PC. Tente de novo em alguns segundos.' 'Cloud IA' 'info'; return }
     $l = @()
     $l += 'Como você usa o PC (pelos programas instalados e usados nos últimos 14 dias):'
     $l += ''
@@ -8313,7 +8384,7 @@ $script:UI.BtnIaVer.Add_Click({
     $dicas = @(Get-IaDicas)
     if ($dicas.Count -gt 0) { $l += ''; $l += 'O que eu faria agora:'; foreach ($x in $dicas) { $l += ('•  ' + $x) } }
     $l += ''; $l += ('{0} programas instalados analisados. Nada sai do seu PC.' -f @($r.Programas).Count)
-    Avisar ($l -join "`n") 'Análise da Misa IA' 'info'
+    Avisar ($l -join "`n") 'Análise da Cloud IA' 'info'
 })
 
 function Get-ExesPerfil([string]$Cat) {
@@ -8336,11 +8407,11 @@ $script:UI.BtnIaPerfil.Add_Click({
         'criacao'  { $plano += 'Modo Desempenho'; if ($exes.Count) { $plano += ('Prioridade acima do normal para: ' + ($exes -join ', ')) } }
         'trabalho' { $plano += 'Modo Equilíbrio (rápido e econômico)'; $plano += 'Sugestões de programas para tirar da inicialização' }
     }
-    $plano += ('Salvar tudo como o perfil "' + $script:CategoriasUso[$cat].Nome + ' (Misa IA)"')
+    $plano += ('Salvar tudo como o perfil "' + $script:CategoriasUso[$cat].Nome + ' (Cloud IA)"')
     if (-not (Confirmar (($plano | ForEach-Object { '•  ' + $_ }) -join "`n") 'Montar seu perfil?' 'Montar perfil')) { return }
     $script:IaCat = $cat; $script:IaExes = $exes
     Show-Toast 'Montando seu perfil...' 'info'
-    Start-PontoRestauracao 'Misa Control - perfil da Misa IA' {
+    Start-PontoRestauracao 'Cloud Boost - perfil da Cloud IA' {
         param($ok)
         $cat = $script:IaCat
         $n = Invoke-Recomendados
@@ -8355,7 +8426,7 @@ $script:UI.BtnIaPerfil.Add_Click({
             Write-Historico 'Prioridade Acima do normal' $e
         }
         Update-Score | Out-Null
-        $nomePerfil = $script:CategoriasUso[$cat].Nome + ' (Misa IA)'
+        $nomePerfil = $script:CategoriasUso[$cat].Nome + ' (Cloud IA)'
         $ids = @($script:Tweaks | Where-Object { Test-Tweak $_ } | ForEach-Object { $_.Id })
         $obj = [ordered]@{ Nome = $nomePerfil; Data = (Get-Date).ToString('dd/MM/yyyy HH:mm'); Ids = $ids }
         $seguro = ($nomePerfil -replace '[\\/:*?"<>|]', '_')
@@ -8404,7 +8475,7 @@ $script:Etapas = @(
        D = 'Copie para um HD externo, pendrive ou nuvem: Área de Trabalho, Documentos, Imagens, Vídeos, Músicas e Downloads. Formatar apaga o disco do Windows inteiro.'
        B = @(@('Ver tamanho das pastas', 'tamanhos'), @('Abrir minha pasta', 'abrir_usuario')) },
     @{ Id = 'lista'; T = 'Salve a lista dos seus programas'
-       D = 'Gere o arquivo de reinstalação (fica na pasta Downloads) e copie junto com o backup. Depois de formatar, o Misa Control reinstala tudo sozinho a partir dele.'
+       D = 'Gere o arquivo de reinstalação (fica na pasta Downloads) e copie junto com o backup. Depois de formatar, o Cloud Boost reinstala tudo sozinho a partir dele.'
        B = @(, @('Gerar arquivo de reinstalação', 'exportar')) },
     @{ Id = 'licencas'; T = 'Anote logins e licenças'
        D = 'Programas pagos pedem conta ou serial de novo. Confira também se o Windows volta ativado sozinho.'
@@ -8419,7 +8490,7 @@ $script:Etapas = @(
        D = 'Com o pendrive conectado, ligue o PC apertando a tecla do menu de boot e escolha o pendrive. Na instalação, escolha "Personalizada", apague só as partições do disco onde está o Windows e instale no espaço não alocado.'
        B = @() },
     @{ Id = 'depois'; T = 'Depois de instalar'
-       D = 'Conecte à internet, rode o Windows Update e instale os drivers. Então abra o Misa Control: ele aplica o Boost, tira o bloatware e reinstala seus programas.'
+       D = 'Conecte à internet, rode o Windows Update e instale os drivers. Então abra o Cloud Boost: ele aplica o Boost, tira o bloatware e reinstala seus programas.'
        B = @(@('Preparar o Windows agora', 'preparar'), @('Reinstalar do arquivo', 'importar'), @('Abrir o Windows Update', 'windows_update')) }
 )
 $script:FormDicas = @{}
@@ -8477,7 +8548,7 @@ function Get-RecomendacaoWindows($r) {
     if ($ed) { $t += " $ed, porque $porque." } else { $t += ', na mesma edição que você usa hoje (Home ou Pro), para ativar sozinho.' }
     if ($gb -gt 0) { $t += " Com $gb GB de RAM ele roda " + $(if ($gb -ge 8) { 'bem.' } else { 'no limite: feche programas pesados.' }) }
     $t += "`nHome ou Pro? No desempenho é igual. O Pro só acrescenta BitLocker, Área de Trabalho Remota e máquinas virtuais (Hyper-V)."
-    $t += "`nEvite Windows " + [char]0x201C + 'leve' + [char]0x201D + ' modificado (Tiny11, Ghost Spectre, versões "Lite"): vêm de sites não oficiais, podem trazer vírus e param de receber atualizações de segurança. O Windows oficial com o Misa Control fica tão leve quanto, e dá para desfazer tudo.'
+    $t += "`nEvite Windows " + [char]0x201C + 'leve' + [char]0x201D + ' modificado (Tiny11, Ghost Spectre, versões "Lite"): vêm de sites não oficiais, podem trazer vírus e param de receber atualizações de segurança. O Windows oficial com o Cloud Boost fica tão leve quanto, e dá para desfazer tudo.'
     return $t
 }
 function Set-FormDica([string]$Id) {
@@ -8569,11 +8640,11 @@ function Invoke-AcaoFormatacao([string]$Acao, $Botao) {
         'exportar' {
             if (-not $script:Winget) { try { $script:Winget = (Get-Command winget -ErrorAction Stop).Source } catch {} }
             $desk = Get-PastaSegura
-            $txt = Join-Path $desk 'Misa Control - lista de programas.txt'
+            $txt = Join-Path $desk 'Cloud Boost - lista de programas.txt'
             $lista = @(); if ($script:IaResultado) { $lista = @($script:IaResultado.Programas) }
             Set-Content -LiteralPath $txt -Value (@("Programas instalados em $env:COMPUTERNAME - $((Get-Date).ToString('dd/MM/yyyy'))", '') + $lista) -Encoding UTF8
             if ($script:Winget) {
-                $json = Join-Path $desk 'Misa Control - reinstalar programas.json'
+                $json = Join-Path $desk 'Cloud Boost - reinstalar programas.json'
                 [void](Start-Tarefa 'Gerando o arquivo de reinstalação' ("& '{0}' export -o '{1}' --accept-source-agreements" -f $script:Winget, $json) {
                     Show-Toast 'Arquivos salvos na pasta Downloads: a lista completa (.txt) e o arquivo de reinstalação (.json). Copie os dois junto com o backup.'
                 })
@@ -8625,7 +8696,7 @@ function Start-PrepararWindows {
     $o.BoostLista.Children.Clear()
     $o.BoostResultado.Visibility = 'Collapsed'; $o.BtnBoostOk.Visibility = 'Collapsed'; $o.BoostNota.Text = ''
     $o.BoostOverlay.Visibility = 'Visible'
-    Start-PontoRestauracao 'Misa Control - pos-formatacao' {
+    Start-PontoRestauracao 'Cloud Boost - pos-formatacao' {
         param($ok)
         $o = $script:UI
         if ($ok) { Add-BoostLinha 'Ponto de restauração criado' } else { Add-BoostLinha 'Ponto de restauração não criado agora' 'aviso' }
@@ -8649,7 +8720,7 @@ function Start-PrepararWindows {
 }
 
 # ================================================================
-#  MISA IA 2: recomenda otimizações pelo seu uso, explica a
+#  CLOUD IA 2: recomenda otimizações pelo seu uso, explica a
 #  inicialização em português, sugere prioridades, escolhe o
 #  horário da revisão semanal e compara o PC com consoles,
 #  jogos e programas. Tudo offline.
@@ -8770,11 +8841,11 @@ $script:UI.BtnTwIa.Add_Click({
     $txt = ''
     if ($lista.Count -gt 0) { $txt += "Ligar:`n" + (($lista | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
     if ($desfazer.Count -gt 0) { if ($txt) { $txt += "`n`n" }; $txt += "Desfazer (melhor não no seu caso):`n" + (($desfazer | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
-    if (-not (Confirmar $txt 'Deixar o PC como a Misa IA recomenda?' 'Aplicar')) { return }
-    if (-not (Enter-Operacao 'Sugestões da Misa IA')) { return }
+    if (-not (Confirmar $txt 'Deixar o PC como a Cloud IA recomenda?' 'Aplicar')) { return }
+    if (-not (Enter-Operacao 'Sugestões da Cloud IA')) { return }
     $script:IaTwLista = $lista; $script:IaTwDesfazer = $desfazer
     Show-Toast 'Criando ponto de restauração antes...' 'info'
-    Start-PontoRestauracao 'Misa Control - sugestões da Misa IA' {
+    Start-PontoRestauracao 'Cloud Boost - sugestões da Cloud IA' {
         param($ok)
         $n = 0; $rein = $false
         foreach ($t in $script:IaTwLista) { try { Invoke-Tweak $t; $n++; if ($t.Reiniciar) { $rein = $true } } catch {} }
@@ -8784,8 +8855,8 @@ $script:UI.BtnTwIa.Add_Click({
         Sync-Tweaks
         Update-Score | Out-Null
         Update-ResumoIaTweaks
-        Write-Historico 'Sugestões da Misa IA' "$n otimizações"
-        $msg = "$n ajuste(s) feitos como a Misa IA recomenda."; if ($rein) { $msg += ' Algumas valem depois de reiniciar.' }
+        Write-Historico 'Sugestões da Cloud IA' "$n otimizações"
+        $msg = "$n ajuste(s) feitos como a Cloud IA recomenda."; if ($rein) { $msg += ' Algumas valem depois de reiniciar.' }
         Show-Toast $msg
     }
 })
@@ -8823,7 +8894,7 @@ $script:StartupConhecidos = @(
     @{ Rx = 'Dropbox'; Nome = 'Dropbox'; Tipo = 'Nuvem'; Desc = 'Sincroniza seus arquivos com o Dropbox. Se usa, mantenha.'; V = 'decide'; Imp = 'médio' },
     @{ Rx = 'AnyDesk|TeamViewer|RustDesk'; Nome = ''; Tipo = 'Acesso remoto'; Desc = 'Só precisa abrir sozinho se alguém acessa o seu PC de fora.'; V = 'decide'; Imp = 'baixo' },
     @{ Rx = 'Creative Cloud|CCXProcess|Adobe'; Nome = 'Adobe Creative Cloud'; Tipo = 'Criação'; Desc = 'Atualizador da Adobe. Os programas abrem normal sem ele.'; V = 'esperar'; Imp = 'alto' },
-    @{ Rx = 'CCleaner'; Nome = 'CCleaner'; Tipo = 'Limpeza'; Desc = 'O Misa Control já faz a limpeza. Não precisa abrir com o Windows.'; V = 'esperar'; Imp = 'médio' },
+    @{ Rx = 'CCleaner'; Nome = 'CCleaner'; Tipo = 'Limpeza'; Desc = 'O Cloud Boost já faz a limpeza. Não precisa abrir com o Windows.'; V = 'esperar'; Imp = 'médio' },
     @{ Rx = 'LGHUB|Logitech|Razer|Corsair|iCUE|SteelSeries'; Nome = ''; Tipo = 'Periféricos'; Desc = 'Luzes e botões extras do mouse/teclado. Sem ele, eles funcionam no modo padrão.'; V = 'decide'; Imp = 'médio' },
     @{ Rx = 'Overwolf|Medal|Wallpaper ?Engine'; Nome = ''; Tipo = 'Extras'; Desc = 'Extra que fica rodando em segundo plano.'; V = 'esperar'; Imp = 'médio' }
 )
@@ -9024,7 +9095,7 @@ function Update-SemanalTexto {
     $o = $script:UI
     $sug = Get-SugestaoSemanal
     $dia = Get-Config 'semanal_dia' $sug.Dia; $hora = Get-Config 'semanal_hora' $sug.Hora
-    $txt = "Sugestão da Misa IA: $($script:DiasLongos[$sug.Dia]) às $($sug.Hora)."
+    $txt = "Sugestão da Cloud IA: $($script:DiasLongos[$sug.Dia]) às $($sug.Hora)."
     if ($sug.Dados) { $txt += ' Pelos últimos 14 dias, é quando o seu PC costuma estar ligado. Domingo fica de fora.' }
     else { $txt += ' Ainda não tenho histórico suficiente; uso um horário de almoço, que costuma ter o PC ligado e parado.' }
     if ($dia -ne $sug.Dia -or $hora -ne $sug.Hora) { $txt += " Você escolheu $($script:DiasLongos[$dia]) às $hora." }
@@ -9036,7 +9107,7 @@ function Update-SemanalTexto {
     else { $o.SemanalUltima.Text = '' }
 }
 $script:ScriptRevisao = @'
-# Revisão semanal do Misa Control (roda como SYSTEM, com o PC parado)
+# Revisão semanal do Cloud Boost (roda como SYSTEM, com o PC parado)
 $ErrorActionPreference = 'SilentlyContinue'
 $pasta = Join-Path $env:ProgramData 'MisaControl'
 $letra = $env:SystemDrive.Substring(0, 1)
@@ -9051,7 +9122,7 @@ Get-ChildItem (Join-Path $env:ProgramData 'Microsoft\Windows\WER') -Recurse -For
 # Drivers: atualizações oficiais do Windows Update (se o usuário ligou)
 if (([string](Get-Content -LiteralPath (Join-Path $pasta 'drivers_auto.txt') -TotalCount 1)).Trim() -eq '1') {
     try {
-        Checkpoint-Computer -Description 'Misa Control - revisao semanal (drivers)' -RestorePointType MODIFY_SETTINGS
+        Checkpoint-Computer -Description 'Cloud Boost - revisao semanal (drivers)' -RestorePointType MODIFY_SETTINGS
         $sess = New-Object -ComObject Microsoft.Update.Session
         $sess.ClientApplicationID = 'Misa Control'
         $res = $sess.CreateUpdateSearcher().Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
@@ -9093,7 +9164,7 @@ function Register-Semanal([bool]$Silencioso = $false) {
     $cfg = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfIdle -IdleDuration (New-TimeSpan -Minutes 10) -IdleWaitTimeout (New-TimeSpan -Hours 3) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2)
     $cfg.IdleSettings.StopOnIdleEnd = $true
     $cfg.IdleSettings.RestartOnIdle = $true
-    Register-ScheduledTask -TaskName $script:TarefaNome -Action $acao -Trigger $gat -Principal $quem -Settings $cfg -Description 'Revisão semanal criada pelo Misa Control' -Force | Out-Null
+    Register-ScheduledTask -TaskName $script:TarefaNome -Action $acao -Trigger $gat -Principal $quem -Settings $cfg -Description 'Revisão semanal criada pelo Cloud Boost' -Force | Out-Null
     if (-not $Silencioso) { Show-Toast ("Revisão semanal ligada: toda {0} às {1}, só com o PC parado." -f $script:DiasLongos[$dia], $hora) }
     else { Show-Toast ("Revisão semanal remarcada para {0} às {1}." -f $script:DiasLongos[$dia], $hora) }
     Update-SemanalTexto
@@ -9449,7 +9520,7 @@ Read-Ganhos
 
 # ================================================================
 #  SEGUNDO PLANO (bandeja do Windows)
-#  Fechar a janela não encerra: o Misa Control continua perto do
+#  Fechar a janela não encerra: o Cloud Boost continua perto do
 #  relógio cuidando do PC (memória automática, jogos, revisão,
 #  medição dos ganhos), com a interface descarregada e quase sem
 #  uso de processador. "Sair" no menu do ícone encerra de verdade.
@@ -9473,7 +9544,7 @@ function Hide-ParaBandeja([bool]$Silencioso = $false) {
     $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(3000)
     if (-not $Silencioso -and (Get-Config 'bandeja_avisou' '0') -ne '1') {
         Set-Config 'bandeja_avisou' '1'
-        try { $script:IconeBandeja.ShowBalloonTip(5000, 'O Misa Control continua aqui', 'Ele segue cuidando do PC em segundo plano (memória, jogos e ganhos). Para abrir: clique no ícone. Para sair: botão direito > Sair.', [System.Windows.Forms.ToolTipIcon]::Info) } catch {}
+        try { $script:IconeBandeja.ShowBalloonTip(5000, 'O Cloud Boost continua aqui', 'Ele segue cuidando do PC em segundo plano (memória, jogos e ganhos). Para abrir: clique no ícone. Para sair: botão direito > Sair.', [System.Windows.Forms.ToolTipIcon]::Info) } catch {}
     }
     $script:TimerAlivio.Stop(); $script:TimerAlivio.Start()
 }
@@ -9486,15 +9557,15 @@ function Stop-MisaControl {
 # ---------------- Ícone e menu ----------------
 $script:IconeBandeja = New-Object System.Windows.Forms.NotifyIcon
 try {
-    $ico = Join-Path $script:AppDir 'misa.ico'
+    $ico = $script:IcoMarca; if (-not (Test-Path $ico)) { $ico = Join-Path $script:AppDir 'misa.ico' }
     if (Test-Path $ico) { $script:IconeBandeja.Icon = New-Object System.Drawing.Icon($ico, 32, 32) } else { $script:IconeBandeja.Icon = [System.Drawing.SystemIcons]::Application }
 } catch { $script:IconeBandeja.Icon = [System.Drawing.SystemIcons]::Application }
-$script:IconeBandeja.Text = 'Misa Control'
+$script:IconeBandeja.Text = 'Cloud Boost'
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $menu.Font = New-Object System.Drawing.Font('Segoe UI', 9.5)
 $menu.ShowImageMargin = $false
-$itAbrir = $menu.Items.Add('Abrir o Misa Control')
+$itAbrir = $menu.Items.Add('Abrir o Cloud Boost')
 $itAbrir.Font = New-Object System.Drawing.Font('Segoe UI', 9.5, [System.Drawing.FontStyle]::Bold)
 $itAbrir.Add_Click({ Show-JanelaPrincipal })
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
@@ -9516,7 +9587,7 @@ $itRam.Add_Click({ Start-LimparRam $true $false })
 $itLimpa = $menu.Items.Add('Limpeza rápida')
 $itLimpa.Add_Click({ $script:UI.BtnRapLimpar.RaiseEvent((New-Object Windows.RoutedEventArgs([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) })
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
-$itSair = $menu.Items.Add('Sair do Misa Control')
+$itSair = $menu.Items.Add('Sair do Cloud Boost')
 $itSair.Add_Click({ Stop-MisaControl })
 # Marca o modo atual quando o menu abre
 $menu.Add_Opening({
@@ -9809,7 +9880,7 @@ $script:UI.BtnDrvInstalar.Add_Click({
     $o.BtnDrvInstalar.IsEnabled = $false; $o.BtnDrvBuscar.IsEnabled = $false
     $o.TxtDrvIa.Text = 'Criando o ponto de restauração...'
     Set-DrvGirando $true
-    Start-PontoRestauracao 'Misa Control - antes de atualizar drivers' {
+    Start-PontoRestauracao 'Cloud Boost - antes de atualizar drivers' {
         param($ok)
         $script:DrvSync.Fase = 'conferindo'
         $script:TimerDrv.Start()
@@ -9919,7 +9990,7 @@ $script:WorkAtualizar = {
         $hash = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash
         if ($m.sha256 -and $hash -ne ([string]$m.sha256).ToUpper()) { throw 'o arquivo baixado não confere (SHA-256 diferente)' }
         $txt = [IO.File]::ReadAllText($tmp)
-        if ($txt -notmatch ("\`$script:Versao = '" + [regex]::Escape($nova) + "'")) { throw 'o arquivo baixado não é o Misa Control ' + $nova }
+        if ($txt -notmatch ("\`$script:Versao = '" + [regex]::Escape($nova) + "'")) { throw 'o arquivo baixado não é o Cloud Boost ' + $nova }
         # Guarda a versão atual (dá para voltar) e troca
         Copy-Item -LiteralPath $a.Alvo -Destination ($a.Alvo + '.anterior') -Force
         Copy-Item -LiteralPath $tmp -Destination $a.Alvo -Force
@@ -9931,7 +10002,7 @@ $script:WorkAtualizar = {
 
 function Update-TextoAtualizacao([string]$Extra = '') {
     $o = $script:UI
-    $o.TxtAtuTitulo.Text = "Misa Control $($script:Versao)"
+    $o.TxtAtuTitulo.Text = "Cloud Boost $($script:Versao)"
     $canal = Get-CanalAtualizacao
     if (-not $canal) {
         $o.TxtAtuInfo.Text = 'A atualização automática chega na próxima versão. Até lá, as versões novas vêm pelo instalador.'
@@ -9973,11 +10044,11 @@ function Start-VerificarAtualizacao([bool]$Manual = $false) {
             return
         }
         Write-Historico 'Atualização instalada' ("{0} -> {1}" -f $script:Versao, $r.Nova)
-        Update-TextoAtualizacao "Versão $($r.Nova) instalada. Ela começa a valer quando o Misa Control reiniciar."
+        Update-TextoAtualizacao "Versão $($r.Nova) instalada. Ela começa a valer quando o Cloud Boost reiniciar."
         # Escondido na bandeja: reinicia sozinho. Em uso: pergunta.
         if (-not $script:W.IsVisible) { Restart-App $true; return }
         $notas = ''; if ($r.Notas) { $notas = "`n`nO que mudou:`n" + $r.Notas }
-        if (Confirmar ("A versão $($r.Nova) já foi baixada, conferida e instalada." + $notas) 'Reiniciar o Misa Control para atualizar?' 'Reiniciar agora' 'Depois') { Restart-App $false }
+        if (Confirmar ("A versão $($r.Nova) já foi baixada, conferida e instalada." + $notas) 'Reiniciar o Cloud Boost para atualizar?' 'Reiniciar agora' 'Depois') { Restart-App $false }
     }
 }
 $script:UI.BtnAtualizar.Add_Click({ Start-VerificarAtualizacao $true })
@@ -10142,7 +10213,7 @@ Update-BotaoResfriar
 
 # ================================================================
 #  RELATÓRIO DO PC (programa de testes)
-#  Um arquivo de texto com o PC, o que o Misa conseguiu fazer nele, os ganhos
+#  Um arquivo de texto com o PC, o que o Cloud Boost conseguiu fazer nele, os ganhos
 #  medidos e os erros. Pode ser gerado à mão (botão) ou, com permissão,
 #  enviado sozinho uma vez por dia para a planilha da equipe.
 #  Não leva nome de usuário, senhas, arquivos nem nada pessoal.
@@ -10154,7 +10225,7 @@ $script:WorkRelatorio = {
     function Sec([string]$x) { T ''; T ('==== ' + $x + ' ====') }
     $r = @{ Texto = ''; Pc = ''; Win = ''; Cpu = ''; Gpu = ''; Ram = ''; Erro = $null }
     try {
-        T ('Relatório do Misa Control ' + $a.Versao + ' - ' + (Get-Date -Format 'dd/MM/yyyy HH:mm'))
+        T ('Relatório do Cloud Boost ' + $a.Versao + ' - ' + (Get-Date -Format 'dd/MM/yyyy HH:mm'))
         T ('ID do PC: ' + $a.Id + '   Administrador: ' + $a.Admin)
         Sec 'COMPUTADOR'
         $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
@@ -10176,7 +10247,7 @@ $script:WorkRelatorio = {
         $bat = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($bat) { T ('Bateria: ' + $bat.EstimatedChargeRemaining + '%  (status ' + $bat.BatteryStatus + ')') } else { T 'Bateria: não tem' }
 
-        Sec 'O QUE O MISA CONSEGUE CONTROLAR AQUI'
+        Sec 'O QUE O CLOUD BOOST CONSEGUE CONTROLAR AQUI'
         $asus = 'não (sem o driver ATKACPI da ASUS)'
         try { $d = [Misa.Asus]::Dispositivo(); if ($d -ne 0) { $asus = 'sim (0x{0:X8})' -f $d } } catch {}
         T ('Ventoinha ASUS: ' + $asus)
@@ -10229,7 +10300,7 @@ function Get-BlocosRelatorio {
     $b = @()
     $l = @('Modo atual: ' + (Get-ModoAtual) + '   Resfriamento: ' + $(if (Test-Resfriando) { 'ligado' } else { 'desligado' }))
     $l += ('Pontuação: ' + (Get-Pontuacao))
-    $b += @{ T = 'MISA'; L = $l }
+    $b += @{ T = 'CLOUD BOOST'; L = $l }
     # O que o motor sabe deste PC e o que ele travou
     $l = @()
     $P = $script:PerfilPc
@@ -10246,7 +10317,7 @@ function Get-BlocosRelatorio {
     foreach ($t in $script:Tweaks) {
         $on = $false; try { $on = Test-TweakReal $t } catch {}
         $porMisa = Test-Path (Join-Path $script:BackupDir ($t.Id + '.xml'))
-        $l += ('{0} {1}{2}  [{3}]{4}' -f $(if ($on) { '[ligada] ' } else { '[  -   ] ' }), $t.Nome, $(if ($t.Rec) { ' (recomendada)' } else { '' }), $t.Id, $(if ($porMisa) { ' aplicada pelo Misa' } else { '' }))
+        $l += ('{0} {1}{2}  [{3}]{4}' -f $(if ($on) { '[ligada] ' } else { '[  -   ] ' }), $t.Nome, $(if ($t.Rec) { ' (recomendada)' } else { '' }), $t.Id, $(if ($porMisa) { ' aplicada pelo Cloud Boost' } else { '' }))
     }
     if ($script:SvcIgnorar) { $l += ('Serviços que o Windows não deixou mudar: ' + ($script:SvcIgnorar -join ', ')) }
     $b += @{ T = 'OTIMIZAÇÕES'; L = $l }
@@ -10276,8 +10347,8 @@ function Start-Relatorio([string]$Evento, [bool]$Salvar) {
         if ($script:RelSalvar) {
             # A Área de Trabalho costuma estar no OneDrive, que bloqueia programas abertos como
             # administrador ("Acesso negado"). Salva em Downloads (fora do OneDrive) ou na pasta
-            # do Misa, e já copia o texto para colar direto no WhatsApp.
-            $nome = 'Relatorio Misa Control ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt'
+            # do Cloud Boost, e já copia o texto para colar direto no WhatsApp.
+            $nome = 'Relatorio Cloud Boost ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt'
             $locais = @()
             try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; if ($dl -and $dl -notmatch 'OneDrive') { $locais += $dl } } catch {}
             $locais += (Join-Path $env:USERPROFILE 'Downloads')
@@ -10317,7 +10388,7 @@ function Update-RelAuto {
     # Primeira vez que o programa de testes existe: pergunta uma vez só
     if ($temUrl -and -not (Get-Config 'rel_perguntado' '') -and -not $script:ModoTeste -and $script:W.IsVisible) {
         Set-Config 'rel_perguntado' '1'
-        $sim = Confirmar 'O Misa Control está em fase de testes. Posso mandar uma vez por dia um relatório técnico deste PC (modelo, o que funcionou, temperatura, ganhos e erros) para a equipe melhorar o app? Não vai nome, senha nem arquivo seu. Dá para desligar quando quiser em Meu perfil.' 'Ajudar nos testes?' 'Sim, quero ajudar' 'Agora não'
+        $sim = Confirmar 'O Cloud Boost está em fase de testes. Posso mandar uma vez por dia um relatório técnico deste PC (modelo, o que funcionou, temperatura, ganhos e erros) para a equipe melhorar o app? Não vai nome, senha nem arquivo seu. Dá para desligar quando quiser em Meu perfil.' 'Ajudar nos testes?' 'Sim, quero ajudar' 'Agora não'
         if ($sim) { Set-Config 'rel_auto' '1'; $o.ChkRelAuto.IsChecked = $true; Start-Relatorio 'inicio' $false }
     }
 }
@@ -10579,7 +10650,7 @@ $script:WorkRaioX = {
             try { $inst += @(Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName } | ForEach-Object { [string]$_.DisplayName }) } catch {}
         }
         $pesados = @($inst | Where-Object { $_ -match 'WildTangent|Advanced SystemCare|Driver Booster|DriverEasy|Driver Easy|PC Cleaner|Reimage|Restoro|Glary|Wise Care|Avast Cleanup|AVG TuneUp|Norton Utilities|Segurazo|ByteFence|WebCompanion|Wave Browser|OneLaunch|Shift Browser' } | Select-Object -Unique)
-        if ($pesados.Count) { Add-Item 'atencao' ('Programas que pesam ou atrapalham: ' + (($pesados | Select-Object -First 4) -join ', ')) 'Vêm de fábrica ou de instalações "de carona" e ficam rodando à toa. Otimizadores e "atualizadores de driver" de terceiros brigam com o Misa e com o Windows.' 'apps' 'Abrir Programas instalados' }
+        if ($pesados.Count) { Add-Item 'atencao' ('Programas que pesam ou atrapalham: ' + (($pesados | Select-Object -First 4) -join ', ')) 'Vêm de fábrica ou de instalações "de carona" e ficam rodando à toa. Otimizadores e "atualizadores de driver" de terceiros brigam com o Cloud Boost e com o Windows.' 'apps' 'Abrir Programas instalados' }
 
         # ---------- 9. Vídeo ----------
         $S.Pct = 88; $S.Fase = 'Conferindo o vídeo...'
@@ -10952,7 +11023,7 @@ $script:UI.BtnJogoReparo.Add_Click({
 })
 
 # ================================================================
-#  PERGUNTE À MISA IA (conversa de verdade)
+#  PERGUNTE À CLOUD IA (conversa de verdade)
 #  Usa a API do Claude (Anthropic). Antes de cada conversa, monta um
 #  "retrato" técnico do PC (o mesmo do Relatório do PC + o último Raio-X)
 #  e manda junto, para a resposta falar do computador da pessoa.
@@ -10978,13 +11049,13 @@ function Set-ChaveIA([string]$Chave) {
 }
 
 $script:IaSistema = @'
-Você é a Misa IA, a assistente do Misa Control, um otimizador do Windows brasileiro.
+Você é a Cloud IA, a assistente do Cloud Boost, um otimizador do Windows brasileiro.
 Fale português do Brasil, de um jeito simples e direto, como um amigo que entende muito de computador.
 Você recebe abaixo um retrato técnico do PC da pessoa (peças, Windows, temperatura, o que está ligado, último Raio-X e erros). Use esses dados de verdade nas respostas: cite o modelo, a quantidade de RAM, a placa de vídeo, o que o Raio-X achou. Nunca invente peças ou números que não estão no retrato; se faltar um dado, diga que não sabe.
 Regras:
 - Seja honesta. Se uma peça não dá para trocar (processador e vídeo soldados em notebook), diga. Se um jogo não vai rodar bem, diga e explique o motivo.
 - Para upgrades, diga o que trocar primeiro, por quê, e uma faixa de preço aproximada no Brasil, avisando que preço muda.
-- Quando o Misa Control resolver a questão, indique a tela exata: Raio-X do PC, Otimizações, Inicialização, Limpeza, Manutenção, Drivers, Jogos, Monitor em tempo real, Prioridade de programas, Meu PC.
+- Quando o Cloud Boost resolver a questão, indique a tela exata: Raio-X do PC, Otimizações, Inicialização, Limpeza, Manutenção, Drivers, Jogos, Monitor em tempo real, Prioridade de programas, Meu PC.
 - Nada perigoso: não sugira desligar o antivírus sem colocar outro, nem mexer na BIOS sem explicar o risco, nem baixar programa de site duvidoso.
 - Respostas curtas: no máximo uns 8 parágrafos curtos ou uma lista. Sem tabelas. Pode usar listas com hífen.
 '@
@@ -11053,7 +11124,7 @@ function Add-BalaoIA([string]$Quem, [string]$Texto) {
     } else {
         $b.HorizontalAlignment = 'Left'; $b.Background = Brush '#1E1B14'; $b.BorderBrush = Brush '#4A4232'; $b.BorderThickness = '1'
         $sp = New-Object Windows.Controls.StackPanel
-        $rot = New-Tb 'MISA IA' 10.5 'SemiBold' '#E5B256'; $rot.Margin = '0,0,0,4'
+        $rot = New-Tb 'CLOUD IA' 10.5 'SemiBold' '#E5B256'; $rot.Margin = '0,0,0,4'
         [void]$sp.Children.Add($rot); [void]$sp.Children.Add($tb)
         $b.Child = $sp
     }
@@ -11131,9 +11202,9 @@ function Invoke-EnvioIA {
     $chave = Get-ChaveIA
     $script:IaPensando = $true
     $o.BtnIaEnviar.IsEnabled = $false; $o.BtnIaEnviar.Content = 'Pensando...'
-    $o.TxtIaStatus.Text = 'A Misa IA está pensando...'
+    $o.TxtIaStatus.Text = 'A Cloud IA está pensando...'
     $script:IaBalaoPensando = Add-BalaoIA 'ia' '...'
-    $sis = $script:IaSistema + "`n`nRETRATO DO PC (gerado agora pelo Misa Control):`n" + $script:IaContexto + "`n`n" + (Get-ContextoRaioX)
+    $sis = $script:IaSistema + "`n`nRETRATO DO PC (gerado agora pelo Cloud Boost):`n" + $script:IaContexto + "`n`n" + (Get-ContextoRaioX)
     $msgs = @($script:IaHist | Select-Object -Last 14)
     while ($msgs.Count -and $msgs[0].role -ne 'user') { $msgs = @($msgs | Select-Object -Skip 1) }
     Start-Async -Work $script:WorkIaPergunta -Arg @{ Chave = $chave; Modelo = $script:IaModelo; Sistema = $sis; Msgs = $msgs } -Done {
@@ -11178,7 +11249,7 @@ $script:UI.BtnIaChave.Add_Click({
     Set-ChaveIA $k
     $script:UI.TxtIaChave.Password = ''
     $script:UI.IaChaveCard.Visibility = 'Collapsed'
-    Show-Toast 'Misa IA ligada. Pode perguntar!'
+    Show-Toast 'Cloud IA ligada. Pode perguntar!'
     if (-not $script:IaContexto -and -not $script:IaLendo) { Start-ContextoIA }
 })
 
@@ -11243,7 +11314,7 @@ function New-ImagemTela3D {
     $m = New-Object Windows.Controls.TextBlock; $m.Text = 'M'; $m.FontSize = 104; $m.FontWeight = 'Bold'; $m.Foreground = Brush '#17140E'
     $m.HorizontalAlignment = 'Center'; $m.VerticalAlignment = 'Center'
     $logo.Child = $m
-    $t = New-Object Windows.Controls.TextBlock; $t.Text = 'Misa Control'; $t.FontSize = 40; $t.FontWeight = 'SemiBold'; $t.Foreground = Brush '#ECEEF2'
+    $t = New-Object Windows.Controls.TextBlock; $t.Text = 'Cloud Boost'; $t.FontSize = 40; $t.FontWeight = 'SemiBold'; $t.Foreground = Brush '#ECEEF2'
     $t.HorizontalAlignment = 'Center'; $t.Margin = '0,22,0,0'
     [void]$sp.Children.Add($logo); [void]$sp.Children.Add($t)
     [void]$g.Children.Add($sp)
@@ -11520,7 +11591,7 @@ $script:UI.BtnSugNunca.Add_Click({
     Set-Config 'sug_off' (($off | Select-Object -Unique) -join ',')
     Write-Log 'INFO' ('Sugestão desligada: ' + $r.Id)
     Hide-Sugestao
-    Show-Toast 'Combinado, não sugiro mais isso. Para voltar: Meu perfil > Sugestões da Misa IA.' 'info'
+    Show-Toast 'Combinado, não sugiro mais isso. Para voltar: Meu perfil > Sugestões da Cloud IA.' 'info'
 })
 
 $script:TimerSugestao = New-Object Windows.Threading.DispatcherTimer
@@ -12242,7 +12313,7 @@ $script:UI.BtnRedeDiag.Add_Click({ Start-RedeDiag })
 $script:ArqPerfisJogo = Join-Path $script:DataDir 'perfis_jogos.json'
 $script:ArqSessoesLab = Join-Path $script:DataDir 'sessoes_jogos.jsonl'
 $script:PerfisJogo = [ordered]@{
-    padrao       = @{ Nome = 'Padrão';       Modo = '';           Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Prioridade alta e memória limpa, sem trocar o modo. É o que o Misa sempre fez.' }
+    padrao       = @{ Nome = 'Padrão';       Modo = '';           Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Prioridade alta e memória limpa, sem trocar o modo. É o que o Cloud Boost sempre fez.' }
     competitivo  = @{ Nome = 'Competitivo';  Modo = 'turbo';      Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Resposta máxima: modo Turbo, prioridade alta e memória limpa. Melhor na tomada; esquenta mais.' }
     desempenho   = @{ Nome = 'Desempenho';   Modo = 'desempenho'; Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Modo Desempenho, prioridade alta e memória limpa. Bom equilíbrio entre FPS e temperatura.' }
     equilibrado  = @{ Nome = 'Equilibrado';  Modo = 'equilibrio'; Prio = 'AboveNormal'; Ram = $false; Medir = $true; Desc = 'Modo Equilíbrio e um pouco mais de prioridade. Para jogos leves ou na bateria.' }
@@ -12493,10 +12564,12 @@ $script:W.Add_SourceInitialized({
 })
 
 # Ícone da janela
-$ico = Join-Path $script:AppDir 'misa.ico'
+$ico = $script:IcoMarca
+if (-not (Test-Path $ico)) { $ico = Join-Path $script:AppDir 'misa.ico' }
 if (Test-Path $ico) { try { $script:W.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $ico)) } catch {} }
+Update-MarcaInstalada
 $script:UI.TxtVersao.Text = "versão $($script:Versao)" + $(if ($script:Beta) { ' beta' } else { '' })
-if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) · MODO TESTE"; $script:W.Title = 'Misa Control (modo teste)' }
+if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) · MODO TESTE"; $script:W.Title = 'Cloud Boost (modo teste)' }
 
 # ---------------- Visual RGB do Modo Gamer ----------------
 Set-VisualGamer ($script:TemaAtivo -eq 'gamer')
@@ -12527,7 +12600,7 @@ Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction 
 $script:Visitado['PagLimpeza'] = $true
 Start-ScanLimpeza
 
-# Inicialização em cache para as dicas da Misa IA
+# Inicialização em cache para as dicas da Cloud IA
 try {
     $script:StartupItens = @{}
     $i = 0

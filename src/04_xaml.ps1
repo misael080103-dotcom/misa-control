@@ -5,7 +5,7 @@ Set-Splash 'Montando a interface...'
 $script:XamlTexto = Convert-XamlDinamico @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Misa Control" Width="1280" Height="800" MinWidth="1100" MinHeight="680"
+        Title="Cloud Boost" Width="1280" Height="800" MinWidth="1100" MinHeight="680"
         WindowStartupLocation="CenterScreen" Background="#0E1013" FontFamily="Segoe UI" Foreground="#ECEEF2"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" RenderOptions.BitmapScalingMode="HighQuality" RenderOptions.ClearTypeHint="Enabled">
   <Window.Resources>
@@ -414,16 +414,24 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
-          <Border x:Name="LogoTile" Width="44" Height="44" CornerRadius="13" Background="{StaticResource Ouro}">
+          <Border x:Name="LogoTile" Width="44" Height="44" CornerRadius="13">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#5BD8FE" Offset="0"/><GradientStop Color="#1F6FE5" Offset="1"/></LinearGradientBrush>
+            </Border.Background>
             <Border.Effect>
-              <DropShadowEffect Color="#D9A441" BlurRadius="22" ShadowDepth="0" Opacity="0.35"/>
+              <DropShadowEffect Color="#2F8CFE" BlurRadius="22" ShadowDepth="0" Opacity="0.4"/>
             </Border.Effect>
-            <Path Data="M 11,31 L 11,13 L 22,24 L 33,13 L 33,31" Stroke="#17140E" StrokeThickness="4.2"
-                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Grid Width="44" Height="44">
+              <Ellipse Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,18.5,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FEFEFE"/>
+              <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FEFEFE"/>
+              <Path Data="M 23.5,29.2 L 23.5,19.8 M 19.6,23.6 L 23.5,19.6 L 27.4,23.6" Stroke="#1F6FE5" StrokeThickness="2.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Grid>
           </Border>
           <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
             <TextBlock FontSize="19" Foreground="#FFFFFF">
-              <Run Text="Misa" FontWeight="Bold"/><Run Text=" Control" FontWeight="Light" Foreground="#E5B256"/>
+              <Run Text="Cloud" FontWeight="Bold"/><Run Text=" Boost" FontWeight="Light" Foreground="#3C9BFE"/>
             </TextBlock>
             <TextBlock x:Name="TxtVersao" Text="versão 2.0" FontSize="11" Foreground="#6E7684" Margin="1,1,0,0"/>
           </StackPanel>
@@ -457,7 +465,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavPainel" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Painel" IsChecked="True"/>
             <RadioButton x:Name="NavPC" Style="{StaticResource Nav}" Tag="&#xE7F4;" Content="Meu PC e Check-up"/>
             <RadioButton x:Name="NavRaioX" Style="{StaticResource Nav}" Tag="&#xE721;" Content="Raio-X do PC"/>
-            <RadioButton x:Name="NavIA" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Misa IA"/>
+            <RadioButton x:Name="NavIA" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Cloud IA"/>
             <RadioButton x:Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Monitor em tempo real"/>
             <TextBlock Text="OTIMIZAR" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Otimizações"/>
@@ -527,7 +535,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="22" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,20,0" VerticalAlignment="Center">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="IaTexto" Text="" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -545,7 +553,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock x:Name="SugIcone" Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#5AA9F0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Text="SUGESTÃO DA MISA IA" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
+                  <TextBlock Text="SUGESTÃO DA CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
                   <TextBlock x:Name="SugTitulo" Text="" FontSize="14.5" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="SugTexto" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
                 </StackPanel>
@@ -1016,7 +1024,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,16,0">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="TwIaTexto" Text="Analisando o seu uso..." FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,10" LineHeight="20"/>
                   <WrapPanel>
                     <RadioButton x:Name="TwFiltroTodos" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="todos" Content="Todas" IsChecked="True"/>
@@ -1046,7 +1054,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,16,0">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="IaStartupTexto" Text="" FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
                 <Button x:Name="BtnIaStartup" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Desligar sugeridos" VerticalAlignment="Center"/>
@@ -1083,7 +1091,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== PRIORIDADE ========== -->
           <StackPanel x:Name="PagPrio" Visibility="Collapsed">
             <TextBlock Text="Prioridade de programas" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Quando o processador está ocupado, o Windows decide quem vai primeiro na fila. Aqui você coloca os seus programas importantes na frente. Fica gravado no Windows: vale sempre que o programa abrir, mesmo com o Misa Control fechado." Style="{StaticResource Sub}"/>
+            <TextBlock Text="Quando o processador está ocupado, o Windows decide quem vai primeiro na fila. Aqui você coloca os seus programas importantes na frente. Fica gravado no Windows: vale sempre que o programa abrir, mesmo com o Cloud Boost fechado." Style="{StaticResource Sub}"/>
             <Border x:Name="PrioIaCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Visibility="Collapsed">
               <StackPanel>
                 <StackPanel Orientation="Horizontal">
@@ -1091,7 +1099,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                   <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                    <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                     <TextBlock Text="Programas do seu PC que ganham com prioridade" FontSize="14.5" FontWeight="SemiBold"/>
                   </StackPanel>
                 </StackPanel>
@@ -1203,11 +1211,11 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== INSTALAR ========== -->
           <!-- ========== DRIVERS ========== -->
           <StackPanel x:Name="PagIA" Visibility="Collapsed">
-            <TextBlock Text="Pergunte à Misa IA" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Converse sobre o seu PC como numa conversa normal. A Misa IA já conhece as peças, a temperatura, o Raio-X e as otimizações deste computador." Style="{StaticResource Sub}"/>
+            <TextBlock Text="Pergunte à Cloud IA" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Converse sobre o seu PC como numa conversa normal. A Cloud IA já conhece as peças, a temperatura, o Raio-X e as otimizações deste computador." Style="{StaticResource Sub}"/>
             <Border x:Name="IaChaveCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14" Visibility="Collapsed">
               <StackPanel>
-                <TextBlock Text="Ligar a Misa IA" Style="{StaticResource Secao}"/>
+                <TextBlock Text="Ligar a Cloud IA" Style="{StaticResource Secao}"/>
                 <TextBlock Text="A conversa usa a inteligência artificial do Claude, da Anthropic, que cobra por uso (centavos por pergunta). Crie uma chave em console.anthropic.com > API Keys, cole aqui e pronto. A chave fica guardada protegida pelo Windows, só nesta conta." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
                 <DockPanel>
                   <Button x:Name="BtnIaSite" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Criar chave" Margin="10,0,0,0"/>
@@ -1263,7 +1271,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     </Border>
                   </Grid>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                    <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                     <TextBlock x:Name="RxTitulo" Text="Pronto para examinar o seu PC" FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0"/>
                     <TextBlock x:Name="RxResumo" Text="Deixe os programas que você usa abertos, como no dia a dia, para a medição ser real." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                   </StackPanel>
@@ -1291,7 +1299,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   </TextBlock>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="TxtDrvIa" Text="Lendo os drivers do seu PC..." FontSize="13.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
@@ -1480,11 +1488,12 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkCorModo" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Cor acompanha o modo" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock Text="Economia verde, Equilíbrio azul, Desempenho amarelo, Turbo vermelho e Gamer RGB." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Text="Economia verde, Equilíbrio azul Cloud, Desempenho amarelo, Turbo vermelho e Gamer RGB." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
                 <TextBlock Text="COR FIXA (quando a cor não acompanha o modo)" Style="{StaticResource Rotulo}" Margin="0,0,0,8"/>
                 <WrapPanel>
+                  <RadioButton x:Name="CorCloud" Style="{StaticResource Amostra}" Tag="#2F8CFE" ToolTip="Cloud (padrão)"/>
                   <RadioButton x:Name="CorOuro" Style="{StaticResource Amostra}" Tag="#D9A442" ToolTip="Ouro"/>
                   <RadioButton x:Name="CorCiano" Style="{StaticResource Amostra}" Tag="#22C3DD" ToolTip="Ciano"/>
                   <RadioButton x:Name="CorEsmeralda" Style="{StaticResource Amostra}" Tag="#2FC97D" ToolTip="Esmeralda"/>
@@ -1502,7 +1511,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <DockPanel Margin="0,16,0,0">
                   <CheckBox x:Name="ChkSugestoes" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
-                    <TextBlock Text="Sugestões da Misa IA no Painel" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock Text="Sugestões da Cloud IA no Painel" FontSize="13.5" FontWeight="SemiBold"/>
                     <TextBlock Text="Quando fizer sentido (bateria baixa, PC quente, memória cheia, DAW ou jogo aberto), aparece uma sugestão no Painel. Nada muda sem você clicar. Ligar de novo traz de volta as sugestões que você calou." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
@@ -1510,7 +1519,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkBandeja" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Continuar na bandeja ao fechar" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock Text="Fechando a janela, o Misa Control fica perto do relógio cuidando do PC (memória automática, jogos e ganhos) sem pesar. Para sair de vez: botão direito no ícone &gt; Sair." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Text="Fechando a janela, o Cloud Boost fica perto do relógio cuidando do PC (memória automática, jogos e ganhos) sem pesar. Para sair de vez: botão direito no ícone &gt; Sair." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
               </StackPanel>
@@ -1520,7 +1529,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <DockPanel>
                 <Button x:Name="BtnAtualizar" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Procurar atualização" Margin="0" VerticalAlignment="Center"/>
                 <StackPanel Margin="0,0,16,0">
-                  <TextBlock x:Name="TxtAtuTitulo" Text="Misa Control" FontSize="14" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="TxtAtuTitulo" Text="Cloud Boost" FontSize="14" FontWeight="SemiBold"/>
                   <TextBlock x:Name="TxtAtuInfo" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel>
               </DockPanel>
@@ -1531,7 +1540,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <DockPanel>
                   <Button x:Name="BtnRelatorio" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Gerar relatório" Margin="0" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
-                    <TextBlock Text="Como o Misa está funcionando neste PC" FontSize="14" FontWeight="SemiBold"/>
+                    <TextBlock Text="Como o Cloud Boost está funcionando neste PC" FontSize="14" FontWeight="SemiBold"/>
                     <TextBlock Text="Salva um arquivo na pasta Downloads com o PC, o que está ligado, os ganhos medidos e os erros, e já copia o texto. É só colar no WhatsApp de quem cuida do app. Não leva nome, senha nem arquivos seus." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                   </StackPanel>
                 </DockPanel>
@@ -1539,7 +1548,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkRelAuto" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Enviar o relatório sozinho (programa de testes)" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="TxtRelAuto" Text="Uma vez por dia o mesmo relatório vai direto para a equipe do Misa, sem você precisar fazer nada." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock x:Name="TxtRelAuto" Text="Uma vez por dia o mesmo relatório vai direto para a equipe do Cloud Boost, sem você precisar fazer nada." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
               </StackPanel>
@@ -1795,7 +1804,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   </Border>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="Jogo não abre? Falta arquivo?" Style="{StaticResource Secao}"/>
-                    <TextBlock x:Name="TxtJogoReparo" Text="Erros como &quot;VCRUNTIME140.dll não encontrado&quot;, &quot;d3dx9_43.dll&quot; ou &quot;xinput1_3.dll&quot; são peças do Windows que o jogo espera e não vieram junto. O Misa procura no registro do Windows quais arquivos faltaram e instala os pacotes oficiais da Microsoft que trazem eles." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="TxtJogoReparo" Text="Erros como &quot;VCRUNTIME140.dll não encontrado&quot;, &quot;d3dx9_43.dll&quot; ou &quot;xinput1_3.dll&quot; são peças do Windows que o jogo espera e não vieram junto. O Cloud Boost procura no registro do Windows quais arquivos faltaram e instala os pacotes oficiais da Microsoft que trazem eles." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
                   </StackPanel>
                   <Button x:Name="BtnJogoReparo" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Procurar e corrigir" Margin="16,0,0,0" VerticalAlignment="Center"/>
                 </Grid>
@@ -1816,7 +1825,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkAutoJogo" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Otimizar sozinho quando um jogo abrir" Style="{StaticResource Secao}"/>
-                    <TextBlock Text="Com o Misa Control aberto (mesmo fechado na bandeja), qualquer jogo da lista ganha prioridade alta e memória limpa assim que abre." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <TextBlock Text="Com o Cloud Boost aberto (mesmo fechado na bandeja), qualquer jogo da lista ganha prioridade alta e memória limpa assim que abre." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
                   </StackPanel>
                 </DockPanel>
                 <WrapPanel Margin="0,16,0,0">
@@ -1862,7 +1871,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== FORMATAÇÃO ========== -->
           <StackPanel x:Name="PagFormatacao" Visibility="Collapsed">
             <TextBlock Text="Formatação guiada" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="O passo a passo para formatar do jeito certo, sem perder nada. A Misa IA olha o seu PC e adapta cada etapa." Style="{StaticResource Sub}"/>
+            <TextBlock Text="O passo a passo para formatar do jeito certo, sem perder nada. A Cloud IA olha o seu PC e adapta cada etapa." Style="{StaticResource Sub}"/>
             <Border Style="{StaticResource Card}" BorderBrush="#4A4232">
               <Grid>
                 <Grid.ColumnDefinitions>
@@ -1873,7 +1882,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,0,0">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="FormIa" Text="Analisando o seu PC..." FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
               </Grid>

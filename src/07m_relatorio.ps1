@@ -1,6 +1,6 @@
 ﻿# ================================================================
 #  RELATÓRIO DO PC (programa de testes)
-#  Um arquivo de texto com o PC, o que o Misa conseguiu fazer nele, os ganhos
+#  Um arquivo de texto com o PC, o que o Cloud Boost conseguiu fazer nele, os ganhos
 #  medidos e os erros. Pode ser gerado à mão (botão) ou, com permissão,
 #  enviado sozinho uma vez por dia para a planilha da equipe.
 #  Não leva nome de usuário, senhas, arquivos nem nada pessoal.
@@ -12,7 +12,7 @@ $script:WorkRelatorio = {
     function Sec([string]$x) { T ''; T ('==== ' + $x + ' ====') }
     $r = @{ Texto = ''; Pc = ''; Win = ''; Cpu = ''; Gpu = ''; Ram = ''; Erro = $null }
     try {
-        T ('Relatório do Misa Control ' + $a.Versao + ' - ' + (Get-Date -Format 'dd/MM/yyyy HH:mm'))
+        T ('Relatório do Cloud Boost ' + $a.Versao + ' - ' + (Get-Date -Format 'dd/MM/yyyy HH:mm'))
         T ('ID do PC: ' + $a.Id + '   Administrador: ' + $a.Admin)
         Sec 'COMPUTADOR'
         $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
@@ -34,7 +34,7 @@ $script:WorkRelatorio = {
         $bat = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($bat) { T ('Bateria: ' + $bat.EstimatedChargeRemaining + '%  (status ' + $bat.BatteryStatus + ')') } else { T 'Bateria: não tem' }
 
-        Sec 'O QUE O MISA CONSEGUE CONTROLAR AQUI'
+        Sec 'O QUE O CLOUD BOOST CONSEGUE CONTROLAR AQUI'
         $asus = 'não (sem o driver ATKACPI da ASUS)'
         try { $d = [Misa.Asus]::Dispositivo(); if ($d -ne 0) { $asus = 'sim (0x{0:X8})' -f $d } } catch {}
         T ('Ventoinha ASUS: ' + $asus)
@@ -87,7 +87,7 @@ function Get-BlocosRelatorio {
     $b = @()
     $l = @('Modo atual: ' + (Get-ModoAtual) + '   Resfriamento: ' + $(if (Test-Resfriando) { 'ligado' } else { 'desligado' }))
     $l += ('Pontuação: ' + (Get-Pontuacao))
-    $b += @{ T = 'MISA'; L = $l }
+    $b += @{ T = 'CLOUD BOOST'; L = $l }
     # O que o motor sabe deste PC e o que ele travou
     $l = @()
     $P = $script:PerfilPc
@@ -104,7 +104,7 @@ function Get-BlocosRelatorio {
     foreach ($t in $script:Tweaks) {
         $on = $false; try { $on = Test-TweakReal $t } catch {}
         $porMisa = Test-Path (Join-Path $script:BackupDir ($t.Id + '.xml'))
-        $l += ('{0} {1}{2}  [{3}]{4}' -f $(if ($on) { '[ligada] ' } else { '[  -   ] ' }), $t.Nome, $(if ($t.Rec) { ' (recomendada)' } else { '' }), $t.Id, $(if ($porMisa) { ' aplicada pelo Misa' } else { '' }))
+        $l += ('{0} {1}{2}  [{3}]{4}' -f $(if ($on) { '[ligada] ' } else { '[  -   ] ' }), $t.Nome, $(if ($t.Rec) { ' (recomendada)' } else { '' }), $t.Id, $(if ($porMisa) { ' aplicada pelo Cloud Boost' } else { '' }))
     }
     if ($script:SvcIgnorar) { $l += ('Serviços que o Windows não deixou mudar: ' + ($script:SvcIgnorar -join ', ')) }
     $b += @{ T = 'OTIMIZAÇÕES'; L = $l }
@@ -134,8 +134,8 @@ function Start-Relatorio([string]$Evento, [bool]$Salvar) {
         if ($script:RelSalvar) {
             # A Área de Trabalho costuma estar no OneDrive, que bloqueia programas abertos como
             # administrador ("Acesso negado"). Salva em Downloads (fora do OneDrive) ou na pasta
-            # do Misa, e já copia o texto para colar direto no WhatsApp.
-            $nome = 'Relatorio Misa Control ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt'
+            # do Cloud Boost, e já copia o texto para colar direto no WhatsApp.
+            $nome = 'Relatorio Cloud Boost ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt'
             $locais = @()
             try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; if ($dl -and $dl -notmatch 'OneDrive') { $locais += $dl } } catch {}
             $locais += (Join-Path $env:USERPROFILE 'Downloads')
@@ -175,7 +175,7 @@ function Update-RelAuto {
     # Primeira vez que o programa de testes existe: pergunta uma vez só
     if ($temUrl -and -not (Get-Config 'rel_perguntado' '') -and -not $script:ModoTeste -and $script:W.IsVisible) {
         Set-Config 'rel_perguntado' '1'
-        $sim = Confirmar 'O Misa Control está em fase de testes. Posso mandar uma vez por dia um relatório técnico deste PC (modelo, o que funcionou, temperatura, ganhos e erros) para a equipe melhorar o app? Não vai nome, senha nem arquivo seu. Dá para desligar quando quiser em Meu perfil.' 'Ajudar nos testes?' 'Sim, quero ajudar' 'Agora não'
+        $sim = Confirmar 'O Cloud Boost está em fase de testes. Posso mandar uma vez por dia um relatório técnico deste PC (modelo, o que funcionou, temperatura, ganhos e erros) para a equipe melhorar o app? Não vai nome, senha nem arquivo seu. Dá para desligar quando quiser em Meu perfil.' 'Ajudar nos testes?' 'Sim, quero ajudar' 'Agora não'
         if ($sim) { Set-Config 'rel_auto' '1'; $o.ChkRelAuto.IsChecked = $true; Start-Relatorio 'inicio' $false }
     }
 }

@@ -1,4 +1,4 @@
-# ================================================================
+﻿# ================================================================
 #  GAMING SUITE + LATENCY LAB
 #  Perfis por jogo: aplicados quando o jogo abre, desfeitos quando fecha
 #  (o modo de antes volta; a prioridade morre junto com o jogo).
@@ -8,7 +8,7 @@
 $script:ArqPerfisJogo = Join-Path $script:DataDir 'perfis_jogos.json'
 $script:ArqSessoesLab = Join-Path $script:DataDir 'sessoes_jogos.jsonl'
 $script:PerfisJogo = [ordered]@{
-    padrao       = @{ Nome = 'Padrão';       Modo = '';           Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Prioridade alta e memória limpa, sem trocar o modo. É o que o Misa sempre fez.' }
+    padrao       = @{ Nome = 'Padrão';       Modo = '';           Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Prioridade alta e memória limpa, sem trocar o modo. É o que o Cloud Boost sempre fez.' }
     competitivo  = @{ Nome = 'Competitivo';  Modo = 'turbo';      Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Resposta máxima: modo Turbo, prioridade alta e memória limpa. Melhor na tomada; esquenta mais.' }
     desempenho   = @{ Nome = 'Desempenho';   Modo = 'desempenho'; Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Modo Desempenho, prioridade alta e memória limpa. Bom equilíbrio entre FPS e temperatura.' }
     equilibrado  = @{ Nome = 'Equilibrado';  Modo = 'equilibrio'; Prio = 'AboveNormal'; Ram = $false; Medir = $true; Desc = 'Modo Equilíbrio e um pouco mais de prioridade. Para jogos leves ou na bateria.' }

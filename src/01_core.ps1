@@ -1,5 +1,5 @@
 ﻿# ================================================================
-#  MISA CONTROL v3.8.1 - Otimizador do Windows de Misael Rodrigues
+#  CLOUD BOOST (antigo Misa Control) - Otimizador do Windows de Misael Rodrigues
 #  Feito do zero por Misael Rodrigues. Tudo que ele aplica pode ser desfeito.
 #  Requer Windows 10/11 e PowerShell 5.1 (já vem no Windows).
 # ================================================================
@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.8.1'
+$script:Versao = '5.0'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -24,7 +24,7 @@ if (-not $Teste -and -not $principal.IsInRole([Security.Principal.WindowsBuiltIn
     exit
 }
 
-# ---------- Um Misa Control por vez ----------
+# ---------- Um Cloud Boost por vez ----------
 # Se já estiver aberto (mesmo escondido na bandeja), só pede para a janela aparecer e sai.
 $script:EvMostrar = $null
 if (-not $Teste) { try {
@@ -80,9 +80,11 @@ function Set-Config([string]$Nome, [string]$Valor) {
 $script:Modo = Get-Config 'modo' 'equilibrio'
 $script:Tema = Get-Config 'tema' 'escuro'
 if ($script:Tema -notin @('escuro', 'claro')) { $script:Tema = 'escuro' }
-$script:Destaque = Get-Config 'destaque' 'ouro'
+$script:Destaque = Get-Config 'destaque' 'cloud'
+# Marca Cloud Boost: quem estava no dourado antigo (padrão da marca anterior) passa para o Cloud uma vez
+if ((Get-Config 'marca_cloud' '') -ne '1') { if ($script:Destaque -eq 'ouro') { $script:Destaque = 'cloud'; Set-Config 'destaque' 'cloud' }; Set-Config 'marca_cloud' '1' }
 # Cada modo tem a sua cor (pode desligar no perfil e usar uma cor fixa)
-$script:CorDoModo = @{ economia = 'verde'; equilibrio = 'azul'; desempenho = 'amarelo'; turbo = 'vermelho'; gamer = 'gamer' }
+$script:CorDoModo = @{ economia = 'verde'; equilibrio = 'cloud'; desempenho = 'amarelo'; turbo = 'vermelho'; gamer = 'gamer' }
 function Get-VisualDoModo([string]$Modo) {
     if ($Modo -eq 'gamer') { return @('gamer', 'gamer') }
     $d = $script:Destaque
@@ -93,6 +95,7 @@ $v0 = Get-VisualDoModo $script:Modo
 $script:TemaAtivo = $v0[0]; $script:DestaqueAtivo = $v0[1]
 
 $script:Destaques = @{
+    cloud     = @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F')
     ouro      = @('D9A441', 'E5B256', 'F2C46A', 'C98E2C', '17140E')
     ciano     = @('22C3DD', '4FD4EA', '6FE3F5', '1495AE', '04161A')
     esmeralda = @('2FC97D', '52D894', '74E6AB', '1F9A5E', '04170D')
@@ -127,7 +130,7 @@ function Mix-Cor([string]$A, [string]$B, [double]$t) {
     return ('{0:X2}{1:X2}{2:X2}' -f [int]($rb + ($ra - $rb) * $t), [int]($gb + ($ga - $gb) * $t), [int]($bb + ($ba - $bb) * $t))
 }
 function Initialize-Tema {
-    $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['ouro'] }
+    $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['cloud'] }
     $card = '16191E'; $base = @{}
     if ($script:TemaAtivo -eq 'claro') { $card = 'FFFFFF'; $base = $script:MapaClaro }
     if ($script:TemaAtivo -eq 'gamer') { $card = '12101F'; $base = $script:MapaGamer }
@@ -212,25 +215,32 @@ $script:XamlSplash = Convert-Cores @'
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
         <Grid Width="92" Height="92" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
           <Grid.RenderTransform><ScaleTransform x:Name="Escala" ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
-          <Ellipse x:Name="Brilho" Width="130" Height="130" Margin="-19" Fill="#D9A441" Opacity="0.3">
+          <Ellipse x:Name="Brilho" Width="130" Height="130" Margin="-19" Fill="#2F8CFE" Opacity="0.3">
             <Ellipse.Effect><BlurEffect Radius="40"/></Ellipse.Effect>
           </Ellipse>
           <Border CornerRadius="26">
             <Border.Background>
               <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#F2C46A" Offset="0"/><GradientStop Color="#C98E2C" Offset="1"/>
+                <GradientStop Color="#5BD8FE" Offset="0"/><GradientStop Color="#1F6FE5" Offset="1"/>
               </LinearGradientBrush>
             </Border.Background>
-            <Path Data="M 24,64 L 24,29 L 46,51 L 68,29 L 68,64" Stroke="#17140E" StrokeThickness="8.5"
-                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Viewbox Width="92" Height="92">
+            <Grid Width="44" Height="44">
+              <Ellipse Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,18.5,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FEFEFE"/>
+              <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FEFEFE"/>
+              <Path Data="M 23.5,29.2 L 23.5,19.8 M 19.6,23.6 L 23.5,19.6 L 27.4,23.6" Stroke="#1F6FE5" StrokeThickness="2.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Grid>
+            </Viewbox>
           </Border>
         </Grid>
         <TextBlock x:Name="Nome" FontSize="28" Foreground="#ECEEF2" HorizontalAlignment="Center" Margin="0,22,0,0" Opacity="0">
-          <Run Text="Misa" FontWeight="Bold"/><Run Text=" Control" FontWeight="Light" Foreground="#E5B256"/>
+          <Run Text="Cloud" FontWeight="Bold"/><Run Text=" Boost" FontWeight="Light" Foreground="#3C9BFE"/>
         </TextBlock>
         <TextBlock x:Name="Status" Text="Preparando..." FontSize="12.5" Foreground="#8B93A1" HorizontalAlignment="Center" Margin="0,6,0,18"/>
         <Border Width="260" Height="4" CornerRadius="2" Background="#23272F" ClipToBounds="True">
-          <Border Width="90" HorizontalAlignment="Left" CornerRadius="2" Background="#D9A441">
+          <Border Width="90" HorizontalAlignment="Left" CornerRadius="2" Background="#2F8CFE">
             <Border.RenderTransform><TranslateTransform x:Name="Corredor" X="-90"/></Border.RenderTransform>
           </Border>
         </Border>
@@ -506,7 +516,7 @@ function Write-ErroLog($ex) {
 trap {
     Write-ErroLog ($_.Exception.Message + "`r`n" + $_.InvocationInfo.PositionMessage)
     $script:SplashSync.Fechar = $true
-    [void][System.Windows.MessageBox]::Show("O Misa Control encontrou um erro e precisa fechar:`n`n" + $_.Exception.Message + "`n`nDetalhes em %LOCALAPPDATA%\MisaControl\erro.log", 'Misa Control', 'OK', 'Error')
+    [void][System.Windows.MessageBox]::Show("O Cloud Boost encontrou um erro e precisa fechar:`n`n" + $_.Exception.Message + "`n`nDetalhes em %LOCALAPPDATA%\MisaControl\erro.log", 'Cloud Boost', 'OK', 'Error')
     [Environment]::Exit(1)
 }
 

@@ -1,5 +1,5 @@
 ﻿# ================================================================
-#  MISA IA (assistente offline) + FORMATAÇÃO GUIADA
+#  CLOUD IA (assistente offline) + FORMATAÇÃO GUIADA
 #  Tudo é analisado aqui no PC: nada sai da máquina.
 # ================================================================
 $script:IaResultado = $null
@@ -142,7 +142,7 @@ $script:UI.BtnIaFechar.Add_Click({
 })
 $script:UI.BtnIaVer.Add_Click({
     $r = $script:IaResultado
-    if (-not $r) { Avisar 'Ainda estou analisando o PC. Tente de novo em alguns segundos.' 'Misa IA' 'info'; return }
+    if (-not $r) { Avisar 'Ainda estou analisando o PC. Tente de novo em alguns segundos.' 'Cloud IA' 'info'; return }
     $l = @()
     $l += 'Como você usa o PC (pelos programas instalados e usados nos últimos 14 dias):'
     $l += ''
@@ -158,7 +158,7 @@ $script:UI.BtnIaVer.Add_Click({
     $dicas = @(Get-IaDicas)
     if ($dicas.Count -gt 0) { $l += ''; $l += 'O que eu faria agora:'; foreach ($x in $dicas) { $l += ('•  ' + $x) } }
     $l += ''; $l += ('{0} programas instalados analisados. Nada sai do seu PC.' -f @($r.Programas).Count)
-    Avisar ($l -join "`n") 'Análise da Misa IA' 'info'
+    Avisar ($l -join "`n") 'Análise da Cloud IA' 'info'
 })
 
 function Get-ExesPerfil([string]$Cat) {
@@ -181,11 +181,11 @@ $script:UI.BtnIaPerfil.Add_Click({
         'criacao'  { $plano += 'Modo Desempenho'; if ($exes.Count) { $plano += ('Prioridade acima do normal para: ' + ($exes -join ', ')) } }
         'trabalho' { $plano += 'Modo Equilíbrio (rápido e econômico)'; $plano += 'Sugestões de programas para tirar da inicialização' }
     }
-    $plano += ('Salvar tudo como o perfil "' + $script:CategoriasUso[$cat].Nome + ' (Misa IA)"')
+    $plano += ('Salvar tudo como o perfil "' + $script:CategoriasUso[$cat].Nome + ' (Cloud IA)"')
     if (-not (Confirmar (($plano | ForEach-Object { '•  ' + $_ }) -join "`n") 'Montar seu perfil?' 'Montar perfil')) { return }
     $script:IaCat = $cat; $script:IaExes = $exes
     Show-Toast 'Montando seu perfil...' 'info'
-    Start-PontoRestauracao 'Misa Control - perfil da Misa IA' {
+    Start-PontoRestauracao 'Cloud Boost - perfil da Cloud IA' {
         param($ok)
         $cat = $script:IaCat
         $n = Invoke-Recomendados
@@ -200,7 +200,7 @@ $script:UI.BtnIaPerfil.Add_Click({
             Write-Historico 'Prioridade Acima do normal' $e
         }
         Update-Score | Out-Null
-        $nomePerfil = $script:CategoriasUso[$cat].Nome + ' (Misa IA)'
+        $nomePerfil = $script:CategoriasUso[$cat].Nome + ' (Cloud IA)'
         $ids = @($script:Tweaks | Where-Object { Test-Tweak $_ } | ForEach-Object { $_.Id })
         $obj = [ordered]@{ Nome = $nomePerfil; Data = (Get-Date).ToString('dd/MM/yyyy HH:mm'); Ids = $ids }
         $seguro = ($nomePerfil -replace '[\\/:*?"<>|]', '_')
@@ -249,7 +249,7 @@ $script:Etapas = @(
        D = 'Copie para um HD externo, pendrive ou nuvem: Área de Trabalho, Documentos, Imagens, Vídeos, Músicas e Downloads. Formatar apaga o disco do Windows inteiro.'
        B = @(@('Ver tamanho das pastas', 'tamanhos'), @('Abrir minha pasta', 'abrir_usuario')) },
     @{ Id = 'lista'; T = 'Salve a lista dos seus programas'
-       D = 'Gere o arquivo de reinstalação (fica na pasta Downloads) e copie junto com o backup. Depois de formatar, o Misa Control reinstala tudo sozinho a partir dele.'
+       D = 'Gere o arquivo de reinstalação (fica na pasta Downloads) e copie junto com o backup. Depois de formatar, o Cloud Boost reinstala tudo sozinho a partir dele.'
        B = @(, @('Gerar arquivo de reinstalação', 'exportar')) },
     @{ Id = 'licencas'; T = 'Anote logins e licenças'
        D = 'Programas pagos pedem conta ou serial de novo. Confira também se o Windows volta ativado sozinho.'
@@ -264,7 +264,7 @@ $script:Etapas = @(
        D = 'Com o pendrive conectado, ligue o PC apertando a tecla do menu de boot e escolha o pendrive. Na instalação, escolha "Personalizada", apague só as partições do disco onde está o Windows e instale no espaço não alocado.'
        B = @() },
     @{ Id = 'depois'; T = 'Depois de instalar'
-       D = 'Conecte à internet, rode o Windows Update e instale os drivers. Então abra o Misa Control: ele aplica o Boost, tira o bloatware e reinstala seus programas.'
+       D = 'Conecte à internet, rode o Windows Update e instale os drivers. Então abra o Cloud Boost: ele aplica o Boost, tira o bloatware e reinstala seus programas.'
        B = @(@('Preparar o Windows agora', 'preparar'), @('Reinstalar do arquivo', 'importar'), @('Abrir o Windows Update', 'windows_update')) }
 )
 $script:FormDicas = @{}
@@ -322,7 +322,7 @@ function Get-RecomendacaoWindows($r) {
     if ($ed) { $t += " $ed, porque $porque." } else { $t += ', na mesma edição que você usa hoje (Home ou Pro), para ativar sozinho.' }
     if ($gb -gt 0) { $t += " Com $gb GB de RAM ele roda " + $(if ($gb -ge 8) { 'bem.' } else { 'no limite: feche programas pesados.' }) }
     $t += "`nHome ou Pro? No desempenho é igual. O Pro só acrescenta BitLocker, Área de Trabalho Remota e máquinas virtuais (Hyper-V)."
-    $t += "`nEvite Windows " + [char]0x201C + 'leve' + [char]0x201D + ' modificado (Tiny11, Ghost Spectre, versões "Lite"): vêm de sites não oficiais, podem trazer vírus e param de receber atualizações de segurança. O Windows oficial com o Misa Control fica tão leve quanto, e dá para desfazer tudo.'
+    $t += "`nEvite Windows " + [char]0x201C + 'leve' + [char]0x201D + ' modificado (Tiny11, Ghost Spectre, versões "Lite"): vêm de sites não oficiais, podem trazer vírus e param de receber atualizações de segurança. O Windows oficial com o Cloud Boost fica tão leve quanto, e dá para desfazer tudo.'
     return $t
 }
 function Set-FormDica([string]$Id) {
@@ -414,11 +414,11 @@ function Invoke-AcaoFormatacao([string]$Acao, $Botao) {
         'exportar' {
             if (-not $script:Winget) { try { $script:Winget = (Get-Command winget -ErrorAction Stop).Source } catch {} }
             $desk = Get-PastaSegura
-            $txt = Join-Path $desk 'Misa Control - lista de programas.txt'
+            $txt = Join-Path $desk 'Cloud Boost - lista de programas.txt'
             $lista = @(); if ($script:IaResultado) { $lista = @($script:IaResultado.Programas) }
             Set-Content -LiteralPath $txt -Value (@("Programas instalados em $env:COMPUTERNAME - $((Get-Date).ToString('dd/MM/yyyy'))", '') + $lista) -Encoding UTF8
             if ($script:Winget) {
-                $json = Join-Path $desk 'Misa Control - reinstalar programas.json'
+                $json = Join-Path $desk 'Cloud Boost - reinstalar programas.json'
                 [void](Start-Tarefa 'Gerando o arquivo de reinstalação' ("& '{0}' export -o '{1}' --accept-source-agreements" -f $script:Winget, $json) {
                     Show-Toast 'Arquivos salvos na pasta Downloads: a lista completa (.txt) e o arquivo de reinstalação (.json). Copie os dois junto com o backup.'
                 })
@@ -470,7 +470,7 @@ function Start-PrepararWindows {
     $o.BoostLista.Children.Clear()
     $o.BoostResultado.Visibility = 'Collapsed'; $o.BtnBoostOk.Visibility = 'Collapsed'; $o.BoostNota.Text = ''
     $o.BoostOverlay.Visibility = 'Visible'
-    Start-PontoRestauracao 'Misa Control - pos-formatacao' {
+    Start-PontoRestauracao 'Cloud Boost - pos-formatacao' {
         param($ok)
         $o = $script:UI
         if ($ok) { Add-BoostLinha 'Ponto de restauração criado' } else { Add-BoostLinha 'Ponto de restauração não criado agora' 'aviso' }

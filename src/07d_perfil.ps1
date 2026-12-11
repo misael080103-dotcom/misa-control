@@ -129,7 +129,7 @@ function Load-PerfilCabecalho {
     if ($o.PerfBadges.Children.Count -eq 0) { [void]$o.PerfBadges.Children.Add((New-Tb 'Use o app para ganhar conquistas.' 12.5 'Normal' '#6E7684')) }
     # Aparência atual
     $o.TemaEscuro.IsChecked = ($script:Tema -eq 'escuro'); $o.TemaClaro.IsChecked = ($script:Tema -eq 'claro')
-    $mapa = @{ ouro = 'CorOuro'; ciano = 'CorCiano'; esmeralda = 'CorEsmeralda'; rubi = 'CorRubi'; roxo = 'CorRoxo' }
+    $mapa = @{ cloud = 'CorCloud'; ouro = 'CorOuro'; ciano = 'CorCiano'; esmeralda = 'CorEsmeralda'; rubi = 'CorRubi'; roxo = 'CorRoxo' }
     if ($mapa.ContainsKey($script:Destaque)) { $o[$mapa[$script:Destaque]].IsChecked = $true }
     $o.ChkCorModo.IsChecked = ((Get-Config 'corpormodo' '1') -eq '1')
     $o.ChkEfeitos.IsChecked = ((Get-Config 'efeitos' '1') -eq '1')
@@ -172,7 +172,7 @@ function Set-Aparencia([string]$Chave, [string]$Valor) {
     Load-PerfilCabecalho
 }
 foreach ($n in @('TemaEscuro', 'TemaClaro')) { $script:UI[$n].Add_Click({ Set-Aparencia 'tema' ([string]$this.Tag) }) }
-$script:CoresBotoes = @{ CorOuro = 'ouro'; CorCiano = 'ciano'; CorEsmeralda = 'esmeralda'; CorRubi = 'rubi'; CorRoxo = 'roxo' }
+$script:CoresBotoes = @{ CorCloud = 'cloud'; CorOuro = 'ouro'; CorCiano = 'ciano'; CorEsmeralda = 'esmeralda'; CorRubi = 'rubi'; CorRoxo = 'roxo' }
 foreach ($n in $script:CoresBotoes.Keys) { $script:UI[$n].Add_Click({ Set-Aparencia 'destaque' $script:CoresBotoes[$this.Name] }) }
 
 $script:UI.ChkCorModo.Add_Click({
@@ -181,8 +181,8 @@ $script:UI.ChkCorModo.Add_Click({
     if ($vis[0] -ne $script:TemaAtivo -or $vis[1] -ne $script:DestaqueAtivo) { Switch-Tema $vis[0] $vis[1] }
 })
 $script:UI.ChkBandeja.Add_Click({
-    if ($this.IsChecked) { Set-Config 'bandeja' '1'; Show-Toast 'Ao fechar, o Misa Control fica na bandeja cuidando do PC.' 'info' }
-    else { Set-Config 'bandeja' '0'; Show-Toast 'Ao fechar, o Misa Control sai de vez.' 'info' }
+    if ($this.IsChecked) { Set-Config 'bandeja' '1'; Show-Toast 'Ao fechar, o Cloud Boost fica na bandeja cuidando do PC.' 'info' }
+    else { Set-Config 'bandeja' '0'; Show-Toast 'Ao fechar, o Cloud Boost sai de vez.' 'info' }
 })
 $script:UI.ChkEfeitos.Add_Click({
     if ($this.IsChecked) { Set-Config 'efeitos' '1' } else { Set-Config 'efeitos' '0' }

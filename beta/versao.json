@@ -1,6 +1,6 @@
 {
-  "versao": "4.8.1",
+  "versao": "5.0",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "F4B1D73051890CA8A92BD6B776FD0C5BC10C2BBF0F10A9D4C257EE6307DE3800",
-  "notas": "Beta 4.8.1: corrige o erro de cor (\"O token não é válido\") nos cartões de resumo do Histórico de desempenho."
+  "sha256": "F013B6D3ABA12CDD8DEFA1A0A4F8E349CA264DAE4307B4A600DBD3D832CEBAE5",
+  "notas": "Beta 5.0 (Etapa E): o Misa Control agora é Cloud Boost. Logo e ícone novos, cores azul, ciano e branco, e a Cloud IA. Seus ajustes, perfis e histórico continuam iguais."
 }

@@ -65,7 +65,7 @@ function Render-Catalogo {
     $p.Children.Clear()
     $script:Tiles = @{}
     if (-not $script:Winget) {
-        $script:UI.TxtWinget.Text = 'O winget não foi encontrado. Instale o "Instalador de Aplicativo" (App Installer) pela Microsoft Store e abra o Misa Control de novo.'
+        $script:UI.TxtWinget.Text = 'O winget não foi encontrado. Instale o "Instalador de Aplicativo" (App Installer) pela Microsoft Store e abra o Cloud Boost de novo.'
     }
     $cats = @(); foreach ($c in $script:Catalogo) { if ($cats -notcontains $c.Cat) { $cats += $c.Cat } }
     foreach ($cat in $cats) {

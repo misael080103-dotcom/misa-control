@@ -1,15 +1,15 @@
 ﻿# ================================================================
 #  PERMISSÕES DO MISA CONTROL (roda uma vez, como administrador,
 #  chamado pelo instalador depois que a pessoa aceita no Windows)
-#  - "Misa Control": abre sempre como administrador sem o Windows
+#  - "Cloud Boost": abre sempre como administrador sem o Windows
 #    perguntar de novo (tarefa com privilégio máximo, só para este usuário)
-#  - "Misa Control - Iniciar com o Windows": abre na bandeja ao entrar
+#  - "Cloud Boost - Iniciar com o Windows": abre na bandeja ao entrar
 # ================================================================
 param([string]$Destino, [string]$Usuario, [int]$Admin = 1, [int]$Iniciar = 1)
 $ErrorActionPreference = 'Stop'
 $log = Join-Path $env:TEMP 'misa_permissoes.log'
 try {
-    # Fecha o Misa Control se estiver aberto (inclusive escondido na bandeja), para atualizar
+    # Fecha o Cloud Boost se estiver aberto (inclusive escondido na bandeja), para atualizar
     Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
         Where-Object { [string]$_.CommandLine -match 'MisaControl\.ps1' } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

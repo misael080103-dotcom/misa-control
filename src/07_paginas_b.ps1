@@ -427,7 +427,7 @@ $script:UI.BtnPerfMax.Add_Click({
         Set-Perfil (@($script:Tweaks | Where-Object { $_.Rec } | ForEach-Object { $_.Id }) + @('transparencia', 'inicio_rapido', 'apps_fundo')) 'Desempenho máximo'
     }
 })
-$script:UI.BtnPerfOrig.Add_Click({ if (Confirmar 'Desfaz tudo o que o Misa Control aplicou nas otimizações.' 'Voltar ao Windows original?' 'Voltar ao original') { Set-Perfil @() 'Windows original' } })
+$script:UI.BtnPerfOrig.Add_Click({ if (Confirmar 'Desfaz tudo o que o Cloud Boost aplicou nas otimizações.' 'Voltar ao Windows original?' 'Voltar ao original') { Set-Perfil @() 'Windows original' } })
 
 function Load-Perfis {
     $p = $script:UI.PerfisPanel
@@ -447,7 +447,7 @@ function Load-Perfis {
         }))
         [void]$bt.Children.Add((New-Btn 'Exportar' $false $a.FullName {
             $dlg = New-Object Microsoft.Win32.SaveFileDialog
-            $dlg.Filter = 'Perfil Misa Control (*.json)|*.json'; $dlg.FileName = [IO.Path]::GetFileName($this.Tag)
+            $dlg.Filter = 'Perfil Cloud Boost (*.json)|*.json'; $dlg.FileName = [IO.Path]::GetFileName($this.Tag)
             if ($dlg.ShowDialog() -eq $true) { Copy-Item -LiteralPath $this.Tag -Destination $dlg.FileName -Force; Set-Status 'Perfil exportado.' }
         }))
         $bx = New-Btn 'Excluir' $false $a.FullName {
@@ -474,7 +474,7 @@ $script:UI.BtnPerfSalvar.Add_Click({
 })
 $script:UI.BtnPerfImport.Add_Click({
     $dlg = New-Object Microsoft.Win32.OpenFileDialog
-    $dlg.Filter = 'Perfil Misa Control (*.json)|*.json'
+    $dlg.Filter = 'Perfil Cloud Boost (*.json)|*.json'
     if ($dlg.ShowDialog() -ne $true) { return }
     try {
         $j = Get-Content -LiteralPath $dlg.FileName -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -482,7 +482,7 @@ $script:UI.BtnPerfImport.Add_Click({
         Copy-Item -LiteralPath $dlg.FileName -Destination (Join-Path $script:PerfilDir ([IO.Path]::GetFileName($dlg.FileName))) -Force
         Load-Perfis
         Set-Status 'Perfil importado.'
-    } catch { Avisar 'Esse arquivo não é um perfil do Misa Control.' 'Arquivo inválido' 'erro' }
+    } catch { Avisar 'Esse arquivo não é um perfil do Cloud Boost.' 'Arquivo inválido' 'erro' }
 })
 
 # ---------------- RESTAURAÇÃO ----------------
@@ -623,14 +623,14 @@ $script:UI.RestFiltroTudo.Add_Click({ Load-Historico })
 $script:UI.RestFiltroVolta.Add_Click({ Load-Historico })
 $script:UI.BtnRestExportar.Add_Click({
     try {
-        $l = @('Registro de alterações do Misa Control - ' + (Get-Date).ToString('dd/MM/yyyy HH:mm'), '')
+        $l = @('Registro de alterações do Cloud Boost - ' + (Get-Date).ToString('dd/MM/yyyy HH:mm'), '')
         foreach ($e in @(Get-Diario 5000)) {
             $l += ('[{0}] {1} | {2}: {3} | resultado: {4}{5}' -f $e.data, $e.cat, $e.acao, $e.item, $e.resultado, $(if ($e.desfeito) { ' | DESFEITO' } else { '' }))
             if (Format-Valor $e.antes) { $l += ('    antes:  ' + ((Format-Valor $e.antes) -replace "`n", ' ; ')) }
             if (Format-Valor $e.depois) { $l += ('    depois: ' + ((Format-Valor $e.depois) -replace "`n", ' ; ')) }
             if ($e.obs) { $l += ('    obs:    ' + $e.obs) }
         }
-        $arq = Join-Path (Get-PastaSegura) ('Registro Misa Control ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt')
+        $arq = Join-Path (Get-PastaSegura) ('Registro Cloud Boost ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt')
         [IO.File]::WriteAllLines($arq, $l, (New-Object Text.UTF8Encoding $true))
         Start-Process explorer.exe ('/select,"' + $arq + '"')
         Show-Toast ('Registro salvo em ' + (Split-Path $arq -Parent) + '.')
@@ -640,7 +640,7 @@ $script:UI.BtnRestUndoAll.Add_Click($script:BtnUndoAllAcao)
 $script:UI.BtnRestPonto.Add_Click({
     $script:UI.BtnRestPonto.IsEnabled = $false
     Show-Toast 'Criando ponto de restauração...' 'info'
-    Start-PontoRestauracao 'Misa Control - ponto manual' {
+    Start-PontoRestauracao 'Cloud Boost - ponto manual' {
         param($ok)
         $script:UI.BtnRestPonto.IsEnabled = $true
         if ($ok) { Show-Toast 'Ponto de restauração criado.' } else { Avisar 'O Windows não conseguiu criar o ponto agora.' 'Não deu certo' 'aviso' }

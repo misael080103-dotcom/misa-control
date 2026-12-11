@@ -18,10 +18,12 @@ $script:W.Add_SourceInitialized({
 })
 
 # Ícone da janela
-$ico = Join-Path $script:AppDir 'misa.ico'
+$ico = $script:IcoMarca
+if (-not (Test-Path $ico)) { $ico = Join-Path $script:AppDir 'misa.ico' }
 if (Test-Path $ico) { try { $script:W.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $ico)) } catch {} }
+Update-MarcaInstalada
 $script:UI.TxtVersao.Text = "versão $($script:Versao)" + $(if ($script:Beta) { ' beta' } else { '' })
-if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) · MODO TESTE"; $script:W.Title = 'Misa Control (modo teste)' }
+if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) · MODO TESTE"; $script:W.Title = 'Cloud Boost (modo teste)' }
 
 # ---------------- Visual RGB do Modo Gamer ----------------
 Set-VisualGamer ($script:TemaAtivo -eq 'gamer')
@@ -52,7 +54,7 @@ Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction 
 $script:Visitado['PagLimpeza'] = $true
 Start-ScanLimpeza
 
-# Inicialização em cache para as dicas da Misa IA
+# Inicialização em cache para as dicas da Cloud IA
 try {
     $script:StartupItens = @{}
     $i = 0

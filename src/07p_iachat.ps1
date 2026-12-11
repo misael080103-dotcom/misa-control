@@ -1,5 +1,5 @@
 ﻿# ================================================================
-#  PERGUNTE À MISA IA (conversa de verdade)
+#  PERGUNTE À CLOUD IA (conversa de verdade)
 #  Usa a API do Claude (Anthropic). Antes de cada conversa, monta um
 #  "retrato" técnico do PC (o mesmo do Relatório do PC + o último Raio-X)
 #  e manda junto, para a resposta falar do computador da pessoa.
@@ -25,13 +25,13 @@ function Set-ChaveIA([string]$Chave) {
 }
 
 $script:IaSistema = @'
-Você é a Misa IA, a assistente do Misa Control, um otimizador do Windows brasileiro.
+Você é a Cloud IA, a assistente do Cloud Boost, um otimizador do Windows brasileiro.
 Fale português do Brasil, de um jeito simples e direto, como um amigo que entende muito de computador.
 Você recebe abaixo um retrato técnico do PC da pessoa (peças, Windows, temperatura, o que está ligado, último Raio-X e erros). Use esses dados de verdade nas respostas: cite o modelo, a quantidade de RAM, a placa de vídeo, o que o Raio-X achou. Nunca invente peças ou números que não estão no retrato; se faltar um dado, diga que não sabe.
 Regras:
 - Seja honesta. Se uma peça não dá para trocar (processador e vídeo soldados em notebook), diga. Se um jogo não vai rodar bem, diga e explique o motivo.
 - Para upgrades, diga o que trocar primeiro, por quê, e uma faixa de preço aproximada no Brasil, avisando que preço muda.
-- Quando o Misa Control resolver a questão, indique a tela exata: Raio-X do PC, Otimizações, Inicialização, Limpeza, Manutenção, Drivers, Jogos, Monitor em tempo real, Prioridade de programas, Meu PC.
+- Quando o Cloud Boost resolver a questão, indique a tela exata: Raio-X do PC, Otimizações, Inicialização, Limpeza, Manutenção, Drivers, Jogos, Monitor em tempo real, Prioridade de programas, Meu PC.
 - Nada perigoso: não sugira desligar o antivírus sem colocar outro, nem mexer na BIOS sem explicar o risco, nem baixar programa de site duvidoso.
 - Respostas curtas: no máximo uns 8 parágrafos curtos ou uma lista. Sem tabelas. Pode usar listas com hífen.
 '@
@@ -100,7 +100,7 @@ function Add-BalaoIA([string]$Quem, [string]$Texto) {
     } else {
         $b.HorizontalAlignment = 'Left'; $b.Background = Brush '#1E1B14'; $b.BorderBrush = Brush '#4A4232'; $b.BorderThickness = '1'
         $sp = New-Object Windows.Controls.StackPanel
-        $rot = New-Tb 'MISA IA' 10.5 'SemiBold' '#E5B256'; $rot.Margin = '0,0,0,4'
+        $rot = New-Tb 'CLOUD IA' 10.5 'SemiBold' '#E5B256'; $rot.Margin = '0,0,0,4'
         [void]$sp.Children.Add($rot); [void]$sp.Children.Add($tb)
         $b.Child = $sp
     }
@@ -178,9 +178,9 @@ function Invoke-EnvioIA {
     $chave = Get-ChaveIA
     $script:IaPensando = $true
     $o.BtnIaEnviar.IsEnabled = $false; $o.BtnIaEnviar.Content = 'Pensando...'
-    $o.TxtIaStatus.Text = 'A Misa IA está pensando...'
+    $o.TxtIaStatus.Text = 'A Cloud IA está pensando...'
     $script:IaBalaoPensando = Add-BalaoIA 'ia' '...'
-    $sis = $script:IaSistema + "`n`nRETRATO DO PC (gerado agora pelo Misa Control):`n" + $script:IaContexto + "`n`n" + (Get-ContextoRaioX)
+    $sis = $script:IaSistema + "`n`nRETRATO DO PC (gerado agora pelo Cloud Boost):`n" + $script:IaContexto + "`n`n" + (Get-ContextoRaioX)
     $msgs = @($script:IaHist | Select-Object -Last 14)
     while ($msgs.Count -and $msgs[0].role -ne 'user') { $msgs = @($msgs | Select-Object -Skip 1) }
     Start-Async -Work $script:WorkIaPergunta -Arg @{ Chave = $chave; Modelo = $script:IaModelo; Sistema = $sis; Msgs = $msgs } -Done {
@@ -225,6 +225,6 @@ $script:UI.BtnIaChave.Add_Click({
     Set-ChaveIA $k
     $script:UI.TxtIaChave.Password = ''
     $script:UI.IaChaveCard.Visibility = 'Collapsed'
-    Show-Toast 'Misa IA ligada. Pode perguntar!'
+    Show-Toast 'Cloud IA ligada. Pode perguntar!'
     if (-not $script:IaContexto -and -not $script:IaLendo) { Start-ContextoIA }
 })

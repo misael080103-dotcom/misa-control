@@ -111,7 +111,7 @@ $script:WorkPC = {
 
     $plano = (powercfg /getactivescheme | Out-String)
     $nomePlano = ''; $mp = [regex]::Match($plano, '\((.+)\)'); if ($mp.Success) { $nomePlano = $mp.Groups[1].Value }
-    if ($plano -match 'Econom|saver') { Add-Check 'aviso' 'Plano de energia em economia' ("Plano ativo: {0}. Use o plano Misa Desempenho nas Otimizações." -f $nomePlano) }
+    if ($plano -match 'Econom|saver') { Add-Check 'aviso' 'Plano de energia em economia' ("Plano ativo: {0}. Troque para o modo Equilíbrio ou Desempenho (Modo atual, no canto de baixo do menu)." -f $nomePlano) }
     else { Add-Check 'ok' 'Plano de energia' ("Ativo: {0}" -f $nomePlano) }
 
     foreach ($g in $gpus) {
@@ -135,7 +135,7 @@ $script:WorkPC = {
 
     $rp = $null; try { $rp = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -ErrorAction Stop).RPSessionInterval } catch {}
     if ($rp -eq 1) { Add-Check 'ok' 'Proteção do Sistema ligada' 'Pontos de restauração funcionando.' }
-    else { Add-Check 'aviso' 'Proteção do Sistema desligada' 'Clique em "Criar ponto agora" no Painel: o Misa Control liga a proteção no disco C:.' }
+    else { Add-Check 'aviso' 'Proteção do Sistema desligada' 'Clique em "Criar ponto agora" no Painel: o Cloud Boost liga a proteção no disco C:.' }
 
     if (-not $cs.AutomaticManagedPagefile) { Add-Check 'aviso' 'Memória virtual configurada à mão' 'Se não foi você que mudou, volte para "Gerenciar automaticamente". Tamanho errado causa travamentos.' }
 
@@ -382,7 +382,7 @@ function Undo-Tudo {
     return $n
 }
 $script:BtnUndoAllAcao = {
-    if (-not (Confirmar "Todas as otimizações do Misa Control voltam para como o Windows estava antes, e o modo de desempenho volta para Equilíbrio." 'Desfazer tudo?' 'Desfazer tudo')) { return }
+    if (-not (Confirmar "Todas as otimizações do Cloud Boost voltam para como o Windows estava antes, e o modo de desempenho volta para Equilíbrio." 'Desfazer tudo?' 'Desfazer tudo')) { return }
     if (-not (Enter-Operacao 'Desfazer tudo')) { return }
     try {
     $n = Undo-Tudo
@@ -452,7 +452,7 @@ function Load-Startup {
         $grupos[$info.V] += , @($chave, $it, $info)
     }
     $titulos = @{
-        esperar = @('Podem esperar você abrir', 'A Misa IA sugere desligar: não fazem falta logo que o PC liga.', '#E5B256')
+        esperar = @('Podem esperar você abrir', 'A Cloud IA sugere desligar: não fazem falta logo que o PC liga.', '#E5B256')
         decide  = @('Você decide', 'Úteis para alguns, dispensáveis para outros.', '#5AA9F0')
         manter  = @('Melhor deixar ligados', 'Drivers, segurança e coisas que você usa todo dia.', '#3DD68C')
     }
@@ -590,7 +590,7 @@ $script:UI.BtnBloatRemover.Add_Click({
         foreach ($b in $script:BloatSel) {
             Write-Historico 'App removido' $b.Nome
             $res = 'ok'; if ($r -and @($r.Falha) -contains $b.Pkg) { $res = 'falhou' } elseif ($r -and @($r.Ok) -notcontains $b.Pkg) { $res = 'parcial' }
-            [void](Add-Diario 'Apps' $b.Nome 'Removido' 'instalado' $(if ($res -eq 'ok') { 'removido' } else { 'não removido' }) $res $null 'Não volta pelo Misa: reinstale pela Microsoft Store se sentir falta.')
+            [void](Add-Diario 'Apps' $b.Nome 'Removido' 'instalado' $(if ($res -eq 'ok') { 'removido' } else { 'não removido' }) $res $null 'Não volta pelo Cloud Boost: reinstale pela Microsoft Store se sentir falta.')
         }
         $n = 0; if ($r) { $n = $r.N }
         Show-Toast "$n apps removidos."

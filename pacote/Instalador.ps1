@@ -6,7 +6,7 @@
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
-$Versao   = '4.8'
+$Versao   = '5.0'
 $Origem   = Split-Path -Parent $PSCommandPath
 $Destino  = Join-Path $env:LOCALAPPDATA 'MisaControl\app'
 $ChaveDes = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MisaControl'
@@ -22,12 +22,12 @@ if (-not $Instalada -and (Test-Path (Join-Path $Destino 'MisaControl.ps1'))) {
 [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Instalar o Misa Control" Width="580" Height="700" WindowStartupLocation="CenterScreen"
+        Title="Instalar o Cloud Boost" Width="580" Height="700" WindowStartupLocation="CenterScreen"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         FontFamily="Segoe UI Variable Text, Segoe UI" UseLayoutRounding="True">
   <Window.Resources>
     <LinearGradientBrush x:Key="Ouro" StartPoint="0,0" EndPoint="1,1">
-      <GradientStop Color="#F2C46A" Offset="0"/><GradientStop Color="#D9A441" Offset="0.55"/><GradientStop Color="#C98E2C" Offset="1"/>
+      <GradientStop Color="#5BD8FF" Offset="0"/><GradientStop Color="#2F8CFF" Offset="0.55"/><GradientStop Color="#1F6FE6" Offset="1"/>
     </LinearGradientBrush>
     <Style x:Key="BtnOuro" TargetType="Button">
       <Setter Property="Foreground" Value="#17140E"/><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="Bold"/>
@@ -76,8 +76,8 @@ if (-not $Instalada -and (Test-Path (Join-Path $Destino 'MisaControl.ps1'))) {
             </StackPanel>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="caixa" Property="Background" Value="#D9A441"/>
-                <Setter TargetName="caixa" Property="BorderBrush" Value="#D9A441"/>
+                <Setter TargetName="caixa" Property="Background" Value="#2F8CFF"/>
+                <Setter TargetName="caixa" Property="BorderBrush" Value="#2F8CFF"/>
                 <Setter TargetName="v" Property="Visibility" Value="Visible"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -115,11 +115,17 @@ if (-not $Instalada -and (Test-Path (Join-Path $Destino 'MisaControl.ps1'))) {
             <Border.RenderTransform><ScaleTransform x:Name="HaloEsc" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
           </Border>
           <Border CornerRadius="26" Background="{StaticResource Ouro}">
-            <TextBlock Text="M" FontSize="56" FontWeight="Black" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-4,0,0"/>
+            <Viewbox Width="96" Height="96"><Grid Width="44" Height="44">
+              <Ellipse Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,18.5,0,0" Fill="#FFFFFF"/>
+              <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FFFFFF"/>
+              <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FFFFFF"/>
+              <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FFFFFF"/>
+              <Path Data="M 23.5,29.2 L 23.5,19.8 M 19.6,23.6 L 23.5,19.6 L 27.4,23.6" Stroke="#1F6FE6" StrokeThickness="2.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            </Grid></Viewbox>
           </Border>
         </Grid>
         <TextBlock HorizontalAlignment="Center" FontSize="30" FontWeight="Bold" Foreground="#F6F7F9">
-          <Run Text="Misa"/><Run Text=" Control" Foreground="#E5B256" FontWeight="SemiBold"/>
+          <Run Text="Cloud"/><Run Text=" Boost" Foreground="#3C9BFE" FontWeight="SemiBold"/>
         </TextBlock>
         <TextBlock x:Name="TxtVersao" HorizontalAlignment="Center" FontSize="13" Foreground="#8B93A1" Margin="0,4,0,0"/>
         <TextBlock x:Name="TxtSub" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="13.5" Foreground="#AAB1BD" Margin="0,16,0,0"
@@ -129,9 +135,9 @@ if (-not $Instalada -and (Test-Path (Join-Path $Destino 'MisaControl.ps1'))) {
         <Border x:Name="Opcoes" CornerRadius="14" Background="#16191E" BorderBrush="#23272F" BorderThickness="1" Padding="20,18,20,8" Margin="0,24,0,0">
           <StackPanel>
             <CheckBox x:Name="ChkDesktop" Style="{StaticResource Marca}" Content="Criar atalho na Área de Trabalho" IsChecked="True"/>
-            <CheckBox x:Name="ChkAbrir" Style="{StaticResource Marca}" Content="Abrir o Misa Control quando terminar" IsChecked="True"/>
+            <CheckBox x:Name="ChkAbrir" Style="{StaticResource Marca}" Content="Abrir o Cloud Boost quando terminar" IsChecked="True"/>
             <Border Height="1" Background="#23272F" Margin="0,2,0,14"/>
-            <TextBlock Text="PERMISSÕES" FontSize="11" FontWeight="Bold" Foreground="#E5B256" Margin="0,0,0,10"/>
+            <TextBlock Text="PERMISSÕES" FontSize="11" FontWeight="Bold" Foreground="#58A9FF" Margin="0,0,0,10"/>
             <CheckBox x:Name="ChkAdmin" Style="{StaticResource Marca}" Content="Abrir sempre como administrador, sem o Windows perguntar toda vez" IsChecked="True"/>
             <CheckBox x:Name="ChkIniciar" Style="{StaticResource Marca}" Content="Iniciar com o Windows (fica na bandeja cuidando do PC)" IsChecked="True"/>
             <TextBlock x:Name="TxtLocal" FontSize="11.5" Foreground="#6E7684" TextWrapping="Wrap" Margin="0,0,0,10"/>
@@ -182,11 +188,11 @@ function New-Anim([double]$De, [double]$Para, [int]$Ms) {
 if ($Instalada) {
     $UI.TxtVersao.Text = "Versão $Versao  ·  você tem a $Instalada instalada"
     $UI.BtnInstalar.Content = 'Atualizar'
-    $UI.TxtSub.Text = 'Seus ajustes, perfis, jogos e histórico continuam como estão. Feche o Misa Control antes de atualizar.'
+    $UI.TxtSub.Text = 'Seus ajustes, perfis, jogos e histórico continuam como estão. Feche o Cloud Boost antes de atualizar.'
 } else {
     $UI.TxtVersao.Text = "Versão $Versao  ·  Windows 10 e 11"
 }
-$UI.TxtLocal.Text = "O Misa Control precisa de acesso de administrador para mexer em energia, serviços, memória e drivers. Com as permissões marcadas, o Windows pergunta uma única vez agora e nunca mais. Instala só para você, em $Destino."
+$UI.TxtLocal.Text = "O Cloud Boost precisa de acesso de administrador para mexer em energia, serviços, memória e drivers. Com as permissões marcadas, o Windows pergunta uma única vez agora e nunca mais. Instala só para você, em $Destino."
 
 # Halo do logo respirando (só nesta janela, para quando instala)
 $h = New-Anim 1 1.12 1600; $h.AutoReverse = $true; $h.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
@@ -217,9 +223,9 @@ foreach ($n in $Nomes) {
 function Set-Etapa([int]$i, [string]$Estado) {
     $l = $script:Linhas[$i]
     switch ($Estado) {
-        'rodando' { $l[0].Text = [string][char]0xEA3A; $l[0].Foreground = '#E5B256'; $l[1].Foreground = '#ECEEF2' }
+        'rodando' { $l[0].Text = [string][char]0xEA3A; $l[0].Foreground = '#58A9FF'; $l[1].Foreground = '#ECEEF2' }
         'ok'      { $l[0].Text = [string][char]0xE73E; $l[0].Foreground = '#3DD68C'; $l[1].Foreground = '#AAB1BD' }
-        'aviso'   { $l[0].Text = [string][char]0xE7BA; $l[0].Foreground = '#E5B256'; $l[1].Foreground = '#AAB1BD' }
+        'aviso'   { $l[0].Text = [string][char]0xE7BA; $l[0].Foreground = '#58A9FF'; $l[1].Foreground = '#AAB1BD' }
     }
     $UI.TxtEtapa.Text = $Nomes[$i] + '...'
     $larg = $UI.Progresso.ActualWidth
@@ -260,16 +266,17 @@ function Invoke-Atalhos {
     $ps1 = Join-Path $Destino 'MisaControl.ps1'
     $s = New-Object -ComObject WScript.Shell
     $pastas = @(Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs')
-    $desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Misa Control.lnk'
+    $desk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Cloud Boost.lnk'
     if ($UI.ChkDesktop.IsChecked) { $pastas += [Environment]::GetFolderPath('Desktop') }
     elseif (Test-Path $desk) { Remove-Item -LiteralPath $desk -Force -ErrorAction SilentlyContinue }
+    foreach ($p in @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'), [Environment]::GetFolderPath('Desktop'))) { Remove-Item -LiteralPath (Join-Path $p 'Misa Control.lnk') -Force -ErrorAction SilentlyContinue }
     foreach ($p in $pastas) {
-        $l = $s.CreateShortcut((Join-Path $p 'Misa Control.lnk'))
+        $l = $s.CreateShortcut((Join-Path $p 'Cloud Boost.lnk'))
         if (Test-Path $exe) { $l.TargetPath = $exe; $l.Arguments = '' }
         else { $l.TargetPath = 'powershell.exe'; $l.Arguments = '-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "' + $ps1 + '"' }
         $l.IconLocation = (Join-Path $Destino 'misa.ico') + ',0'
         $l.WorkingDirectory = $Destino
-        $l.Description = 'Misa Control - otimizador do Windows'
+        $l.Description = 'Cloud Boost - otimizador do Windows'
         $l.Save()
     }
     if (Test-Path $exe) { $script:Alvo = $exe } else { $script:Alvo = $ps1 }
@@ -279,7 +286,7 @@ function Invoke-Registrar {
     $des = Join-Path $Destino 'Desinstalar.ps1'
     $kb = [int](((Get-ChildItem -LiteralPath $Destino -File | Measure-Object -Property Length -Sum).Sum) / 1KB)
     $vals = @{
-        DisplayName = 'Misa Control'; DisplayVersion = $Versao; Publisher = 'Misael Rodrigues'
+        DisplayName = 'Cloud Boost'; DisplayVersion = $Versao; Publisher = 'Misael Rodrigues'
         DisplayIcon = (Join-Path $Destino 'misa.ico'); InstallLocation = $Destino
         InstallDate = (Get-Date).ToString('yyyyMMdd')
         UninstallString = ('powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "' + $des + '"')
@@ -340,14 +347,14 @@ function Show-Fim {
     $a = New-Object Windows.Media.Animation.DoubleAnimation(0.3, 1, (New-Object Windows.Duration ([TimeSpan]::FromMilliseconds(480)))); $a.EasingFunction = $e
     $UI.OkEsc.BeginAnimation([Windows.Media.ScaleTransform]::ScaleXProperty, $a)
     $UI.OkEsc.BeginAnimation([Windows.Media.ScaleTransform]::ScaleYProperty, $a)
-    if ($Instalada) { $UI.TxtFim.Text = "Atualizado para a $Versao!" } else { $UI.TxtFim.Text = 'Misa Control instalado!' }
+    if ($Instalada) { $UI.TxtFim.Text = "Atualizado para a $Versao!" } else { $UI.TxtFim.Text = 'Cloud Boost instalado!' }
     $txt = 'Ele está no Menu Iniciar'
     if ($UI.ChkDesktop.IsChecked) { $txt += ' e na Área de Trabalho' }
     $txt += '. Para fixar na barra de tarefas: abra, clique com o botão direito no ícone e "Fixar na barra de tarefas".'
     if ($script:Erros.Count -gt 0) { $txt += "`n`n" + ($script:Erros -join "`n") }
     $UI.TxtFimSub.Text = $txt
     $UI.BtnCancelar.Content = 'Fechar'; $UI.BtnCancelar.IsEnabled = $true
-    $UI.BtnInstalar.Content = 'Abrir o Misa Control'; $UI.BtnInstalar.IsEnabled = $true
+    $UI.BtnInstalar.Content = 'Abrir o Cloud Boost'; $UI.BtnInstalar.IsEnabled = $true
     $script:Terminou = $true
     if ($UI.ChkAbrir.IsChecked) {
         # Mostra o "pronto" por um instante e abre o app
@@ -366,12 +373,12 @@ function Start-App {
 
 $UI.BtnInstalar.Add_Click({
     if ($script:Terminou) { if ($script:TimerAbrir) { $script:TimerAbrir.Stop() }; Start-App; $W.Close(); return }
-    # Avisa se o Misa Control está aberto (a atualização vale depois de reabrir)
+    # Avisa se o Cloud Boost está aberto (a atualização vale depois de reabrir)
     $aberto = $false
     try { $m = [System.Threading.Mutex]::OpenExisting('Local\MisaControl_Instancia', [System.Security.AccessControl.MutexRights]::Synchronize); $m.Dispose(); $aberto = $true } catch {}
-    if (-not $aberto) { $aberto = (@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq 'Misa Control' }).Count -gt 0) }
+    if (-not $aberto) { $aberto = (@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -in @('Misa Control', 'Cloud Boost') }).Count -gt 0) }
     if ($aberto -and -not $UI.ChkAdmin.IsChecked -and -not $UI.ChkIniciar.IsChecked) {
-        $r = [Windows.MessageBox]::Show('O Misa Control está aberto. Feche ele antes (botão direito no ícone perto do relógio > Sair) para a nova versão valer.' + "`n`nJá fechei, continuar?", 'Misa Control', 'YesNo', 'Information')
+        $r = [Windows.MessageBox]::Show('O Cloud Boost está aberto. Feche ele antes (botão direito no ícone perto do relógio > Sair) para a nova versão valer.' + "`n`nJá fechei, continuar?", 'Cloud Boost', 'YesNo', 'Information')
         if ($r -ne 'Yes') { return }
     }
     $script:Rodando = $true

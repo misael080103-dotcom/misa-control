@@ -419,9 +419,9 @@ function Undo-Tweak($t) {
     $res = 'ok'; $obs = ''
     if ($script:Estado[$t.Id]) {
         if ($b -and $voltouIgual) {
-            # O "antes do Misa" já era igual à otimização (outro programa tinha aplicado):
+            # O "antes do Cloud Boost" já era igual à otimização (outro programa tinha aplicado):
             # voltou certinho para como estava; um novo clique volta ao padrão do Windows.
-            $obs = 'Voltou para como estava antes do Misa, e esses valores já eram os da otimização (outro programa tinha aplicado). Desligue de novo para voltar ao padrão do Windows.'
+            $obs = 'Voltou para como estava antes do Cloud Boost, e esses valores já eram os da otimização (outro programa tinha aplicado). Desligue de novo para voltar ao padrão do Windows.'
         } else { $res = 'parcial' }
     }
     [void](Add-Diario 'Otimização' $t.Nome 'Desfeita' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'reaplicar'; Id = $t.Id } $obs)
@@ -473,6 +473,6 @@ function Get-DetalheTweak($t) {
         $linhas += ('Serviço {0}: desejado {1}   ·   agora: {2}{3}' -f $s.N, $s.Start, $agora, $extra)
     }
     if ($t.Reiniciar) { $linhas += ''; $linhas += 'Precisa reiniciar o PC para valer.' }
-    $linhas += ''; $linhas += 'Antes de aplicar, o Misa Control guarda o valor original para poder desfazer.'
+    $linhas += ''; $linhas += 'Antes de aplicar, o Cloud Boost guarda o valor original para poder desfazer.'
     return ($linhas -join "`n")
 }
