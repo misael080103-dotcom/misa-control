@@ -89,7 +89,7 @@ function Set-VisualGamer([bool]$Ligado) {
         Set-RgbAnim $false
         $script:UI.FaixaRGB.Visibility = 'Collapsed'
         $script:UI.LogoTile.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, 'Ouro')
-        try { $script:UI.BtnTema.Visibility = 'Visible' } catch {}
+        try { if ($script:TemaClaroLigado) { $script:UI.BtnTema.Visibility = 'Visible' } } catch {}
         $script:UI.TxtOlaSub.Text = 'A plataforma completa de otimização do seu PC.'
     }
 }

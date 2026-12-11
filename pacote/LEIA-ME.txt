@@ -1,4 +1,4 @@
-﻿CLOUD BOOST 5.2 BETA
+﻿CLOUD BOOST 5.3 BETA
 Otimizador do Windows 10 e 11. Gratuito, sem assinatura, sem login e tudo que ele muda pode ser desfeito.
 Criado por Misael Rodrigues.
 
@@ -66,6 +66,14 @@ Mande para o Misael o arquivo erro.log. Para achar: aperte Windows + R, cole
 %LOCALAPPDATA%\MisaControl e dê Enter.
 
 Requisitos: Windows 10 ou 11 (64 bits). Não precisa instalar mais nada.
+
+NOVIDADES DA 5.3 (BETA, CANAL DE TESTES)
+- Tema claro pausado: o app fica só no escuro até o claro ser refeito por inteiro.
+- Menu: recolhe e abre com uma setinha, mais suave.
+- Jogos: sua biblioteca aparece logo no topo da página.
+- Contador de FPS dentro do jogo: Ctrl+Shift+F mostra/esconde, Ctrl+Shift+F7 move com o mouse
+  (dois cliques fixa), Ctrl+Shift+F8/F9 transparência, Ctrl+Shift+F10/F11 tamanho. Ele lembra.
+- Limpeza: lixeira centralizada.
 
 NOVIDADES DA 5.2 (BETA, CANAL DE TESTES)
 - Tema claro e escuro: só o sol e a lua, no canto de cima à direita (some no Modo Gamer).

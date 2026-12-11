@@ -93,24 +93,28 @@ function Set-MenuRecolhido([bool]$Recolher, [bool]$Animar = $true) {
     $script:MenuRecolhido = $Recolher
     Set-Config 'menu_recolhido' $(if ($Recolher) { '1' } else { '0' })
     $alvo = $(if ($Recolher) { 78.0 } else { 256.0 })
+    $o.IcoMenu.Text = $(if ($Recolher) { [string][char]0xE76C } else { [string][char]0xE76B })
+    $o.BtnMenu.ToolTip = $(if ($Recolher) { 'Abrir o menu' } else { 'Recolher o menu' })
     if ($Recolher) {
+        # Some o texto antes de fechar: nada fica cortado no meio do caminho
         $script:W.Resources['MenuTextoVis'] = [Windows.Visibility]::Collapsed
-        $o.LogoTextos.Visibility = 'Collapsed'; $o.ModoAtualCard.Visibility = 'Collapsed'; $o.TxtMenu.Visibility = 'Collapsed'
-        $o.LogoArea.Margin = '17,24,17,20'
-        $o.IcoMenu.Text = [string][char]0xE76C; $o.BtnMenu.ToolTip = 'Abrir o menu'
+        $o.LogoTextos.Visibility = 'Collapsed'; $o.ModoAtualCard.Visibility = 'Collapsed'
     }
-    $ms = $(if ($Animar) { 260 } else { 1 })
-    $an = New-Anim $o.Menu.ActualWidth $alvo $ms
-    if ($o.Menu.ActualWidth -le 0) { $an = New-Anim $alvo $alvo 1 }
-    if (-not $Recolher) {
-        $an.Add_Completed({
-            $o2 = $script:UI
+    # Fluidez: durante a animação a área das páginas não se remonta a cada quadro (só desliza)
+    $cont = $o.Conteudo
+    if ($Animar -and $cont.ActualWidth -gt 0) { $cont.Width = $cont.ActualWidth; $cont.HorizontalAlignment = 'Left' }
+    $ms = $(if ($Animar) { 220 } else { 1 })
+    $de = $o.Menu.ActualWidth; if ($de -le 0) { $de = $alvo }
+    $an = New-Anim $de $alvo $ms
+    $ease = New-Object Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseInOut'; $an.EasingFunction = $ease
+    $an.Add_Completed({
+        $o2 = $script:UI
+        $o2.Conteudo.Width = [double]::NaN; $o2.Conteudo.HorizontalAlignment = 'Stretch'
+        if (-not $script:MenuRecolhido) {
             $script:W.Resources['MenuTextoVis'] = [Windows.Visibility]::Visible
-            $o2.LogoTextos.Visibility = 'Visible'; $o2.ModoAtualCard.Visibility = 'Visible'; $o2.TxtMenu.Visibility = 'Visible'
-        })
-        $o.LogoArea.Margin = '24,24,20,20'
-        $o.IcoMenu.Text = [string][char]0xE76B; $o.BtnMenu.ToolTip = 'Recolher o menu'
-    }
+            $o2.LogoTextos.Visibility = 'Visible'; $o2.ModoAtualCard.Visibility = 'Visible'
+        }
+    })
     $o.Menu.BeginAnimation([Windows.FrameworkElement]::WidthProperty, $an)
     # Recolhido: o nome de cada item aparece ao passar o mouse
     foreach ($k in @($o.Keys)) {
@@ -127,6 +131,7 @@ $script:UI.MenuPill.Add_MouseLeave({ $this.Background = [Windows.Media.Brushes]:
 if ((Get-Config 'menu_recolhido' '0') -eq '1') { Set-MenuRecolhido $true $false }
 # Atalho T (fora de campos de texto)
 $script:W.Add_PreviewKeyDown({
+    if (-not $script:TemaClaroLigado) { return }
     if ($_.Key -ne 'T' -or [Windows.Input.Keyboard]::Modifiers -ne 'None') { return }
     $f = [Windows.Input.Keyboard]::FocusedElement
     if ($f -is [Windows.Controls.Primitives.TextBoxBase] -or $f -is [Windows.Controls.PasswordBox] -or $f -is [Windows.Controls.ComboBox]) { return }

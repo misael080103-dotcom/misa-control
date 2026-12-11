@@ -438,7 +438,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
     <!-- ================= MENU LATERAL ================= -->
     <Border x:Name="Menu" Width="256" Background="#121418" BorderBrush="#1D2026" BorderThickness="0,0,1,0">
       <DockPanel>
-        <Grid x:Name="LogoArea" DockPanel.Dock="Top" Margin="24,24,20,20" Background="Transparent" Cursor="Hand" ToolTip="Voltar ao Painel">
+        <Grid x:Name="LogoArea" DockPanel.Dock="Top" Margin="17,24,17,20" Background="Transparent" Cursor="Hand" ToolTip="Voltar ao Painel">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
@@ -487,13 +487,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <Button x:Name="BtnModoLateral" Grid.Column="1" Style="{StaticResource BtnLink}" Content="Trocar" VerticalAlignment="Center"/>
           </Grid>
         </Border>
-        <Button x:Name="BtnMenu" DockPanel.Dock="Bottom" Margin="16,0,16,0" Cursor="Hand" ToolTip="Recolher ou abrir o menu" Focusable="False">
+        <Button x:Name="BtnMenu" DockPanel.Dock="Bottom" Margin="0,2,0,6" HorizontalAlignment="Center" Cursor="Hand" ToolTip="Recolher o menu" Focusable="False">
           <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Button.Template>
-          <Border x:Name="MenuPill" CornerRadius="12" Background="Transparent" Padding="12,8">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-              <TextBlock x:Name="IcoMenu" Text="&#xE76B;" FontFamily="{StaticResource Icones}" FontSize="13" Foreground="#8B93A1" VerticalAlignment="Center"/>
-              <TextBlock x:Name="TxtMenu" Text="Recolher menu" FontSize="12.5" Foreground="#8B93A1" VerticalAlignment="Center" Margin="10,0,0,0"/>
-            </StackPanel>
+          <Border x:Name="MenuPill" Width="30" Height="30" CornerRadius="15" Background="Transparent">
+            <Grid>
+              <TextBlock x:Name="IcoMenu" Text="&#xE76B;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#8B93A1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <TextBlock x:Name="TxtMenu" Visibility="Collapsed"/>
+            </Grid>
           </Border>
         </Button>
 
@@ -530,7 +530,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
     </Border>
 
     <!-- ================= CONTEÚDO ================= -->
-    <Grid Grid.Column="1">
+    <Grid x:Name="Conteudo" Grid.Column="1">
       <Grid.RowDefinitions>
         <RowDefinition Height="*"/>
         <RowDefinition Height="Auto"/>
@@ -1211,7 +1211,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <Button x:Name="BtnLimpRun" Style="{StaticResource BtnOuro}" Content="Limpar selecionados" Margin="0"/>
                   </StackPanel>
                   <StackPanel Orientation="Horizontal">
-                    <Canvas x:Name="Lixeira" Width="60" Height="66" Margin="0,30,18,0" VerticalAlignment="Center">
+                    <Canvas x:Name="Lixeira" Width="60" Height="66" Margin="0,0,18,0" VerticalAlignment="Center">
                       <Canvas.RenderTransform><ScaleTransform ScaleX="0.86" ScaleY="0.86"/></Canvas.RenderTransform>
                       <Path Data="M9,24 L61,24 L56,76 L14,76 Z" Fill="#23272F" Stroke="#D9A441" StrokeThickness="2.2" StrokeLineJoin="Round"/>
                       <Path Data="M25,32 L27,68 M35,32 L35,68 M45,32 L43,68" Stroke="#3A404C" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
@@ -1537,8 +1537,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <StackPanel>
                 <TextBlock Text="Aparência" Style="{StaticResource Secao}"/>
                 <TextBlock Text="Escolha o tema e a cor do app. Troca na hora." Foreground="#8B93A1" FontSize="12.5" Margin="0,4,0,14"/>
-                <TextBlock Text="TEMA" Style="{StaticResource Rotulo}" Margin="0,0,0,8"/>
-                <WrapPanel Margin="0,0,0,16">
+                <TextBlock Text="TEMA" Style="{StaticResource Rotulo}" Margin="0,0,0,8" Visibility="Collapsed"/>
+                <WrapPanel Margin="0,0,0,16" Visibility="Collapsed">
                   <RadioButton x:Name="TemaEscuro" Style="{StaticResource Pilula}" GroupName="Tema" Content="Escuro" Tag="escuro"/>
                   <RadioButton x:Name="TemaClaro" Style="{StaticResource Pilula}" GroupName="Tema" Content="Claro" Tag="claro"/>
                 </WrapPanel>
@@ -1869,6 +1869,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <StackPanel x:Name="JogoReparoLista" Margin="60,10,0,0"/>
               </StackPanel>
             </Border>
+            <WrapPanel x:Name="JogosPanel" Margin="0,0,-14,4"/>
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <DockPanel>
@@ -1901,7 +1902,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <TextBlock x:Name="TxtFpsStatus" Text="" Foreground="#8B93A1" FontSize="12.5" Margin="0,10,0,0" TextWrapping="Wrap"/>
                 <Border Height="1" Background="#20242B" Margin="0,14,0,14"/>
                 <TextBlock Text="Posição do contador" Style="{StaticResource Secao}"/>
-                <TextBlock Text="Escolha um canto ou arraste com o mouse para onde quiser. Ctrl + Shift + F mostra ou esconde o contador a qualquer hora, até no meio do jogo." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <TextBlock Text="Escolha um canto ou arraste com o mouse para onde quiser. Atalhos que funcionam no meio do jogo: Ctrl + Shift + F mostra ou esconde; Ctrl + Shift + F7 move com o mouse (dois cliques fixa); Ctrl + Shift + F8 e F9 deixam mais ou menos transparente; Ctrl + Shift + F10 e F11 diminuem ou aumentam." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
                 <WrapPanel>
                   <Button x:Name="BtnOvSE" Style="{StaticResource Btn}" Tag="se" ToolTip="Canto superior esquerdo" Padding="12,9"><TextBlock Text="↖" FontFamily="Segoe UI Symbol" FontSize="15"/></Button>
                   <Button x:Name="BtnOvSD" Style="{StaticResource Btn}" Tag="sd" ToolTip="Canto superior direito" Padding="12,9"><TextBlock Text="↗" FontFamily="Segoe UI Symbol" FontSize="15"/></Button>
@@ -1916,7 +1917,6 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </WrapPanel>
               </StackPanel>
             </Border>
-            <WrapPanel x:Name="JogosPanel" Margin="0,0,-14,0"/>
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <TextBlock Text="Latency Lab: suas sessões de jogo" Style="{StaticResource Secao}" HorizontalAlignment="Center"/>
@@ -2063,7 +2063,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
     </Grid>
     <Image x:Name="Transicao" Grid.ColumnSpan="2" Visibility="Collapsed" IsHitTestVisible="False" Stretch="Fill" RenderTransformOrigin="0.5,0.5"/>
     <Canvas x:Name="FxTela" Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True"/>
-    <Button x:Name="BtnTema" Grid.Column="1" Panel.ZIndex="50" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,30,0" Width="38" Height="38" Cursor="Hand" ToolTip="Tema claro ou escuro (atalho: T)" Focusable="False">
+    <Button x:Name="BtnTema" Visibility="Collapsed" Grid.Column="1" Panel.ZIndex="50" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,30,0" Width="38" Height="38" Cursor="Hand" ToolTip="Tema claro ou escuro (atalho: T)" Focusable="False">
       <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Button.Template>
       <Border x:Name="TemaPill" CornerRadius="19" Background="#181B21" BorderBrush="#2E333D" BorderThickness="1">
         <Grid>

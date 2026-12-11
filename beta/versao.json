@@ -1,6 +1,6 @@
 {
-  "versao": "5.2.1",
+  "versao": "5.3",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "844EB409B4B4D01BE69846C0464FF16D7ADD6E005D4A7B7B4288A13F39FF5973",
-  "notas": "Corrige o erro \"Coleção tinha tamanho fixo\" ao abrir a 5.2 e o ícone que não era gravado quando o antigo estava em uso. Inclui tudo da 5.2."
+  "sha256": "A11B355519408A94562256EA2E5EE988E365F5F729438E039744D0F4A619C056",
+  "notas": "Tema claro pausado (só escuro até ser refeito); menu recolhe com uma setinha e sem engasgo; jogos no topo da página Jogos; atalhos do contador de FPS dentro do jogo (Ctrl+Shift+F7 a F11); lixeira centralizada."
 }

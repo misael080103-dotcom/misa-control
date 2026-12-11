@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.2.1'
+$script:Versao = '5.3'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -84,6 +84,9 @@ function Set-Config([string]$Nome, [string]$Valor) {
 $script:Modo = Get-Config 'modo' 'equilibrio'
 $script:Tema = Get-Config 'tema' 'escuro'
 if ($script:Tema -notin @('escuro', 'claro')) { $script:Tema = 'escuro' }
+# Tema claro pausado (pedido do Misael): volta quando for refeito por inteiro
+$script:TemaClaroLigado = $false
+if (-not $script:TemaClaroLigado -and $script:Tema -eq 'claro') { $script:Tema = 'escuro'; Set-Config 'tema' 'escuro' }
 $script:Destaque = Get-Config 'destaque' 'cloud'
 # Marca Cloud Boost: quem estava no dourado antigo (padrão da marca anterior) passa para o Cloud uma vez
 if ((Get-Config 'marca_cloud' '') -ne '1') { if ($script:Destaque -eq 'ouro') { $script:Destaque = 'cloud'; Set-Config 'destaque' 'cloud' }; Set-Config 'marca_cloud' '1' }
@@ -389,13 +392,18 @@ namespace Misa {
     [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr h, uint a, uint b);
     public static volatile int Contador = 0;
     public static volatile bool Registrado = false;
+    public static int[] Cont = new int[8];
     static System.Threading.Thread fio;
-    public static void Iniciar(uint mod, uint vk) {
+    public static void Iniciar(uint mod, uint vk) { IniciarVarios(new uint[] { mod }, new uint[] { vk }); }
+    // Vários atalhos na mesma linha de mensagens (id 1, 2, 3...): Cont[id-1] conta cada um
+    public static void IniciarVarios(uint[] mods, uint[] vks) {
       if (fio != null) return;
       fio = new System.Threading.Thread(delegate () {
-        Registrado = RegisterHotKey(IntPtr.Zero, 1, mod | 0x4000, vk);
+        for (int i = 0; i < vks.Length && i < 8; i++) { bool ok = RegisterHotKey(IntPtr.Zero, i + 1, mods[i] | 0x4000, vks[i]); if (i == 0) Registrado = ok; }
         MSG m;
-        while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { if (m.message == 0x0312) Contador++; }
+        while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) {
+          if (m.message == 0x0312) { int id = (int)m.wParam; if (id == 1) Contador++; if (id >= 1 && id <= 8) System.Threading.Interlocked.Increment(ref Cont[id - 1]); }
+        }
       });
       fio.IsBackground = true;
       fio.Start();

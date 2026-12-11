@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.2.1'
+$script:Versao = '5.3'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -84,6 +84,9 @@ function Set-Config([string]$Nome, [string]$Valor) {
 $script:Modo = Get-Config 'modo' 'equilibrio'
 $script:Tema = Get-Config 'tema' 'escuro'
 if ($script:Tema -notin @('escuro', 'claro')) { $script:Tema = 'escuro' }
+# Tema claro pausado (pedido do Misael): volta quando for refeito por inteiro
+$script:TemaClaroLigado = $false
+if (-not $script:TemaClaroLigado -and $script:Tema -eq 'claro') { $script:Tema = 'escuro'; Set-Config 'tema' 'escuro' }
 $script:Destaque = Get-Config 'destaque' 'cloud'
 # Marca Cloud Boost: quem estava no dourado antigo (padrão da marca anterior) passa para o Cloud uma vez
 if ((Get-Config 'marca_cloud' '') -ne '1') { if ($script:Destaque -eq 'ouro') { $script:Destaque = 'cloud'; Set-Config 'destaque' 'cloud' }; Set-Config 'marca_cloud' '1' }
@@ -389,13 +392,18 @@ namespace Misa {
     [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr h, uint a, uint b);
     public static volatile int Contador = 0;
     public static volatile bool Registrado = false;
+    public static int[] Cont = new int[8];
     static System.Threading.Thread fio;
-    public static void Iniciar(uint mod, uint vk) {
+    public static void Iniciar(uint mod, uint vk) { IniciarVarios(new uint[] { mod }, new uint[] { vk }); }
+    // Vários atalhos na mesma linha de mensagens (id 1, 2, 3...): Cont[id-1] conta cada um
+    public static void IniciarVarios(uint[] mods, uint[] vks) {
       if (fio != null) return;
       fio = new System.Threading.Thread(delegate () {
-        Registrado = RegisterHotKey(IntPtr.Zero, 1, mod | 0x4000, vk);
+        for (int i = 0; i < vks.Length && i < 8; i++) { bool ok = RegisterHotKey(IntPtr.Zero, i + 1, mods[i] | 0x4000, vks[i]); if (i == 0) Registrado = ok; }
         MSG m;
-        while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { if (m.message == 0x0312) Contador++; }
+        while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) {
+          if (m.message == 0x0312) { int id = (int)m.wParam; if (id == 1) Contador++; if (id >= 1 && id <= 8) System.Threading.Interlocked.Increment(ref Cont[id - 1]); }
+        }
       });
       fio.IsBackground = true;
       fio.Start();
@@ -2154,7 +2162,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
     <!-- ================= MENU LATERAL ================= -->
     <Border x:Name="Menu" Width="256" Background="#121418" BorderBrush="#1D2026" BorderThickness="0,0,1,0">
       <DockPanel>
-        <Grid x:Name="LogoArea" DockPanel.Dock="Top" Margin="24,24,20,20" Background="Transparent" Cursor="Hand" ToolTip="Voltar ao Painel">
+        <Grid x:Name="LogoArea" DockPanel.Dock="Top" Margin="17,24,17,20" Background="Transparent" Cursor="Hand" ToolTip="Voltar ao Painel">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
@@ -2203,13 +2211,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <Button x:Name="BtnModoLateral" Grid.Column="1" Style="{StaticResource BtnLink}" Content="Trocar" VerticalAlignment="Center"/>
           </Grid>
         </Border>
-        <Button x:Name="BtnMenu" DockPanel.Dock="Bottom" Margin="16,0,16,0" Cursor="Hand" ToolTip="Recolher ou abrir o menu" Focusable="False">
+        <Button x:Name="BtnMenu" DockPanel.Dock="Bottom" Margin="0,2,0,6" HorizontalAlignment="Center" Cursor="Hand" ToolTip="Recolher o menu" Focusable="False">
           <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Button.Template>
-          <Border x:Name="MenuPill" CornerRadius="12" Background="Transparent" Padding="12,8">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-              <TextBlock x:Name="IcoMenu" Text="&#xE76B;" FontFamily="{StaticResource Icones}" FontSize="13" Foreground="#8B93A1" VerticalAlignment="Center"/>
-              <TextBlock x:Name="TxtMenu" Text="Recolher menu" FontSize="12.5" Foreground="#8B93A1" VerticalAlignment="Center" Margin="10,0,0,0"/>
-            </StackPanel>
+          <Border x:Name="MenuPill" Width="30" Height="30" CornerRadius="15" Background="Transparent">
+            <Grid>
+              <TextBlock x:Name="IcoMenu" Text="&#xE76B;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#8B93A1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <TextBlock x:Name="TxtMenu" Visibility="Collapsed"/>
+            </Grid>
           </Border>
         </Button>
 
@@ -2246,7 +2254,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
     </Border>
 
     <!-- ================= CONTEÚDO ================= -->
-    <Grid Grid.Column="1">
+    <Grid x:Name="Conteudo" Grid.Column="1">
       <Grid.RowDefinitions>
         <RowDefinition Height="*"/>
         <RowDefinition Height="Auto"/>
@@ -2927,7 +2935,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <Button x:Name="BtnLimpRun" Style="{StaticResource BtnOuro}" Content="Limpar selecionados" Margin="0"/>
                   </StackPanel>
                   <StackPanel Orientation="Horizontal">
-                    <Canvas x:Name="Lixeira" Width="60" Height="66" Margin="0,30,18,0" VerticalAlignment="Center">
+                    <Canvas x:Name="Lixeira" Width="60" Height="66" Margin="0,0,18,0" VerticalAlignment="Center">
                       <Canvas.RenderTransform><ScaleTransform ScaleX="0.86" ScaleY="0.86"/></Canvas.RenderTransform>
                       <Path Data="M9,24 L61,24 L56,76 L14,76 Z" Fill="#23272F" Stroke="#D9A441" StrokeThickness="2.2" StrokeLineJoin="Round"/>
                       <Path Data="M25,32 L27,68 M35,32 L35,68 M45,32 L43,68" Stroke="#3A404C" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
@@ -3253,8 +3261,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <StackPanel>
                 <TextBlock Text="Aparência" Style="{StaticResource Secao}"/>
                 <TextBlock Text="Escolha o tema e a cor do app. Troca na hora." Foreground="#8B93A1" FontSize="12.5" Margin="0,4,0,14"/>
-                <TextBlock Text="TEMA" Style="{StaticResource Rotulo}" Margin="0,0,0,8"/>
-                <WrapPanel Margin="0,0,0,16">
+                <TextBlock Text="TEMA" Style="{StaticResource Rotulo}" Margin="0,0,0,8" Visibility="Collapsed"/>
+                <WrapPanel Margin="0,0,0,16" Visibility="Collapsed">
                   <RadioButton x:Name="TemaEscuro" Style="{StaticResource Pilula}" GroupName="Tema" Content="Escuro" Tag="escuro"/>
                   <RadioButton x:Name="TemaClaro" Style="{StaticResource Pilula}" GroupName="Tema" Content="Claro" Tag="claro"/>
                 </WrapPanel>
@@ -3585,6 +3593,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <StackPanel x:Name="JogoReparoLista" Margin="60,10,0,0"/>
               </StackPanel>
             </Border>
+            <WrapPanel x:Name="JogosPanel" Margin="0,0,-14,4"/>
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <DockPanel>
@@ -3617,7 +3626,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <TextBlock x:Name="TxtFpsStatus" Text="" Foreground="#8B93A1" FontSize="12.5" Margin="0,10,0,0" TextWrapping="Wrap"/>
                 <Border Height="1" Background="#20242B" Margin="0,14,0,14"/>
                 <TextBlock Text="Posição do contador" Style="{StaticResource Secao}"/>
-                <TextBlock Text="Escolha um canto ou arraste com o mouse para onde quiser. Ctrl + Shift + F mostra ou esconde o contador a qualquer hora, até no meio do jogo." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <TextBlock Text="Escolha um canto ou arraste com o mouse para onde quiser. Atalhos que funcionam no meio do jogo: Ctrl + Shift + F mostra ou esconde; Ctrl + Shift + F7 move com o mouse (dois cliques fixa); Ctrl + Shift + F8 e F9 deixam mais ou menos transparente; Ctrl + Shift + F10 e F11 diminuem ou aumentam." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
                 <WrapPanel>
                   <Button x:Name="BtnOvSE" Style="{StaticResource Btn}" Tag="se" ToolTip="Canto superior esquerdo" Padding="12,9"><TextBlock Text="↖" FontFamily="Segoe UI Symbol" FontSize="15"/></Button>
                   <Button x:Name="BtnOvSD" Style="{StaticResource Btn}" Tag="sd" ToolTip="Canto superior direito" Padding="12,9"><TextBlock Text="↗" FontFamily="Segoe UI Symbol" FontSize="15"/></Button>
@@ -3632,7 +3641,6 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </WrapPanel>
               </StackPanel>
             </Border>
-            <WrapPanel x:Name="JogosPanel" Margin="0,0,-14,0"/>
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <TextBlock Text="Latency Lab: suas sessões de jogo" Style="{StaticResource Secao}" HorizontalAlignment="Center"/>
@@ -3779,7 +3787,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
     </Grid>
     <Image x:Name="Transicao" Grid.ColumnSpan="2" Visibility="Collapsed" IsHitTestVisible="False" Stretch="Fill" RenderTransformOrigin="0.5,0.5"/>
     <Canvas x:Name="FxTela" Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True"/>
-    <Button x:Name="BtnTema" Grid.Column="1" Panel.ZIndex="50" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,30,0" Width="38" Height="38" Cursor="Hand" ToolTip="Tema claro ou escuro (atalho: T)" Focusable="False">
+    <Button x:Name="BtnTema" Visibility="Collapsed" Grid.Column="1" Panel.ZIndex="50" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,30,0" Width="38" Height="38" Cursor="Hand" ToolTip="Tema claro ou escuro (atalho: T)" Focusable="False">
       <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Button.Template>
       <Border x:Name="TemaPill" CornerRadius="19" Background="#181B21" BorderBrush="#2E333D" BorderThickness="1">
         <Grid>
@@ -4010,7 +4018,7 @@ function Set-VisualGamer([bool]$Ligado) {
         Set-RgbAnim $false
         $script:UI.FaixaRGB.Visibility = 'Collapsed'
         $script:UI.LogoTile.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, 'Ouro')
-        try { $script:UI.BtnTema.Visibility = 'Visible' } catch {}
+        try { if ($script:TemaClaroLigado) { $script:UI.BtnTema.Visibility = 'Visible' } } catch {}
         $script:UI.TxtOlaSub.Text = 'A plataforma completa de otimização do seu PC.'
     }
 }
@@ -8260,6 +8268,7 @@ function Show-Overlay {
             try { $this.DragMove() } catch {}
         })
         $script:Overlay.Add_Loaded({ Set-PosOverlay })
+        Set-EscalaOverlay
     }
     $script:Overlay.Show()
     Set-PosOverlay
@@ -8332,14 +8341,51 @@ function Switch-Overlay {
     if ($script:OverlayVisivel) { Hide-Overlay } else { Show-Overlay }
 }
 # Atalho Ctrl + Shift + F (lido de 4 em 4 décimos de segundo, sem pesar)
-$script:AtalhoVisto = 0
+# Atalhos do contador, funcionam com o jogo aberto:
+#   Ctrl+Shift+F mostra/esconde · Ctrl+Shift+F7 mover com o mouse (dois cliques fixa)
+#   Ctrl+Shift+F8/F9: mais transparente / mais visível · Ctrl+Shift+F10/F11: menor / maior
+#   (teclas F para não brigar com atalhos de outros programas, como o mudo do Discord)
+$script:AtalhoVisto = @(0, 0, 0, 0, 0, 0)
+function Set-AjusteOverlay([string]$Tipo, [double]$Passo) {
+    if (-not $script:Overlay) { Show-Overlay }
+    $o = $script:Overlay
+    if ($Tipo -eq 'opac') {
+        $v = [math]::Round([math]::Min(1.0, [math]::Max(0.3, $o.Opacity + $Passo)), 2)
+        $o.Opacity = $v; Set-Config 'fps_opac' ([string]$v)
+    } else {
+        $v = [math]::Round([math]::Min(2.0, [math]::Max(0.6, [double](Get-Config 'fps_escala' '1') + $Passo)), 2)
+        Set-Config 'fps_escala' ([string]$v); Set-EscalaOverlay
+    }
+    if (-not $script:OverlayVisivel) { Show-Overlay }
+}
+function Set-EscalaOverlay {
+    $o = $script:Overlay; if (-not $o) { return }
+    $e = 1.0; [void][double]::TryParse((Get-Config 'fps_escala' '1'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$e)
+    try { $o.Content.LayoutTransform = New-Object Windows.Media.ScaleTransform $e, $e } catch {}
+    $op = 1.0; [void][double]::TryParse((Get-Config 'fps_opac' '1'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$op)
+    $o.Opacity = $op
+}
 $script:TimerAtalho = New-Object Windows.Threading.DispatcherTimer
-$script:TimerAtalho.Interval = [TimeSpan]::FromMilliseconds(400)
+$script:TimerAtalho.Interval = [TimeSpan]::FromMilliseconds(200)
 $script:TimerAtalho.Add_Tick({
-    $c = [Misa.Atalho]::Contador
-    if ($c -ne $script:AtalhoVisto) { $script:AtalhoVisto = $c; Switch-Overlay }
+    for ($i = 0; $i -lt 6; $i++) {
+        $c = [Misa.Atalho]::Cont[$i]
+        if ($c -eq $script:AtalhoVisto[$i]) { continue }
+        $script:AtalhoVisto[$i] = $c
+        switch ($i) {
+            0 { Switch-Overlay }
+            1 { if ($script:OvMovendo) { Stop-MoverOverlay } else { Start-MoverOverlay } }
+            2 { Set-AjusteOverlay 'opac' 0.1 }
+            3 { Set-AjusteOverlay 'opac' -0.1 }
+            4 { Set-AjusteOverlay 'escala' 0.1 }
+            5 { Set-AjusteOverlay 'escala' -0.1 }
+        }
+    }
 })
-try { [Misa.Atalho]::Iniciar(6, 0x46); $script:TimerAtalho.Start() } catch { Write-ErroLog ('Atalho: ' + $_.Exception.Message) }
+try {
+    [Misa.Atalho]::IniciarVarios([uint32[]]@(6, 6, 6, 6, 6, 6), [uint32[]]@(0x46, 0x76, 0x78, 0x77, 0x7A, 0x79))
+    $script:TimerAtalho.Start()
+} catch { Write-ErroLog ('Atalho: ' + $_.Exception.Message) }
 $script:TimerOverlay = New-Object Windows.Threading.DispatcherTimer
 $script:TimerOverlay.Interval = [TimeSpan]::FromMilliseconds(500)
 $script:TimerOverlay.Add_Tick({
@@ -12846,24 +12892,28 @@ function Set-MenuRecolhido([bool]$Recolher, [bool]$Animar = $true) {
     $script:MenuRecolhido = $Recolher
     Set-Config 'menu_recolhido' $(if ($Recolher) { '1' } else { '0' })
     $alvo = $(if ($Recolher) { 78.0 } else { 256.0 })
+    $o.IcoMenu.Text = $(if ($Recolher) { [string][char]0xE76C } else { [string][char]0xE76B })
+    $o.BtnMenu.ToolTip = $(if ($Recolher) { 'Abrir o menu' } else { 'Recolher o menu' })
     if ($Recolher) {
+        # Some o texto antes de fechar: nada fica cortado no meio do caminho
         $script:W.Resources['MenuTextoVis'] = [Windows.Visibility]::Collapsed
-        $o.LogoTextos.Visibility = 'Collapsed'; $o.ModoAtualCard.Visibility = 'Collapsed'; $o.TxtMenu.Visibility = 'Collapsed'
-        $o.LogoArea.Margin = '17,24,17,20'
-        $o.IcoMenu.Text = [string][char]0xE76C; $o.BtnMenu.ToolTip = 'Abrir o menu'
+        $o.LogoTextos.Visibility = 'Collapsed'; $o.ModoAtualCard.Visibility = 'Collapsed'
     }
-    $ms = $(if ($Animar) { 260 } else { 1 })
-    $an = New-Anim $o.Menu.ActualWidth $alvo $ms
-    if ($o.Menu.ActualWidth -le 0) { $an = New-Anim $alvo $alvo 1 }
-    if (-not $Recolher) {
-        $an.Add_Completed({
-            $o2 = $script:UI
+    # Fluidez: durante a animação a área das páginas não se remonta a cada quadro (só desliza)
+    $cont = $o.Conteudo
+    if ($Animar -and $cont.ActualWidth -gt 0) { $cont.Width = $cont.ActualWidth; $cont.HorizontalAlignment = 'Left' }
+    $ms = $(if ($Animar) { 220 } else { 1 })
+    $de = $o.Menu.ActualWidth; if ($de -le 0) { $de = $alvo }
+    $an = New-Anim $de $alvo $ms
+    $ease = New-Object Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseInOut'; $an.EasingFunction = $ease
+    $an.Add_Completed({
+        $o2 = $script:UI
+        $o2.Conteudo.Width = [double]::NaN; $o2.Conteudo.HorizontalAlignment = 'Stretch'
+        if (-not $script:MenuRecolhido) {
             $script:W.Resources['MenuTextoVis'] = [Windows.Visibility]::Visible
-            $o2.LogoTextos.Visibility = 'Visible'; $o2.ModoAtualCard.Visibility = 'Visible'; $o2.TxtMenu.Visibility = 'Visible'
-        })
-        $o.LogoArea.Margin = '24,24,20,20'
-        $o.IcoMenu.Text = [string][char]0xE76B; $o.BtnMenu.ToolTip = 'Recolher o menu'
-    }
+            $o2.LogoTextos.Visibility = 'Visible'; $o2.ModoAtualCard.Visibility = 'Visible'
+        }
+    })
     $o.Menu.BeginAnimation([Windows.FrameworkElement]::WidthProperty, $an)
     # Recolhido: o nome de cada item aparece ao passar o mouse
     foreach ($k in @($o.Keys)) {
@@ -12880,6 +12930,7 @@ $script:UI.MenuPill.Add_MouseLeave({ $this.Background = [Windows.Media.Brushes]:
 if ((Get-Config 'menu_recolhido' '0') -eq '1') { Set-MenuRecolhido $true $false }
 # Atalho T (fora de campos de texto)
 $script:W.Add_PreviewKeyDown({
+    if (-not $script:TemaClaroLigado) { return }
     if ($_.Key -ne 'T' -or [Windows.Input.Keyboard]::Modifiers -ne 'None') { return }
     $f = [Windows.Input.Keyboard]::FocusedElement
     if ($f -is [Windows.Controls.Primitives.TextBoxBase] -or $f -is [Windows.Controls.PasswordBox] -or $f -is [Windows.Controls.ComboBox]) { return }

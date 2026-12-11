@@ -497,6 +497,7 @@ function Show-Overlay {
             try { $this.DragMove() } catch {}
         })
         $script:Overlay.Add_Loaded({ Set-PosOverlay })
+        Set-EscalaOverlay
     }
     $script:Overlay.Show()
     Set-PosOverlay
@@ -569,14 +570,51 @@ function Switch-Overlay {
     if ($script:OverlayVisivel) { Hide-Overlay } else { Show-Overlay }
 }
 # Atalho Ctrl + Shift + F (lido de 4 em 4 décimos de segundo, sem pesar)
-$script:AtalhoVisto = 0
+# Atalhos do contador, funcionam com o jogo aberto:
+#   Ctrl+Shift+F mostra/esconde · Ctrl+Shift+F7 mover com o mouse (dois cliques fixa)
+#   Ctrl+Shift+F8/F9: mais transparente / mais visível · Ctrl+Shift+F10/F11: menor / maior
+#   (teclas F para não brigar com atalhos de outros programas, como o mudo do Discord)
+$script:AtalhoVisto = @(0, 0, 0, 0, 0, 0)
+function Set-AjusteOverlay([string]$Tipo, [double]$Passo) {
+    if (-not $script:Overlay) { Show-Overlay }
+    $o = $script:Overlay
+    if ($Tipo -eq 'opac') {
+        $v = [math]::Round([math]::Min(1.0, [math]::Max(0.3, $o.Opacity + $Passo)), 2)
+        $o.Opacity = $v; Set-Config 'fps_opac' ([string]$v)
+    } else {
+        $v = [math]::Round([math]::Min(2.0, [math]::Max(0.6, [double](Get-Config 'fps_escala' '1') + $Passo)), 2)
+        Set-Config 'fps_escala' ([string]$v); Set-EscalaOverlay
+    }
+    if (-not $script:OverlayVisivel) { Show-Overlay }
+}
+function Set-EscalaOverlay {
+    $o = $script:Overlay; if (-not $o) { return }
+    $e = 1.0; [void][double]::TryParse((Get-Config 'fps_escala' '1'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$e)
+    try { $o.Content.LayoutTransform = New-Object Windows.Media.ScaleTransform $e, $e } catch {}
+    $op = 1.0; [void][double]::TryParse((Get-Config 'fps_opac' '1'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$op)
+    $o.Opacity = $op
+}
 $script:TimerAtalho = New-Object Windows.Threading.DispatcherTimer
-$script:TimerAtalho.Interval = [TimeSpan]::FromMilliseconds(400)
+$script:TimerAtalho.Interval = [TimeSpan]::FromMilliseconds(200)
 $script:TimerAtalho.Add_Tick({
-    $c = [Misa.Atalho]::Contador
-    if ($c -ne $script:AtalhoVisto) { $script:AtalhoVisto = $c; Switch-Overlay }
+    for ($i = 0; $i -lt 6; $i++) {
+        $c = [Misa.Atalho]::Cont[$i]
+        if ($c -eq $script:AtalhoVisto[$i]) { continue }
+        $script:AtalhoVisto[$i] = $c
+        switch ($i) {
+            0 { Switch-Overlay }
+            1 { if ($script:OvMovendo) { Stop-MoverOverlay } else { Start-MoverOverlay } }
+            2 { Set-AjusteOverlay 'opac' 0.1 }
+            3 { Set-AjusteOverlay 'opac' -0.1 }
+            4 { Set-AjusteOverlay 'escala' 0.1 }
+            5 { Set-AjusteOverlay 'escala' -0.1 }
+        }
+    }
 })
-try { [Misa.Atalho]::Iniciar(6, 0x46); $script:TimerAtalho.Start() } catch { Write-ErroLog ('Atalho: ' + $_.Exception.Message) }
+try {
+    [Misa.Atalho]::IniciarVarios([uint32[]]@(6, 6, 6, 6, 6, 6), [uint32[]]@(0x46, 0x76, 0x78, 0x77, 0x7A, 0x79))
+    $script:TimerAtalho.Start()
+} catch { Write-ErroLog ('Atalho: ' + $_.Exception.Message) }
 $script:TimerOverlay = New-Object Windows.Threading.DispatcherTimer
 $script:TimerOverlay.Interval = [TimeSpan]::FromMilliseconds(500)
 $script:TimerOverlay.Add_Tick({
