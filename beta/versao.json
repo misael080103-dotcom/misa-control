@@ -1,6 +1,6 @@
 {
-  "versao": "5.4.2",
+  "versao": "5.4.3",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "B725ECE1AFD92277EB514B062C6538B43C437E5970D7BBD70324B83C5BFF98E8",
-  "notas": "Novas opções em Otimizações > Sistema e atualizações: desligar as atualizações automáticas do Windows e impedir que o Windows Update troque drivers. As duas ficam fora do \"recomendado\" e voltam com um clique. O registro passa a mostrar o estado do Windows Update."
+  "sha256": "1FFE3270F58A2E798A48DDFBD71C05C48945E503DE7C78E24F5CC7E1D20B3ED5",
+  "notas": "Cloud Boost 1.0, a primeira versão oficial. Novas opções para desligar as atualizações automáticas do Windows e impedir que ele troque drivers (fora do recomendado, reversíveis). Abertura mais leve e o raio do modo Desempenho amarelo de novo."
 }

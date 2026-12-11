@@ -1,4 +1,4 @@
-﻿CLOUD BOOST 5.4
+﻿CLOUD BOOST 1.0
 Otimizador do Windows 10 e 11. Gratuito, sem assinatura, sem login e tudo que ele muda pode ser desfeito.
 Criado por Misael Rodrigues.
 
@@ -21,7 +21,19 @@ cuidando do PC (memória automática, jogos, revisão e medição dos ganhos) se
 Clique no ícone para abrir; botão direito > "Sair do Cloud Boost" para encerrar de vez.
 (Dá para desligar isso em Meu perfil > "Continuar na bandeja ao fechar".)
 
+======================================================================================================================================
+NOVIDADES DA 1.0 (primeira versão oficial)
 ======================================================================
+- Otimizações > Sistema e atualizações: duas opções novas, fora do "recomendado" e reversíveis:
+  "Desligar as atualizações automáticas do Windows" e "Windows Update não troca drivers".
+  Com as automáticas desligadas há 30 dias, o app avisa para você atualizar quando puder.
+- Abertura mais leve: o estado dos serviços é lido direto do registro e a conferência da
+  compressão de memória roda em segundo plano.
+- O raio do modo Desempenho voltou a ser amarelo.
+- Inclui tudo das versões de teste 5.0 a 5.4 (marca Cloud Boost, atualização pelo Painel,
+  contador de FPS com atalhos F7 a F11, Latency Lab, rede e drivers).
+
+======
 PRIMEIROS PASSOS (recomendado)
 ======================================================================
 1. Painel > "Boost agora": cria um ponto de restauração e aplica as otimizações seguras de uma vez.

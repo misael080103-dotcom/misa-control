@@ -1,6 +1,6 @@
 {
-  "versao": "4.4.4",
+  "versao": "5.4.3",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/main/MisaControl.ps1",
-  "sha256": "DCB07C65BB123E4526925114425E4E4D6304696D8B4BE6DE7B852AC3FCB506E5",
-  "notas": "Novo: Central de Restauração. Cada mudança fica registrada com o antes e o depois, e dá para desfazer uma por uma ou o conjunto inteiro (Boost, perfil). O plano de energia e o DNS que você usava ficam guardados."
+  "sha256": "1FFE3270F58A2E798A48DDFBD71C05C48945E503DE7C78E24F5CC7E1D20B3ED5",
+  "notas": "Cloud Boost 1.0, a primeira versão oficial. Novas opções para desligar as atualizações automáticas do Windows e impedir que ele troque drivers (fora do recomendado, reversíveis). Abertura mais leve e o raio do modo Desempenho amarelo de novo."
 }

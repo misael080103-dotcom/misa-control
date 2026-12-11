@@ -640,7 +640,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               </RadioButton>
               <RadioButton x:Name="ModoDesempenho" Style="{StaticResource Modo}" Tag="desempenho">
                 <StackPanel>
-                  <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#E5B256"/>
+                  <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#F8D24E"/>
                   <TextBlock Text="Desempenho" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,3"/>
                   <TextBlock Text="Processador sempre pronto. Ideal na tomada." FontSize="11.5" Foreground="#8B93A1" TextWrapping="Wrap"/>
                 </StackPanel>

@@ -1,5 +1,5 @@
 ﻿# ================================================================
-#  MISA CONTROL v3.8.1 - Otimizador do Windows de Misael Rodrigues
+#  CLOUD BOOST (antigo Misa Control) - Otimizador do Windows de Misael Rodrigues
 #  Feito do zero por Misael Rodrigues. Tudo que ele aplica pode ser desfeito.
 #  Requer Windows 10/11 e PowerShell 5.1 (já vem no Windows).
 # ================================================================
@@ -8,7 +8,13 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.4.4'
+# Mede quanto cada parte da abertura demora (vai para o misa.log)
+$script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
+$script:EtapasAbertura = New-Object System.Collections.ArrayList
+function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
+$script:Versao = '5.4.3'
+# Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
+$script:VersaoNome = '1.0'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -20,11 +26,11 @@ $script:EhAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::A
 function Test-Admin { return [bool]$script:EhAdmin }
 if (-not $Teste -and -not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     $extra = ''; if ($Bandeja) { $extra = ' -Bandeja' }
-    Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra)
+    Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra)
     exit
 }
 
-# ---------- Um Misa Control por vez ----------
+# ---------- Um Cloud Boost por vez ----------
 # Se já estiver aberto (mesmo escondido na bandeja), só pede para a janela aparecer e sai.
 $script:EvMostrar = $null
 if (-not $Teste) { try {
@@ -80,9 +86,14 @@ function Set-Config([string]$Nome, [string]$Valor) {
 $script:Modo = Get-Config 'modo' 'equilibrio'
 $script:Tema = Get-Config 'tema' 'escuro'
 if ($script:Tema -notin @('escuro', 'claro')) { $script:Tema = 'escuro' }
-$script:Destaque = Get-Config 'destaque' 'ouro'
+# Tema claro pausado (pedido do Misael): volta quando for refeito por inteiro
+$script:TemaClaroLigado = $false
+if (-not $script:TemaClaroLigado -and $script:Tema -eq 'claro') { $script:Tema = 'escuro'; Set-Config 'tema' 'escuro' }
+$script:Destaque = Get-Config 'destaque' 'cloud'
+# Marca Cloud Boost: quem estava no dourado antigo (padrão da marca anterior) passa para o Cloud uma vez
+if ((Get-Config 'marca_cloud' '') -ne '1') { if ($script:Destaque -eq 'ouro') { $script:Destaque = 'cloud'; Set-Config 'destaque' 'cloud' }; Set-Config 'marca_cloud' '1' }
 # Cada modo tem a sua cor (pode desligar no perfil e usar uma cor fixa)
-$script:CorDoModo = @{ economia = 'verde'; equilibrio = 'azul'; desempenho = 'amarelo'; turbo = 'vermelho'; gamer = 'gamer' }
+$script:CorDoModo = @{ economia = 'verde'; equilibrio = 'cloud'; desempenho = 'amarelo'; turbo = 'vermelho'; gamer = 'gamer' }
 function Get-VisualDoModo([string]$Modo) {
     if ($Modo -eq 'gamer') { return @('gamer', 'gamer') }
     $d = $script:Destaque
@@ -93,6 +104,7 @@ $v0 = Get-VisualDoModo $script:Modo
 $script:TemaAtivo = $v0[0]; $script:DestaqueAtivo = $v0[1]
 
 $script:Destaques = @{
+    cloud     = @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F')
     ouro      = @('D9A441', 'E5B256', 'F2C46A', 'C98E2C', '17140E')
     ciano     = @('22C3DD', '4FD4EA', '6FE3F5', '1495AE', '04161A')
     esmeralda = @('2FC97D', '52D894', '74E6AB', '1F9A5E', '04170D')
@@ -111,7 +123,8 @@ $script:MapaClaro = @{
     '101217' = 'F7F8FA'; '12141A' = 'FFFFFF'; '0B0C0F' = 'F4F5F8'; '1C2027' = 'FFFFFF'; '0F1114' = 'F3F4F7'
     'ECEEF2' = '15181D'; 'F6F7F9' = '111317'; 'F0F2F5' = '15181D'; 'FFFFFF' = '15181D'; 'F4F5F7' = '15181D'
     'DADDE3' = '2E333D'; 'C9CED8' = '3A404C'; 'B4BAC5' = '4A5260'; 'AAB1BD' = '4A5260'; '9AA2AF' = '5D6573'
-    '8B93A1' = '667080'; '7D8594' = '6E7787'; '6E7684' = '8A92A0'
+    '8B93A1' = '5F6775'; '7D8594' = '636B79'; '6E7684' = '6B7381'
+    '3DD68C' = '1F9D5C'; 'F0B429' = 'B07A06'; 'F0616D' = 'D43B4B'; '5AA9F0' = '2D7CD6'; 'C08CF0' = '8B4FD0'; 'F5B83D' = 'C98A0E'; '9DB7FE' = '4A6FD8'
     '16291F' = 'DDF5E8'; '1B2836' = 'E1EEFB'; '2E1A1D' = 'FBE3E6'; '2F6B4C' = '9BD9B8'; '6B2F36' = 'E8A3AC'
     '2A2A2A' = 'ECEEF2'; '0E2A33' = 'DDF4F9'
 }
@@ -127,7 +140,7 @@ function Mix-Cor([string]$A, [string]$B, [double]$t) {
     return ('{0:X2}{1:X2}{2:X2}' -f [int]($rb + ($ra - $rb) * $t), [int]($gb + ($ga - $gb) * $t), [int]($bb + ($ba - $bb) * $t))
 }
 function Initialize-Tema {
-    $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['ouro'] }
+    $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['cloud'] }
     $card = '16191E'; $base = @{}
     if ($script:TemaAtivo -eq 'claro') { $card = 'FFFFFF'; $base = $script:MapaClaro }
     if ($script:TemaAtivo -eq 'gamer') { $card = '12101F'; $base = $script:MapaGamer }
@@ -135,6 +148,10 @@ function Initialize-Tema {
     $m = @{}
     foreach ($e in $base.GetEnumerator()) { $m[$e.Key] = $e.Value }
     $m['D9A441'] = $d[0]; $m['E5B256'] = $d[1]; $m['F2C46A'] = $d[2]; $m['C98E2C'] = $d[3]; $m['17140E'] = $d[4]
+    # Botões dourados guardam o brilho original da cor em qualquer tema
+    $script:OuroCores = @(('#' + $d[2]), ('#' + $d[3]))
+    # Tema claro: os tons claros do destaque viram texto escuro o bastante para ler no branco
+    if ($script:TemaAtivo -eq 'claro') { $m['F2C46A'] = Mix-Cor $d[2] '000000' 0.6; $m['E5B256'] = Mix-Cor $d[1] '000000' 0.64 }
     $m['1E1B14'] = Mix-Cor $d[0] $card (0.08 * $k)
     $m['2E2716'] = Mix-Cor $d[0] $card (0.15 * $k)
     $m['3A3220'] = Mix-Cor $d[0] $card (0.22 * $k)
@@ -142,7 +159,7 @@ function Initialize-Tema {
     $m['5A4A26'] = Mix-Cor $d[0] $card (0.42 * $k)
     # Fundo levemente tingido com a cor do modo (a interface inteira "veste" a cor)
     if ($script:TemaAtivo -ne 'gamer') {
-        $tinta = 0.045; if ($script:TemaAtivo -eq 'claro') { $tinta = 0.03 }
+        $tinta = 0.045; if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
         foreach ($chave in $script:MapaGamer.Keys) {
             $alvo = $chave; if ($m.ContainsKey($chave)) { $alvo = $m[$chave] }
             $m[$chave] = Mix-Cor $d[0] $alvo $tinta
@@ -208,25 +225,32 @@ $script:XamlSplash = Convert-Cores @'
       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
         <Grid Width="92" Height="92" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
           <Grid.RenderTransform><ScaleTransform x:Name="Escala" ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
-          <Ellipse x:Name="Brilho" Width="130" Height="130" Margin="-19" Fill="#D9A441" Opacity="0.3">
+          <Ellipse x:Name="Brilho" Width="130" Height="130" Margin="-19" Fill="#2F8CFE" Opacity="0.3">
             <Ellipse.Effect><BlurEffect Radius="40"/></Ellipse.Effect>
           </Ellipse>
           <Border CornerRadius="26">
             <Border.Background>
               <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="#F2C46A" Offset="0"/><GradientStop Color="#C98E2C" Offset="1"/>
+                <GradientStop Color="#5BD8FE" Offset="0"/><GradientStop Color="#1F6FE5" Offset="1"/>
               </LinearGradientBrush>
             </Border.Background>
-            <Path Data="M 24,64 L 24,29 L 46,51 L 68,29 L 68,64" Stroke="#17140E" StrokeThickness="8.5"
-                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Viewbox Width="92" Height="92">
+            <Grid Width="44" Height="44">
+              <Ellipse Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,18.5,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FEFEFE"/>
+              <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FEFEFE"/>
+              <Path Data="M 23.6,18 L 26.6,18 L 24.3,22.4 L 26.7,22.4 L 21.1,30 L 22.3,24.7 L 19.8,24.7 Z" Fill="#1F6FE5" Stroke="#1F6FE5" StrokeThickness="0.7" StrokeLineJoin="Round"/>
+            </Grid>
+            </Viewbox>
           </Border>
         </Grid>
         <TextBlock x:Name="Nome" FontSize="28" Foreground="#ECEEF2" HorizontalAlignment="Center" Margin="0,22,0,0" Opacity="0">
-          <Run Text="Misa" FontWeight="Bold"/><Run Text=" Control" FontWeight="Light" Foreground="#E5B256"/>
+          <Run Text="Cloud" FontWeight="Bold"/><Run Text=" Boost" FontWeight="Light" Foreground="#3C9BFE"/>
         </TextBlock>
         <TextBlock x:Name="Status" Text="Preparando..." FontSize="12.5" Foreground="#8B93A1" HorizontalAlignment="Center" Margin="0,6,0,18"/>
         <Border Width="260" Height="4" CornerRadius="2" Background="#23272F" ClipToBounds="True">
-          <Border Width="90" HorizontalAlignment="Left" CornerRadius="2" Background="#D9A441">
+          <Border Width="90" HorizontalAlignment="Left" CornerRadius="2" Background="#2F8CFE">
             <Border.RenderTransform><TranslateTransform x:Name="Corredor" X="-90"/></Border.RenderTransform>
           </Border>
         </Border>
@@ -370,13 +394,18 @@ namespace Misa {
     [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr h, uint a, uint b);
     public static volatile int Contador = 0;
     public static volatile bool Registrado = false;
+    public static int[] Cont = new int[8];
     static System.Threading.Thread fio;
-    public static void Iniciar(uint mod, uint vk) {
+    public static void Iniciar(uint mod, uint vk) { IniciarVarios(new uint[] { mod }, new uint[] { vk }); }
+    // Vários atalhos na mesma linha de mensagens (id 1, 2, 3...): Cont[id-1] conta cada um
+    public static void IniciarVarios(uint[] mods, uint[] vks) {
       if (fio != null) return;
       fio = new System.Threading.Thread(delegate () {
-        Registrado = RegisterHotKey(IntPtr.Zero, 1, mod | 0x4000, vk);
+        for (int i = 0; i < vks.Length && i < 8; i++) { bool ok = RegisterHotKey(IntPtr.Zero, i + 1, mods[i] | 0x4000, vks[i]); if (i == 0) Registrado = ok; }
         MSG m;
-        while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) { if (m.message == 0x0312) Contador++; }
+        while (GetMessage(out m, IntPtr.Zero, 0, 0) > 0) {
+          if (m.message == 0x0312) { int id = (int)m.wParam; if (id == 1) Contador++; if (id >= 1 && id <= 8) System.Threading.Interlocked.Increment(ref Cont[id - 1]); }
+        }
       });
       fio.IsBackground = true;
       fio.Start();
@@ -502,7 +531,7 @@ function Write-ErroLog($ex) {
 trap {
     Write-ErroLog ($_.Exception.Message + "`r`n" + $_.InvocationInfo.PositionMessage)
     $script:SplashSync.Fechar = $true
-    [void][System.Windows.MessageBox]::Show("O Misa Control encontrou um erro e precisa fechar:`n`n" + $_.Exception.Message + "`n`nDetalhes em %LOCALAPPDATA%\MisaControl\erro.log", 'Misa Control', 'OK', 'Error')
+    [void][System.Windows.MessageBox]::Show("O Cloud Boost encontrou um erro e precisa fechar:`n`n" + $_.Exception.Message + "`n`nDetalhes em %LOCALAPPDATA%\MisaControl\erro.log", 'Cloud Boost', 'OK', 'Error')
     [Environment]::Exit(1)
 }
 
@@ -634,9 +663,24 @@ function Get-QtdPontosRestauracao {
 function Restart-App([bool]$NaBandeja = $false) {
     try { $script:Mutex.ReleaseMutex() } catch {}
     $extra = ''; if ($NaBandeja) { $extra = ' -Bandeja' }
-    Start-Process -FilePath 'powershell.exe' -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra)
+    # Sem janela nenhuma: o processo novo nem cria console (antes piscava uma janela do PowerShell)
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = (Join-Path $PSHOME 'powershell.exe')
+    $psi.Arguments = ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra)
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    $psi.WorkingDirectory = (Split-Path -Parent $PSCommandPath)
+    try { [void][System.Diagnostics.Process]::Start($psi) }
+    catch { Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra) }
     $script:Reiniciando = $true
-    $script:W.Close()
+    # Encerra este processo de qualquer jeito: uma janela que nunca apareceu (app aberto direto
+    # na bandeja) não dispara o fechamento, e o processo antigo ficava rodando junto com o novo.
+    try { $script:Sync.Run = $false } catch {}
+    try { $script:IconeBandeja.Visible = $false; $script:IconeBandeja.Dispose() } catch {}
+    try { if ($script:Overlay) { $script:Overlay.Close() } } catch {}
+    try { $script:W.Close() } catch {}
+    try { $script:W.Dispatcher.BeginInvoke([Action]{ $script:W.Dispatcher.InvokeShutdown() }) | Out-Null } catch {}
+    $t = New-Object System.Threading.Timer({ [Environment]::Exit(0) }, $null, 2500, [System.Threading.Timeout]::Infinite)
+    $script:TimerSaidaForcada = $t
 }
 
 # ================================================================
@@ -796,6 +840,113 @@ function Save-PlanoOriginal {
         if ($m.Success) { Set-Config 'plano_original' $m.Value.ToLower(); Write-Log 'INFO' ('Plano de energia original guardado: ' + $m.Value) }
     } catch {}
 }
+Add-Etapa '01b_diario'
+
+# ================================================================
+#  MARCA CLOUD BOOST
+#  O ícone vai dentro do script: quem atualiza pelo app (sem reinstalar)
+#  também recebe o ícone novo. Pastas, tarefas e arquivos internos
+#  continuam com o nome antigo (MisaControl) para não quebrar nada.
+# ================================================================
+# Cada versão do ícone tem o próprio arquivo (o antigo pode estar em uso pela bandeja ou pelo Explorer)
+$script:IcoMarca = $null
+$script:IcoMarcaB64 = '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'
+function Install-IconeMarca {
+    try {
+        $bytes = [Convert]::FromBase64String($script:IcoMarcaB64)
+        $sha = [Security.Cryptography.SHA256]::Create()
+        $id = ([BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').Substring(0, 8).ToLower()
+        $script:IcoMarca = Join-Path $script:DataDir ('cloudboost_' + $id + '.ico')
+        if (-not (Test-Path -LiteralPath $script:IcoMarca)) { [IO.File]::WriteAllBytes($script:IcoMarca, $bytes) }
+        # Ícone mudou: atalhos e "Aplicativos instalados" passam a usar o novo
+        if ((Get-Config 'marca_ico' '') -ne $script:IcoMarca) {
+            $sh = New-Object -ComObject WScript.Shell
+            foreach ($p in @([Environment]::GetFolderPath('Desktop'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'))) {
+                $lnk = Join-Path $p 'Cloud Boost.lnk'
+                if (Test-Path -LiteralPath $lnk) { $l = $sh.CreateShortcut($lnk); $l.IconLocation = $script:IcoMarca + ',0'; $l.Save() }
+            }
+            $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MisaControl'
+            if (Test-Path $k) { Set-ItemProperty -Path $k -Name 'DisplayIcon' -Value $script:IcoMarca -ErrorAction SilentlyContinue }
+            # Apaga os ícones antigos que não estiverem em uso
+            foreach ($f in @(Get-ChildItem -LiteralPath $script:DataDir -Filter 'cloudboost*.ico' -ErrorAction SilentlyContinue)) {
+                if ($f.FullName -ne $script:IcoMarca) { try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop } catch {} }
+            }
+            Set-Config 'marca_ico' $script:IcoMarca
+        }
+    } catch {
+        Write-ErroLog ('Ícone da marca: ' + $_.Exception.Message)
+        if (-not $script:IcoMarca -or -not (Test-Path -LiteralPath $script:IcoMarca)) { $script:IcoMarca = Join-Path $script:AppDir 'misa.ico' }
+    }
+}
+# Uma vez: atalhos, "Aplicativos instalados" e desinstalador passam a se chamar Cloud Boost
+function Update-MarcaInstalada {
+    if ((Get-Config 'marca_atalhos' '') -eq '1') { return }
+    try {
+        $sh = New-Object -ComObject WScript.Shell
+        foreach ($p in @([Environment]::GetFolderPath('Desktop'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'))) {
+            $velho = Join-Path $p 'Misa Control.lnk'; $novo = Join-Path $p 'Cloud Boost.lnk'
+            if (-not (Test-Path -LiteralPath $velho)) { continue }
+            $l = $sh.CreateShortcut($velho)
+            $n = $sh.CreateShortcut($novo)
+            $n.TargetPath = $l.TargetPath; $n.Arguments = $l.Arguments; $n.WorkingDirectory = $l.WorkingDirectory
+            $n.IconLocation = $script:IcoMarca + ',0'; $n.Description = 'Cloud Boost - otimizador do Windows'
+            $n.Save()
+            if (Test-Path -LiteralPath $novo) { Remove-Item -LiteralPath $velho -Force -ErrorAction SilentlyContinue }
+        }
+        $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\MisaControl'
+        if (Test-Path $k) {
+            Set-ItemProperty -Path $k -Name 'DisplayName' -Value 'Cloud Boost' -ErrorAction SilentlyContinue
+            Set-ItemProperty -Path $k -Name 'DisplayIcon' -Value $script:IcoMarca -ErrorAction SilentlyContinue
+        }
+        # O desinstalador instalado passa a apagar também o atalho novo
+        $des = Join-Path $script:AppDir 'Desinstalar.ps1'
+        if (Test-Path $des) {
+            $t = [IO.File]::ReadAllText($des)
+            $velhaLinha = "Remove-Item -LiteralPath (Join-Path `$p 'Misa Control.lnk') -Force"
+            if ($t.Contains($velhaLinha) -and -not $t.Contains('Cloud Boost.lnk')) {
+                $t = $t.Replace($velhaLinha, $velhaLinha + "`r`n    Remove-Item -LiteralPath (Join-Path `$p 'Cloud Boost.lnk') -Force")
+                [IO.File]::WriteAllText($des, $t, (New-Object Text.UTF8Encoding $true))
+            }
+        }
+        Set-Config 'marca_atalhos' '1'
+        Write-Log 'INFO' 'Marca Cloud Boost: atalhos, ícone e desinstalador atualizados'
+    } catch { Write-ErroLog ('Marca nos atalhos: ' + $_.Exception.Message) }
+}
+
+# ---------- Abrir sem piscar janela do PowerShell ----------
+# As tarefas que abrem o app como administrador chamavam o powershell.exe direto,
+# e o Windows mostra a janela preta por um instante. Um iniciador .vbs abre já escondido.
+$script:VbsIniciar = Join-Path $script:AppDir 'iniciar.vbs'
+$script:VbsTexto = @'
+' Abre o Cloud Boost sem mostrar nenhuma janela do PowerShell
+Set sh = CreateObject("WScript.Shell")
+pasta = CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.ScriptFullName)
+extra = ""
+If WScript.Arguments.Count > 0 Then extra = " " & WScript.Arguments(0)
+sh.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File """ & pasta & "\MisaControl.ps1""" & extra, 0, False
+'@
+function Update-TarefasSemJanela {
+    if ((Get-Config 'tarefas_vbs' '') -eq '1') { return }
+    if (-not (Test-Admin)) { return }
+    try {
+        if (-not (Test-Path -LiteralPath $script:VbsIniciar)) { [IO.File]::WriteAllText($script:VbsIniciar, $script:VbsTexto, [Text.Encoding]::ASCII) }
+        $mudou = 0
+        foreach ($t in @(@('Misa Control', ''), @('Misa Control - Iniciar com o Windows', ' -Bandeja'))) {
+            $tf = Get-ScheduledTask -TaskPath '\Misa\' -TaskName $t[0] -ErrorAction SilentlyContinue
+            if (-not $tf) { continue }
+            $a = @($tf.Actions)[0]
+            if ($a -and [string]$a.Execute -match 'wscript') { continue }
+            $arg = '"' + $script:VbsIniciar + '"' + $t[1]
+            $nova = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument $arg -WorkingDirectory $script:AppDir
+            Set-ScheduledTask -TaskPath '\Misa\' -TaskName $t[0] -Action $nova -ErrorAction Stop | Out-Null
+            $mudou++
+        }
+        Set-Config 'tarefas_vbs' '1'
+        if ($mudou) { Write-Log 'INFO' ('Abertura sem janela do PowerShell: ' + $mudou + ' tarefa(s) atualizada(s)') }
+    } catch { Write-ErroLog ('Tarefas sem janela: ' + $_.Exception.Message) }
+}
+Install-IconeMarca
+Add-Etapa '01c_marca'
 
 # ================================================================
 #  CATÁLOGO DE AJUSTES
@@ -891,6 +1042,7 @@ $script:Tweaks = @(
     @{ Id = 'compressao_mem'; Cat = 'Memória'; Ganho = 'Baixo'; Rec = $false
        Nome = 'Desligar a compressão de memória'
        Desc = 'Com bastante RAM (16 GB ou mais), o Windows não precisa gastar processador comprimindo memória. Com pouca RAM, deixe ligada.'
+       Lento = $true
        Check = { try { -not (Get-MMAgent).MemoryCompression } catch { $false } }
        Apply = { Disable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue }
        Revert = { param($x) Enable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue }
@@ -1043,6 +1195,18 @@ $script:Tweaks = @(
        Desc = 'Desliga a Otimização de Entrega, que usa seu upload para enviar atualizações a outros PCs.'
        Reg = @(@{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization'; N = 'DODownloadMode'; T = 'DWord'; V = 0 }) }
 
+    @{ Id = 'wu_drivers'; Cat = 'Sistema e atualizações'; Ganho = 'Médio'; Rec = $false
+       Nome = 'Windows Update não troca drivers'
+       Desc = 'O Windows Update continua trazendo as correções, mas para de instalar drivers por conta própria. Bom para quem usa interface de áudio, mesa ou driver de vídeo escolhido a dedo.'
+       Reg = @(@{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; N = 'ExcludeWUDriversInQualityUpdate'; T = 'DWord'; V = 1 }) }
+
+    @{ Id = 'wu_desligado'; Cat = 'Sistema e atualizações'; Ganho = 'Alto'; Rec = $false
+       Nome = 'Desligar as atualizações automáticas do Windows'
+       Desc = 'O Windows para de baixar e instalar atualizações sozinho. Elas só entram quando você abrir Configurações > Windows Update e clicar em Verificar. Desligue esta opção de vez em quando para pôr o PC em dia.'
+       Reg = @(
+           @{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; N = 'NoAutoUpdate'; T = 'DWord'; V = 1 },
+           @{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; N = 'AUOptions'; T = 'DWord'; V = 2 }) }
+
     @{ Id = 'servicos_extras'; Cat = 'Sistema e atualizações'; Ganho = 'Baixo'; Rec = $true
        Nome = 'Serviços pouco usados em modo manual'
        Desc = 'Mapas offline, Fax, Demonstração de loja e Relatório de erros só iniciam se algum programa pedir. Nada é removido.'
@@ -1064,7 +1228,7 @@ $script:ArqTwBloqueados = Join-Path $script:DataDir 'tw_bloqueados.txt'
 $script:TwBloqueados = @()
 if (Test-Path $script:ArqTwBloqueados) { $script:TwBloqueados = @(Get-Content -LiteralPath $script:ArqTwBloqueados | Where-Object { $_ }) }
 function Test-TweakBloqueado($t) { return ($script:TwBloqueados -contains $t.Id) }
-function Get-TweaksRec { return @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-TweakBloqueado $_) }) }
+function Get-TweaksRec { return @($script:Tweaks | Where-Object { $_.Rec -and -not (Test-TweakBloqueado $_) -and -not (Test-TweakIncompativel $_) }) }
 function Set-TweakBloqueado($t, [bool]$Bloq) {
     $tem = ($script:TwBloqueados -contains $t.Id)
     if ($Bloq -and -not $tem) { $script:TwBloqueados += $t.Id }
@@ -1089,9 +1253,11 @@ function Test-TweakReal($t) {
         foreach ($s in @($t.Svc)) {
             if (-not $s) { continue }
             if ($script:SvcIgnorar -contains $s.N) { continue }
-            $svc = Get-Service -Name $s.N -ErrorAction SilentlyContinue
-            if (-not $svc) { continue }
-            if ($svc.StartType.ToString() -ne $s.Start) { return $false }
+            # Lido direto do registro: muito mais rápido que Get-Service, que consulta o gerenciador de serviços
+            $ini = Get-RegValue ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $s.N) 'Start'
+            if ($null -eq $ini) { continue }
+            $tipo = switch ([int]$ini) { 2 { 'Automatic' } 3 { 'Manual' } 4 { 'Disabled' } default { 'Outro' } }
+            if ($tipo -ne $s.Start) { return $false }
             $conferidos++
         }
         return ($conferidos -gt 0)
@@ -1101,7 +1267,28 @@ function Test-Tweak($t) {
     if (-not $script:Estado.ContainsKey($t.Id)) { $script:Estado[$t.Id] = Test-TweakReal $t }
     return [bool]$script:Estado[$t.Id]
 }
-function Update-EstadoTweaks { $script:Estado = @{}; foreach ($t in $script:Tweaks) { $script:Estado[$t.Id] = Test-TweakReal $t } }
+function Update-EstadoTweaks {
+    $script:Estado = @{}
+    foreach ($t in $script:Tweaks) {
+        # Conferências lentas (CIM): na abertura usa o último valor conhecido e confere de verdade em segundo plano
+        if ($t.Lento -and -not $script:LentosConferidos) {
+            $c = [string](Get-Config ('estado_' + $t.Id) '')
+            if ($c -ne '') { $script:Estado[$t.Id] = ($c -eq '1'); continue }
+        }
+        $script:Estado[$t.Id] = Test-TweakReal $t
+        if ($t.Lento) { Set-Config ('estado_' + $t.Id) $(if ($script:Estado[$t.Id]) { '1' } else { '0' }) }
+    }
+    if (-not $script:LentosConferidos) {
+        $script:LentosConferidos = $true
+        Start-Async -Work { try { return @{ Ok = $true; Comp = [bool](Get-MMAgent).MemoryCompression } } catch { return @{ Ok = $false } } } -Done {
+            param($r)
+            if (-not ($r -and $r.Ok)) { return }
+            $v = -not $r.Comp
+            Set-Config 'estado_compressao_mem' $(if ($v) { '1' } else { '0' })
+            if ($script:Estado['compressao_mem'] -ne $v) { $script:Estado['compressao_mem'] = $v; try { Update-Score | Out-Null } catch {} }
+        }
+    }
+}
 
 # Fotografia do que a otimização mexe (para o diário: antes e depois)
 function Get-EstadoTweak($t) {
@@ -1121,6 +1308,12 @@ function Get-EstadoTweak($t) {
 }
 
 function Invoke-Tweak($t) {
+    # O motor nunca aplica o que não serve para este PC (vale para Boost, perfis, IA e botão)
+    $cp = Get-Compat $t
+    if ($cp[0] -eq 'nao') {
+        [void](Add-Diario 'Otimização' $t.Nome 'Não aplicada' '' '' 'falhou' $null ('Não serve para este PC: ' + $cp[1]))
+        throw ('Não serve para este PC: ' + $cp[1])
+    }
     $antesDiario = Get-EstadoTweak $t
     $arq = Join-Path $script:BackupDir ($t.Id + '.xml')
     if (-not (Test-Path $arq)) {
@@ -1184,8 +1377,12 @@ function Invoke-Tweak($t) {
 function Undo-Tweak($t) {
     $antesDiario = Get-EstadoTweak $t
     $arq = Join-Path $script:BackupDir ($t.Id + '.xml')
+    $b = $null; $voltouIgual = $false
     if (Test-Path $arq) {
         $b = Import-Clixml -LiteralPath $arq
+        $origReg = @(@($b.Reg) | Where-Object { $_ })
+        $voltouIgual = ($origReg.Count -gt 0 -and -not $b.Svc -and -not $t.Revert -and @($origReg | Where-Object { -not $_.Existia }).Count -eq 0 -and
+            @(@($t.Reg) | Where-Object { $_ } | Where-Object { $x = $_; $o2 = $origReg | Where-Object { $_.P -eq $x.P -and $_.N -eq $x.N } | Select-Object -First 1; -not $o2 -or [string]$o2.V -ne [string]$x.V }).Count -eq 0)
         foreach ($r in @($b.Reg)) {
             if (-not $r) { continue }
             try { if ($r.Existia) { Set-RegValue $r.P $r.N $r.T $r.V } else { Remove-RegValue $r.P $r.N } } catch {}
@@ -1205,8 +1402,15 @@ function Undo-Tweak($t) {
     }
     $script:Estado[$t.Id] = Test-TweakReal $t
     Write-Historico 'Desfeito' $t.Nome
-    $res = 'ok'; if ($script:Estado[$t.Id]) { $res = 'parcial' }
-    [void](Add-Diario 'Otimização' $t.Nome 'Desfeita' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'reaplicar'; Id = $t.Id })
+    $res = 'ok'; $obs = ''
+    if ($script:Estado[$t.Id]) {
+        if ($b -and $voltouIgual) {
+            # O "antes do Cloud Boost" já era igual à otimização (outro programa tinha aplicado):
+            # voltou certinho para como estava; um novo clique volta ao padrão do Windows.
+            $obs = 'Voltou para como estava antes do Cloud Boost, e esses valores já eram os da otimização (outro programa tinha aplicado). Desligue de novo para voltar ao padrão do Windows.'
+        } else { $res = 'parcial' }
+    }
+    [void](Add-Diario 'Otimização' $t.Nome 'Desfeita' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'reaplicar'; Id = $t.Id } $obs)
 }
 
 # Autoteste: confere se cada otimização está bem escrita (registra no misa.log; não aplica nada)
@@ -1255,9 +1459,162 @@ function Get-DetalheTweak($t) {
         $linhas += ('Serviço {0}: desejado {1}   ·   agora: {2}{3}' -f $s.N, $s.Start, $agora, $extra)
     }
     if ($t.Reiniciar) { $linhas += ''; $linhas += 'Precisa reiniciar o PC para valer.' }
-    $linhas += ''; $linhas += 'Antes de aplicar, o Misa Control guarda o valor original para poder desfazer.'
+    $linhas += ''; $linhas += 'Antes de aplicar, o Cloud Boost guarda o valor original para poder desfazer.'
     return ($linhas -join "`n")
 }
+Add-Etapa '02_tweaks'
+
+# ================================================================
+#  MOTOR INTELIGENTE
+#  1) Perfil do PC: o hardware e o Windows medidos de verdade (em segundo
+#     plano ao abrir, guardado em perfil_pc.json para valer já na próxima vez).
+#  2) Ficha de cada otimização: justificativa técnica, benefício, risco e
+#     uma regra de compatibilidade que olha o perfil do PC.
+#  3) Regra "nao" = incompatível: nunca é aplicada (nem pelo Boost, perfis
+#     ou IA) e não conta na pontuação. "cuidado" = pode, mas com ressalva.
+# ================================================================
+$script:ArqPerfilPc = Join-Path $script:DataDir 'perfil_pc.json'
+$script:PerfilPc = $null
+try { if (Test-Path $script:ArqPerfilPc) { $script:PerfilPc = Get-Content -LiteralPath $script:ArqPerfilPc -Raw -Encoding UTF8 | ConvertFrom-Json } } catch {}
+
+$script:WorkPerfilPc = {
+    $P = @{ Data = (Get-Date).ToString('s') }
+    try {
+        $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction Stop
+        $bat = @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue)
+        $P.Bateria = ($bat.Count -gt 0)
+        $P.Notebook = ($cs.PCSystemType -eq 2) -or $P.Bateria
+        $P.RamGB = [int][math]::Round([double]$cs.TotalPhysicalMemory / 1GB)
+        $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+        $P.Cpu = ([string]$cpu.Name).Trim(); $P.Nucleos = [int]$cpu.NumberOfCores; $P.Threads = [int]$cpu.NumberOfLogicalProcessors
+        $P.CpuMarca = $(if ($P.Cpu -match 'AMD') { 'AMD' } elseif ($P.Cpu -match 'Intel') { 'Intel' } else { 'outra' })
+        # Vídeo: o primeiro número da versão do driver é a versão do WDDM (ex.: 31.0.101... = WDDM 3.1)
+        $gpus = @()
+        foreach ($g in @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue)) {
+            if ([string]$g.Name -match 'Basic Display|Remote|Virtual|Parsec|Meta') { continue }
+            $w = 0; try { $w = [int](([string]$g.DriverVersion).Split('.')[0]) } catch {}
+            $gpus += @{ Nome = [string]$g.Name; Wddm = $w; Dedicada = ([string]$g.Name -match 'NVIDIA|Radeon RX|Radeon Pro|Radeon \(TM\) RX|Arc\(TM\) A|Arc A|Arc B') }
+        }
+        $P.Gpus = $gpus
+        $P.GpuDedicada = (@($gpus | Where-Object { $_.Dedicada }).Count -gt 0)
+        $P.WddmMax = 0; foreach ($g in $gpus) { if ($g.Wddm -gt $P.WddmMax) { $P.WddmMax = $g.Wddm } }
+        # Disco do Windows
+        try {
+            $part = Get-Partition -DriveLetter C -ErrorAction Stop
+            $d = Get-PhysicalDisk | Where-Object { $_.DeviceId -eq [string]$part.DiskNumber } | Select-Object -First 1
+            $P.Disco = ('{0} ({1}, {2})' -f $d.FriendlyName, $d.MediaType, $d.BusType)
+            $P.Ssd = ([string]$d.MediaType -eq 'SSD' -or [string]$d.BusType -eq 'NVMe')
+            $P.Hdd = ([string]$d.MediaType -eq 'HDD')
+        } catch { $P.Ssd = $true; $P.Hdd = $false }
+        # Windows
+        $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue
+        $P.Build = [int]$cv.CurrentBuildNumber
+        $P.Win11 = ($P.Build -ge 22000)
+        $P.Edicao = [string]$cv.EditionID
+        $P.Versao = [string]$cv.DisplayVersion
+        # Integridade de Memória (HVCI) rodando agora?
+        try { $dg = Get-CimInstance -Namespace root/Microsoft/Windows/DeviceGuard -ClassName Win32_DeviceGuard -ErrorAction Stop; $P.Hvci = (@($dg.SecurityServicesRunning) -contains 2) } catch { $P.Hvci = $null }
+        # Hibernação (sem ela a Inicialização Rápida não existe)
+        try { $h = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' -ErrorAction Stop).HibernateEnabled; $P.Hibernacao = ($h -ne 0) } catch { $P.Hibernacao = $true }
+    } catch { $P.Erro = $_.Exception.Message }
+    return $P
+}
+
+function Start-PerfilPc {
+    Start-Async -Work $script:WorkPerfilPc -Done {
+        param($P)
+        if (-not $P -or $P.Erro) { if ($P) { Write-Log 'AVISO' ('Perfil do PC: ' + $P.Erro) }; return }
+        try { ($P | ConvertTo-Json -Depth 5) | Set-Content -LiteralPath $script:ArqPerfilPc -Encoding UTF8 } catch {}
+        $script:PerfilPc = (($P | ConvertTo-Json -Depth 5) | ConvertFrom-Json)
+        Write-Log 'INFO' ('Perfil do PC: {0} GB, {1}, vídeo {2} (WDDM {3}), {4}, build {5}, {6}' -f $P.RamGB, $(if ($P.Notebook) { 'notebook' } else { 'desktop' }), (($P.Gpus | ForEach-Object { $_.Nome }) -join ' + '), $P.WddmMax, $(if ($P.Ssd) { 'SSD' } else { 'HD' }), $P.Build, $P.Edicao)
+        try { Update-EstadoTweaks; Update-Score | Out-Null; if ($script:Visitado['PagTweaks']) { Render-Tweaks } } catch {}
+    }
+}
+
+# ---------- Ficha técnica de cada otimização ----------
+# Compat recebe o perfil ($P) e devolve @('ok'|'cuidado'|'nao', 'motivo para este PC')
+$script:Fichas = @{
+    power_throttling = @{ Por = 'O Windows reduz a frequência (EcoQoS) de programas que considera em segundo plano. Um app minimizado, como DAW, render ou download, fica mais lento.'; Benef = 'Sem travadinhas em programas que trabalham minimizados.'; Risco = 'Um pouco mais de consumo de bateria.'
+        Compat = { param($P) if ($P.Notebook) { @('cuidado', 'Notebook: na bateria gasta um pouco mais (o modo Economia compensa).') } else { @('ok', 'PC de mesa: sem contra.') } } }
+    responsividade = @{ Por = 'SystemResponsiveness define quanto do processador o agendador multimídia (MMCSS) reserva para tarefas de fundo; o padrão é 20%. NetworkThrottlingIndex limita a rede durante mídia.'; Benef = 'Mais processador para o programa em uso e rede sem limite durante mídia e jogos.'; Risco = 'Praticamente nenhum.' }
+    prioridade_jogos = @{ Por = 'A categoria "Games" do MMCSS passa a ter prioridade alta de CPU e de GPU.'; Benef = 'Jogos que usam o MMCSS ganham prioridade.'; Risco = 'Nenhum relevante.' }
+    win32prio = @{ Por = 'Win32PrioritySeparation = 0x26: fatias de tempo curtas e variáveis, com reforço triplo para o programa em primeiro plano.'; Benef = 'O programa em foco responde mais rápido.'; Risco = 'Tarefas em segundo plano andam um pouco mais devagar.' }
+    menus_rapidos = @{ Por = 'MenuShowDelay: o Windows espera 400 ms antes de abrir um submenu.'; Benef = 'Submenus abrem na hora.'; Risco = 'Nenhum.' }
+    visual_leve = @{ Por = 'Transparência, sombras e animações são desenhadas pela placa de vídeo (DWM) a cada quadro.'; Benef = 'Resposta visual mais imediata; alivia vídeo integrado e pouca RAM.'; Risco = 'Visual mais simples.'
+        Compat = { param($P) if (-not $P.GpuDedicada -or $P.RamGB -lt 12) { @('ok', 'Vídeo integrado ou pouca RAM: aqui faz diferença.') } else { @('ok', 'Com placa de vídeo dedicada o ganho é pequeno.') } } }
+    animacoes = @{ Por = 'Efeitos de animação do Windows (SPI de animação de janelas, menus e rolagem).'; Benef = 'Janelas e menus aparecem na hora.'; Risco = 'Visual mais "seco".' }
+    transparencia = @{ Por = 'EnableTransparency: efeito de vidro (desfoque) no Iniciar e na barra de tarefas.'; Benef = 'Alivia o vídeo integrado.'; Risco = 'Muda o visual.' }
+    apps_fundo = @{ Por = 'GlobalUserDisabled impede apps da Microsoft Store de rodar em segundo plano.'; Benef = 'Menos processos e memória ocupada.'; Risco = 'Apps da Loja (WhatsApp, Teams) param de avisar mensagens com a janela fechada.' }
+    inicio_rapido = @{ Por = 'A Inicialização Rápida hiberna o núcleo do Windows ao desligar. Desligando, cada boot recarrega os drivers do zero.'; Benef = 'Boot limpo: interfaces de áudio USB e drivers voltam certinhos.'; Risco = 'Ligar leva alguns segundos a mais.'
+        Compat = { param($P) if ($P.Hibernacao -eq $false) { @('nao', 'A hibernação está desligada neste PC, então a Inicialização Rápida já não funciona.') } else { @('ok', '') } } }
+    sysmain = @{ Por = 'O SysMain (Superfetch) carrega na RAM os programas que você mais usa, antes de você abrir.'; Benef = 'Em HD que vive em 100% de uso, alivia o disco.'; Risco = 'Programas abrem mais devagar.'
+        Compat = { param($P) if ($P.Ssd) { @('cuidado', 'Windows em SSD: desligar não ganha nada.') } else { @('ok', 'Windows em HD: pode ajudar se o disco vive em 100%.') } } }
+    indexacao = @{ Por = 'O Windows Search lê os seus arquivos para a pesquisa do Iniciar ser instantânea.'; Benef = 'Alivia o disco, principalmente em HD.'; Risco = 'A pesquisa do Iniciar fica bem mais lenta.'
+        Compat = { param($P) if ($P.Ssd) { @('cuidado', 'Em SSD a indexação quase não pesa.') } else { @('ok', 'Em HD alivia o disco.') } } }
+    compressao_mem = @{ Por = 'O gerenciador de memória comprime páginas na RAM em vez de mandá-las para o disco, gastando processador.'; Benef = 'Menos processador gasto quando sobra RAM.'; Risco = 'Com pouca RAM, mais uso do disco e travadas.'
+        Compat = { param($P) if ($P.RamGB -lt 16) { @('nao', "Precisa de 16 GB de RAM; este PC tem $($P.RamGB) GB.") } else { @('ok', "$($P.RamGB) GB de RAM: seguro.") } } }
+    paginacao_kernel = @{ Por = 'DisablePagingExecutive mantém o código do núcleo do Windows sempre na RAM.'; Benef = 'Pequeno ganho de resposta.'; Risco = 'Ocupa memória fixa.'
+        Compat = { param($P) if ($P.RamGB -lt 16) { @('nao', "Precisa de 16 GB de RAM; este PC tem $($P.RamGB) GB.") } else { @('ok', "$($P.RamGB) GB de RAM: seguro.") } } }
+    vbs = @{ Por = 'A Integridade de Memória (HVCI) verifica drivers dentro de um hipervisor, o que custa desempenho.'; Benef = '5 a 10% em alguns jogos.'; Risco = 'Menos proteção contra drivers maliciosos.'
+        Compat = { param($P) if ($P.Hvci -eq $false -and -not (Test-Path (Join-Path $script:BackupDir 'vbs.xml'))) { @('nao', 'A Integridade de Memória já está desligada neste PC: não há o que desligar.') } else { @('cuidado', 'Reduz uma proteção do Windows.') } } }
+    gamedvr = @{ Por = 'O Game DVR do Xbox Game Bar grava continuamente os últimos minutos.'; Benef = 'Libera vídeo e disco.'; Risco = 'Perde o "gravar o que acabou de acontecer".' }
+    modo_jogo = @{ Por = 'O Modo de Jogo segura atualizações e tarefas de fundo com um jogo aberto.'; Benef = 'Menos interrupções durante o jogo.'; Risco = 'Nenhum relevante.' }
+    janela_otimizada = @{ Por = 'Jogos DirectX 10/11 em janela passam a usar o modelo de apresentação "flip" (menos atraso, VRR).'; Benef = 'Menos atraso em jogos em janela ou sem borda.'; Risco = 'Raro: algum jogo antigo pode piscar.'
+        Compat = { param($P) if ($P.Build -lt 22621) { @('nao', 'Recurso do Windows 11 22H2 em diante.') } else { @('ok', '') } } }
+    hags = @{ Por = 'Com o agendamento por hardware, a própria placa de vídeo gerencia a fila de quadros. Precisa de WDDM 2.7 ou mais novo.'; Benef = 'Menos atraso em alguns jogos.'; Risco = 'Em alguns PCs piora (estalos de áudio, travadas). Teste e compare.'
+        Compat = { param($P) if ($P.WddmMax -and $P.WddmMax -lt 27) { @('nao', "O driver de vídeo deste PC é WDDM $([math]::Floor($P.WddmMax / 10)).$($P.WddmMax % 10); precisa de 2.7 ou mais novo.") } else { @('cuidado', 'Compatível, mas o efeito varia: teste e compare.') } } }
+    fse = @{ Por = 'Desliga as "otimizações de tela cheia", voltando à tela cheia exclusiva antiga.'; Benef = 'Alguns jogos antigos ficam mais leves.'; Risco = 'Alt+Tab mais lento; jogos modernos não mudam.'
+        Compat = { param($P) @('cuidado', 'Só ajuda jogos antigos.') } }
+    mouse_accel = @{ Por = '"Aumentar precisão do ponteiro" aplica uma curva de aceleração ao movimento.'; Benef = 'Mira consistente: a mesma distância na mesa vira a mesma distância na tela.'; Risco = 'O mouse parece mais lento no começo.' }
+    mouse_fila = @{ Por = 'MouseDataQueueSize: tamanho da fila do driver do mouse.'; Benef = 'Nenhum comprovado.'; Risco = 'Pede reinício e não muda nada medível.'
+        Compat = { param($P) @('cuidado', 'Placebo conhecido.') } }
+    teclado_rapido = @{ Por = 'KeyboardDelay e KeyboardSpeed: atraso e velocidade da repetição de teclas.'; Benef = 'Repetição de tecla mais rápida.'; Risco = 'Nenhum.' }
+    teclas_aderencia = @{ Por = 'Desliga o atalho de Shift 5 vezes das Teclas de Aderência.'; Benef = 'Sem pop-up no meio do jogo ou da música.'; Risco = 'Quem usa o recurso precisa ligar pelas Configurações.' }
+    telemetria = @{ Por = 'AllowTelemetry 0 e o serviço DiagTrack desligado. No Home e no Pro, o Windows trata 0 como o nível mínimo permitido ("Obrigatório").'; Benef = 'Menos dados enviados e um serviço a menos rodando.'; Risco = 'Nenhum para o uso normal.' }
+    copilot = @{ Por = 'Política TurnOffWindowsCopilot.'; Benef = 'Tira o Copilot da barra e do atalho.'; Risco = 'Quem usa o Copilot perde o atalho.'
+        Compat = { param($P) if (-not $P.Win11) { @('nao', 'O Copilot do Windows é do Windows 11.') } else { @('ok', '') } } }
+    recall = @{ Por = 'Política DisableAIDataAnalysis: impede o Recall de salvar fotos da tela.'; Benef = 'Privacidade e menos uso de disco.'; Risco = 'Nenhum.'
+        Compat = { param($P) if ($P.Build -lt 26100) { @('nao', 'O Recall só existe no Windows 11 24H2 em diante.') } else { @('ok', 'Só tem efeito em PCs Copilot+, mas não atrapalha nos outros.') } } }
+    ia_apps = @{ Por = 'Políticas do Paint, do Bloco de Notas, do "Clique para Fazer" e da barra lateral do Edge.'; Benef = 'Menos processos de IA rodando.'; Risco = 'Perde os recursos de IA desses apps.'
+        Compat = { param($P) if (-not $P.Win11) { @('nao', 'Esses recursos são do Windows 11.') } else { @('ok', '') } } }
+    propagandas = @{ Por = 'Políticas de "experiências do consumidor" e sugestões do Windows.'; Benef = 'Nada de apps patrocinados instalados sozinhos nem anúncios no Iniciar.'; Risco = 'Nenhum.' }
+    bing_iniciar = @{ Por = 'Políticas que tiram a pesquisa na web do Iniciar.'; Benef = 'Pesquisa mais rápida e local.'; Risco = 'Perde os resultados da web no Iniciar.' }
+    widgets = @{ Por = 'Política AllowNewsAndInterests = 0.'; Benef = 'Um painel a menos carregando em segundo plano.'; Risco = 'Perde o painel de notícias e clima.' }
+    atividades = @{ Por = 'Política PublishUserActivities = 0.'; Benef = 'O Windows não guarda nem envia a lista do que você abriu.'; Risco = 'Nenhum.' }
+    sem_reinicio = @{ Por = 'Política NoAutoRebootWithLoggedOnUsers do Windows Update.'; Benef = 'Nenhum reinício surpresa no meio do trabalho, do jogo ou da gravação.'; Risco = 'Atualizações de segurança só entram quando você reiniciar.' }
+    p2p_update = @{ Por = 'A Otimização de Entrega (DODownloadMode) usa o seu upload para mandar atualizações a outros PCs.'; Benef = 'Upload livre e menos uso de disco.'; Risco = 'Nenhum.' }
+    wu_drivers = @{ Por = 'Política ExcludeWUDriversInQualityUpdate do Windows Update.'; Benef = 'O driver da interface de áudio, da placa de vídeo e dos outros aparelhos só muda quando você quiser.'; Risco = 'Drivers novos precisam ser baixados à mão, pelo site do fabricante ou pelo Gerenciador de Dispositivos.' }
+    wu_desligado = @{ Por = 'Políticas NoAutoUpdate = 1 e AUOptions = 2 do Windows Update. O serviço continua existindo, então o Microsoft Store e o Defender seguem funcionando.'; Benef = 'Nenhum download ou instalação surpresa pesando no disco, na internet ou no processador durante o jogo ou a gravação.'; Risco = 'As correções de segurança do Windows param de entrar até você verificar à mão. O Cloud Boost avisa quando fizer 30 dias sem atualizar.' }
+    servicos_extras = @{ Por = 'Mapas offline, Fax, Demonstração de loja e Relatório de erros passam de automático para manual.'; Benef = 'Menos serviços rodando à toa.'; Risco = 'Nenhum: eles iniciam se algum programa pedir.' }
+}
+foreach ($t in $script:Tweaks) {
+    $f = $script:Fichas[$t.Id]
+    if (-not $f) { continue }
+    $t.Por = $f.Por; $t.Benef = $f.Benef; $t.Risco2 = $f.Risco
+    if ($f.Compat) { $t.Compat = $f.Compat }
+}
+
+# Compatibilidade da otimização com ESTE PC. Sem perfil ainda: tudo "ok" (não bloqueia nada por falta de dado).
+function Get-Compat($t) {
+    if (-not $t.Compat -or -not $script:PerfilPc) { return @('ok', '') }
+    try { $r = @(& $t.Compat $script:PerfilPc); if ($r.Count -ge 2) { return @([string]$r[0], [string]$r[1]) } } catch {}
+    return @('ok', '')
+}
+function Test-TweakIncompativel($t) { return ((Get-Compat $t)[0] -eq 'nao') }
+
+# Ficha completa (usada no "O que muda exatamente?")
+function Get-FichaTweak($t) {
+    $l = @()
+    if ($t.Por) { $l += 'POR QUE: ' + $t.Por }
+    if ($t.Benef) { $l += 'BENEFÍCIO: ' + $t.Benef }
+    if ($t.Risco2) { $l += 'RISCO: ' + $t.Risco2 }
+    $c = Get-Compat $t
+    $txtC = @{ ok = 'compatível'; cuidado = 'compatível, com ressalva'; nao = 'NÃO serve para este PC' }[$c[0]]
+    $l += ('NESTE PC: ' + $txtC + $(if ($c[1]) { ' (' + $c[1] + ')' } else { '' }))
+    $l += ('ESTADO: ' + $(if (Test-Tweak $t) { 'ligada' } else { 'desligada' }) + $(if (Test-Path (Join-Path $script:BackupDir ($t.Id + '.xml'))) { ', com cópia do valor original guardada' } else { '' }))
+    return ($l -join "`n`n")
+}
+Add-Etapa '02b_motor'
 
 # ================================================================
 #  DADOS: Debloat, Limpeza, Catálogo de programas
@@ -1368,7 +1725,7 @@ $script:Catalogo = @(
 $script:CatalogoEssenciais = @('Google.Chrome', '7zip.7zip', 'VideoLAN.VLC', 'Microsoft.VCRedist.2015+.x64', '9NKSQGP7F2NH')
 
 # ================================================================
-#  BASE DE CONHECIMENTO DA MISA IA (offline)
+#  BASE DE CONHECIMENTO DA CLOUD IA (offline)
 # ================================================================
 $script:CategoriasUso = [ordered]@{
     audio    = @{ Nome = 'Música e áudio'; Icone = 0xEC4F; Cor = '#9B6BFF'
@@ -1416,6 +1773,7 @@ $script:PedemAtencao = @(
     @{ Rx = 'WhatsApp';            Dica = 'WhatsApp: as conversas ficam no celular; no PC é só escanear o QR de novo.' },
     @{ Rx = 'AnyDesk|TeamViewer';  Dica = 'Acesso remoto: anote o ID e a senha de acesso não supervisionado, se usar.' }
 )
+Add-Etapa '03_dados'
 
 # ================================================================
 #  INTERFACE (XAML) - v3
@@ -1424,10 +1782,11 @@ Set-Splash 'Montando a interface...'
 $script:XamlTexto = Convert-XamlDinamico @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Misa Control" Width="1280" Height="800" MinWidth="1100" MinHeight="680"
+        Title="Cloud Boost" Width="1280" Height="800" MinWidth="1100" MinHeight="680"
         WindowStartupLocation="CenterScreen" Background="#0E1013" FontFamily="Segoe UI" Foreground="#ECEEF2"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" RenderOptions.BitmapScalingMode="HighQuality" RenderOptions.ClearTypeHint="Enabled">
   <Window.Resources>
+    <Visibility x:Key="MenuTextoVis">Visible</Visibility>
     <FontFamily x:Key="Icones">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <LinearGradientBrush x:Key="Ouro" StartPoint="0,0" EndPoint="1,1">
       <GradientStop Color="#F2C46A" Offset="0"/>
@@ -1536,6 +1895,34 @@ $script:XamlTexto = Convert-XamlDinamico @'
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key="BtnBoost" TargetType="Button" BasedOn="{StaticResource BtnOuro}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border x:Name="brilho" CornerRadius="16" Background="{StaticResource Ouro}" Opacity="0.35" Margin="4,8,4,-4">
+                <Border.Effect><BlurEffect Radius="18"/></Border.Effect>
+              </Border>
+              <Border x:Name="b" Background="{StaticResource Ouro}" CornerRadius="16" Padding="{TemplateBinding Padding}" BorderBrush="#5AFFFFFF" BorderThickness="0,1,0,0">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="brilho" Property="Opacity" Value="0.6"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="b" Property="Opacity" Value="0.85"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="b" Property="Opacity" Value="0.45"/>
+                <Setter TargetName="brilho" Property="Opacity" Value="0"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="BtnLink" TargetType="Button">
       <Setter Property="Foreground" Value="#D9A441"/>
       <Setter Property="FontSize" Value="12.5"/>
@@ -1573,7 +1960,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   </Grid.ColumnDefinitions>
                   <TextBlock x:Name="ic" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
                              FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center"/>
-                  <ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+                  <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Visibility="{DynamicResource MenuTextoVis}"/>
                 </Grid>
               </Border>
               <Border x:Name="barra" Width="3" CornerRadius="2" HorizontalAlignment="Left" Margin="0,8" Background="#D9A441" Visibility="Hidden"/>
@@ -1709,7 +2096,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ProgressBar">
-            <Border CornerRadius="4" Background="#23272F" ClipToBounds="True">
+            <Border CornerRadius="4" Background="#262B34" ClipToBounds="True">
               <Grid>
                 <Border x:Name="PART_Track"/>
                 <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="4" Background="{TemplateBinding Foreground}"/>
@@ -1821,34 +2208,42 @@ $script:XamlTexto = Convert-XamlDinamico @'
 
   <Grid x:Name="Raiz" Opacity="0">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="256"/>
+      <ColumnDefinition Width="Auto"/>
       <ColumnDefinition Width="*"/>
     </Grid.ColumnDefinitions>
 
     <!-- ================= MENU LATERAL ================= -->
-    <Border Background="#121418" BorderBrush="#1D2026" BorderThickness="0,0,1,0">
+    <Border x:Name="Menu" Width="256" Background="#121418" BorderBrush="#1D2026" BorderThickness="0,0,1,0">
       <DockPanel>
-        <Grid x:Name="LogoArea" DockPanel.Dock="Top" Margin="24,24,20,20" Background="Transparent" Cursor="Hand" ToolTip="Voltar ao Painel">
+        <Grid x:Name="LogoArea" DockPanel.Dock="Top" Margin="17,24,17,20" Background="Transparent" Cursor="Hand" ToolTip="Voltar ao Painel">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
-          <Border x:Name="LogoTile" Width="44" Height="44" CornerRadius="13" Background="{StaticResource Ouro}">
+          <Border x:Name="LogoTile" Width="44" Height="44" CornerRadius="13">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#5BD8FE" Offset="0"/><GradientStop Color="#1F6FE5" Offset="1"/></LinearGradientBrush>
+            </Border.Background>
             <Border.Effect>
-              <DropShadowEffect Color="#D9A441" BlurRadius="22" ShadowDepth="0" Opacity="0.35"/>
+              <DropShadowEffect Color="#2F8CFE" BlurRadius="22" ShadowDepth="0" Opacity="0.4"/>
             </Border.Effect>
-            <Path Data="M 11,31 L 11,13 L 22,24 L 33,13 L 33,31" Stroke="#17140E" StrokeThickness="4.2"
-                  StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <Grid Width="44" Height="44">
+              <Ellipse Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,18.5,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FEFEFE"/>
+              <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FEFEFE"/>
+              <Path Data="M 23.6,18 L 26.6,18 L 24.3,22.4 L 26.7,22.4 L 21.1,30 L 22.3,24.7 L 19.8,24.7 Z" Fill="#1F6FE5" Stroke="#1F6FE5" StrokeThickness="0.7" StrokeLineJoin="Round"/>
+            </Grid>
           </Border>
-          <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
+          <StackPanel x:Name="LogoTextos" Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
             <TextBlock FontSize="19" Foreground="#FFFFFF">
-              <Run Text="Misa" FontWeight="Bold"/><Run Text=" Control" FontWeight="Light" Foreground="#E5B256"/>
+              <Run Text="Cloud" FontWeight="Bold"/><Run Text=" Boost" FontWeight="Light" Foreground="#3C9BFE"/>
             </TextBlock>
             <TextBlock x:Name="TxtVersao" Text="versão 2.0" FontSize="11" Foreground="#6E7684" Margin="1,1,0,0"/>
           </StackPanel>
         </Grid>
 
-        <Border DockPanel.Dock="Bottom" Margin="16,8,16,16" Padding="16,13" CornerRadius="14" Background="#181B21" BorderBrush="#23272F" BorderThickness="1">
+        <Border x:Name="ModoAtualCard" DockPanel.Dock="Bottom" Margin="16,8,16,16" Padding="16,13" CornerRadius="14" Background="#181B21" BorderBrush="#23272F" BorderThickness="1">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*"/>
@@ -1869,29 +2264,40 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <Button x:Name="BtnModoLateral" Grid.Column="1" Style="{StaticResource BtnLink}" Content="Trocar" VerticalAlignment="Center"/>
           </Grid>
         </Border>
+        <Button x:Name="BtnMenu" DockPanel.Dock="Bottom" Margin="0,2,0,6" HorizontalAlignment="Center" Cursor="Hand" ToolTip="Recolher o menu" Focusable="False">
+          <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Button.Template>
+          <Border x:Name="MenuPill" Width="30" Height="30" CornerRadius="15" Background="Transparent">
+            <Grid>
+              <TextBlock x:Name="IcoMenu" Text="&#xE76B;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#8B93A1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <TextBlock x:Name="TxtMenu" Visibility="Collapsed"/>
+            </Grid>
+          </Border>
+        </Button>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel>
-            <TextBlock Text="PRINCIPAL" Style="{StaticResource Rotulo}" Margin="28,2,0,6"/>
+            <TextBlock Text="PRINCIPAL" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,2,0,6"/>
             <RadioButton x:Name="NavPainel" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Painel" IsChecked="True"/>
             <RadioButton x:Name="NavPC" Style="{StaticResource Nav}" Tag="&#xE7F4;" Content="Meu PC e Check-up"/>
             <RadioButton x:Name="NavRaioX" Style="{StaticResource Nav}" Tag="&#xE721;" Content="Raio-X do PC"/>
-            <RadioButton x:Name="NavIA" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Misa IA"/>
+            <RadioButton x:Name="NavIA" Visibility="Collapsed" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Cloud IA"/>
             <RadioButton x:Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Monitor em tempo real"/>
-            <TextBlock Text="OTIMIZAR" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
+            <TextBlock Text="OTIMIZAR" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Otimizações"/>
             <RadioButton x:Name="NavStartup" Style="{StaticResource Nav}" Tag="&#xE7E8;" Content="Inicialização"/>
             <RadioButton x:Name="NavBloat" Style="{StaticResource Nav}" Tag="&#xE74D;" Content="Apps desnecessários"/>
             <RadioButton x:Name="NavPrio" Style="{StaticResource Nav}" Tag="&#xE8CB;" Content="Prioridade de programas"/>
             <RadioButton x:Name="NavJogos" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="Jogos"/>
-            <TextBlock Text="FERRAMENTAS" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
+            <TextBlock Text="FERRAMENTAS" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavLimpeza" Style="{StaticResource Nav}" Tag="&#xEA99;" Content="Limpeza"/>
             <RadioButton x:Name="NavManut" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Manutenção"/>
             <RadioButton x:Name="NavDrivers" Style="{StaticResource Nav}" Tag="&#xE964;" Content="Drivers"/>
             <RadioButton x:Name="NavInstalar" Style="{StaticResource Nav}" Tag="&#xE896;" Content="Instalar programas"/>
+            <RadioButton x:Name="NavBench" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Benchmark"/>
+            <RadioButton x:Name="NavHistDes" Style="{StaticResource Nav}" Tag="&#xE9D2;" Content="Histórico de desempenho"/>
             <RadioButton x:Name="NavVelocidade" Style="{StaticResource Nav}" Tag="&#xEC4A;" Content="Teste de velocidade"/>
             <RadioButton x:Name="NavRede" Style="{StaticResource Nav}" Tag="&#xE774;" Content="Rede e ping"/>
-            <TextBlock Text="SISTEMA" Style="{StaticResource Rotulo}" Margin="28,16,0,6"/>
+            <TextBlock Text="SISTEMA" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavPerfis" Style="{StaticResource Nav}" Tag="&#xE77B;" Content="Meu perfil"/>
             <RadioButton x:Name="NavFormatacao" Style="{StaticResource Nav}" Tag="&#xE7B8;" Content="Formatação guiada"/>
             <RadioButton x:Name="NavRestaurar" Style="{StaticResource Nav}" Tag="&#xE81C;" Content="Restauração"/>
@@ -1901,7 +2307,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
     </Border>
 
     <!-- ================= CONTEÚDO ================= -->
-    <Grid Grid.Column="1">
+    <Grid x:Name="Conteudo" Grid.Column="1">
       <Grid.RowDefinitions>
         <RowDefinition Height="*"/>
         <RowDefinition Height="Auto"/>
@@ -1944,13 +2350,51 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="22" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,20,0" VerticalAlignment="Center">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="IaTexto" Text="" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                   <Button x:Name="BtnIaPerfil" Style="{StaticResource BtnOuro}" Content="Montar meu perfil"/>
                   <Button x:Name="BtnIaVer" Style="{StaticResource Btn}" Content="Ver análise"/>
                   <Button x:Name="BtnIaFechar" Style="{StaticResource BtnLink}" Content="Agora não" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border x:Name="AtuCard" Style="{StaticResource Card}" BorderBrush="#2E4A66" Background="#141C26" Visibility="Collapsed" Margin="0,0,0,18">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,16,0">
+                  <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#5BD8FE" Offset="0"/><GradientStop Color="#1F6FE5" Offset="1"/></LinearGradientBrush></Border.Background>
+                  <TextBlock x:Name="AtuIcone" Text="&#xE896;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#FEFEFE" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock x:Name="AtuRotulo" Text="ATUALIZAÇÃO" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
+                  <TextBlock x:Name="AtuTitulo" Text="" FontSize="14.5" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="AtuTexto" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                  <Button x:Name="BtnAtuAgora" Style="{StaticResource BtnOuro}" Content="Reiniciar agora"/>
+                  <Button x:Name="BtnAtuDepois" Style="{StaticResource Btn}" Content="Depois" Margin="0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border x:Name="SugCard" Style="{StaticResource Card}" BorderBrush="#2E4A66" Background="#141C26" Visibility="Collapsed" Margin="0,0,0,18">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border Width="42" Height="42" CornerRadius="21" Background="#1B2836" VerticalAlignment="Center" Margin="0,0,16,0">
+                  <TextBlock x:Name="SugIcone" Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#5AA9F0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="SUGESTÃO DA CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
+                  <TextBlock x:Name="SugTitulo" Text="" FontSize="14.5" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="SugTexto" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                  <Button x:Name="BtnSugAplicar" Style="{StaticResource BtnOuro}" Content="Fazer isso"/>
+                  <Button x:Name="BtnSugIgnorar" Style="{StaticResource Btn}" Content="Agora não"/>
+                  <Button x:Name="BtnSugNunca" Style="{StaticResource BtnLink}" Content="Não sugerir isso" VerticalAlignment="Center" Margin="6,0,0,0"/>
                 </StackPanel>
               </Grid>
             </Border>
@@ -1973,7 +2417,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               </RadioButton>
               <RadioButton x:Name="ModoDesempenho" Style="{StaticResource Modo}" Tag="desempenho">
                 <StackPanel>
-                  <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#E5B256"/>
+                  <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#F8D24E"/>
                   <TextBlock Text="Desempenho" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,3"/>
                   <TextBlock Text="Processador sempre pronto. Ideal na tomada." FontSize="11.5" Foreground="#8B93A1" TextWrapping="Wrap"/>
                 </StackPanel>
@@ -2017,10 +2461,10 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     </StackPanel>
                   </Grid>
                   <StackPanel Grid.Column="1" Margin="30,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="PONTUAÇÃO DO PC" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Text="PONTUAÇÃO DO PC" Style="{StaticResource Rotulo}" Cursor="Help" ToolTip="Como funciona: de 0 a 100, é a parte das otimizações recomendadas para ESTE PC que está ligada. Ex.: 21 de 21 ligadas = 100. As que não servem para o seu hardware, as opcionais e as que o Windows bloqueia não contam. Não mede velocidade: para medir, use o Benchmark."/>
                     <TextBlock x:Name="TxtScoreTitulo" Text="" FontSize="22" FontWeight="SemiBold" Margin="0,6,0,4" TextWrapping="Wrap"/>
                     <TextBlock x:Name="TxtScoreInfo" Text="" Foreground="#8B93A1" FontSize="13" TextWrapping="Wrap"/>
-                    <Button x:Name="BtnBoost" Style="{StaticResource BtnOuro}" FontSize="16" Padding="34,14" Margin="0,20,0,0" HorizontalAlignment="Left">
+                    <Button x:Name="BtnBoost" Style="{StaticResource BtnBoost}" FontSize="15.5" Padding="30,13" Margin="0,20,0,0" HorizontalAlignment="Left">
                       <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="17" VerticalAlignment="Center" Margin="0,0,10,0"/>
                         <TextBlock Text="Boost agora"/>
@@ -2164,7 +2608,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <RadialGradientBrush><GradientStop Color="#99000000" Offset="0"/><GradientStop Color="#00000000" Offset="1"/></RadialGradientBrush>
                   </Ellipse.Fill>
                 </Ellipse>
-                <Border x:Name="Pc3DHost" Background="Transparent" Cursor="SizeWE" ToolTip="Arraste para girar"/>
+                <Border x:Name="Pc3DHost" Background="Transparent" ToolTip="Arraste para girar"/>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,30,0">
                   <TextBlock Text="SEU COMPUTADOR" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="Pc3DNome" Text="Lendo..." FontSize="26" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0"/>
@@ -2414,7 +2858,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,16,0">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="TwIaTexto" Text="Analisando o seu uso..." FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,10" LineHeight="20"/>
                   <WrapPanel>
                     <RadioButton x:Name="TwFiltroTodos" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="todos" Content="Todas" IsChecked="True"/>
@@ -2444,7 +2888,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,16,0">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="IaStartupTexto" Text="" FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
                 <Button x:Name="BtnIaStartup" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Desligar sugeridos" VerticalAlignment="Center"/>
@@ -2481,7 +2925,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== PRIORIDADE ========== -->
           <StackPanel x:Name="PagPrio" Visibility="Collapsed">
             <TextBlock Text="Prioridade de programas" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Quando o processador está ocupado, o Windows decide quem vai primeiro na fila. Aqui você coloca os seus programas importantes na frente. Fica gravado no Windows: vale sempre que o programa abrir, mesmo com o Misa Control fechado." Style="{StaticResource Sub}"/>
+            <TextBlock Text="Quando o processador está ocupado, o Windows decide quem vai primeiro na fila. Aqui você coloca os seus programas importantes na frente. Fica gravado no Windows: vale sempre que o programa abrir, mesmo com o Cloud Boost fechado." Style="{StaticResource Sub}"/>
             <Border x:Name="PrioIaCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Visibility="Collapsed">
               <StackPanel>
                 <StackPanel Orientation="Horizontal">
@@ -2489,7 +2933,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                   <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                    <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                     <TextBlock Text="Programas do seu PC que ganham com prioridade" FontSize="14.5" FontWeight="SemiBold"/>
                   </StackPanel>
                 </StackPanel>
@@ -2544,7 +2988,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <Button x:Name="BtnLimpRun" Style="{StaticResource BtnOuro}" Content="Limpar selecionados" Margin="0"/>
                   </StackPanel>
                   <StackPanel Orientation="Horizontal">
-                    <Canvas x:Name="Lixeira" Width="60" Height="66" Margin="0,30,18,0" VerticalAlignment="Center">
+                    <Canvas x:Name="Lixeira" Width="60" Height="66" Margin="0,0,18,0" VerticalAlignment="Center">
                       <Canvas.RenderTransform><ScaleTransform ScaleX="0.86" ScaleY="0.86"/></Canvas.RenderTransform>
                       <Path Data="M9,24 L61,24 L56,76 L14,76 Z" Fill="#23272F" Stroke="#D9A441" StrokeThickness="2.2" StrokeLineJoin="Round"/>
                       <Path Data="M25,32 L27,68 M35,32 L35,68 M45,32 L43,68" Stroke="#3A404C" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
@@ -2601,11 +3045,11 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== INSTALAR ========== -->
           <!-- ========== DRIVERS ========== -->
           <StackPanel x:Name="PagIA" Visibility="Collapsed">
-            <TextBlock Text="Pergunte à Misa IA" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Converse sobre o seu PC como numa conversa normal. A Misa IA já conhece as peças, a temperatura, o Raio-X e as otimizações deste computador." Style="{StaticResource Sub}"/>
+            <TextBlock Text="Pergunte à Cloud IA" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Converse sobre o seu PC como numa conversa normal. A Cloud IA já conhece as peças, a temperatura, o Raio-X e as otimizações deste computador." Style="{StaticResource Sub}"/>
             <Border x:Name="IaChaveCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14" Visibility="Collapsed">
               <StackPanel>
-                <TextBlock Text="Ligar a Misa IA" Style="{StaticResource Secao}"/>
+                <TextBlock Text="Ligar a Cloud IA" Style="{StaticResource Secao}"/>
                 <TextBlock Text="A conversa usa a inteligência artificial do Claude, da Anthropic, que cobra por uso (centavos por pergunta). Crie uma chave em console.anthropic.com > API Keys, cole aqui e pronto. A chave fica guardada protegida pelo Windows, só nesta conta." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
                 <DockPanel>
                   <Button x:Name="BtnIaSite" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Criar chave" Margin="10,0,0,0"/>
@@ -2640,20 +3084,21 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Grid Width="64" Height="64" VerticalAlignment="Center" Margin="0,0,18,0">
-                    <Ellipse x:Name="RxAnel" Stroke="{DynamicResource Destaque}" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                    <Ellipse x:Name="RxAnel" Stroke="{DynamicResource Ouro}" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
                       <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
                     </Ellipse>
-                    <Border CornerRadius="32" Background="#20242B" ClipToBounds="True">
+                    <Border CornerRadius="32" Background="#2E2716" ClipToBounds="True">
                       <Border.Clip><EllipseGeometry Center="32,32" RadiusX="32" RadiusY="32"/></Border.Clip>
                       <Grid>
-                        <TextBlock x:Name="RxIcone" Text="&#xE7F4;" FontFamily="{StaticResource Icones}" FontSize="28" Foreground="#8B93A1" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"/>
+                        <TextBlock x:Name="RxIcone" Text="&#xE7F4;" FontFamily="{StaticResource Icones}" FontSize="28" Foreground="#E5B256" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"/>
                         <Rectangle x:Name="RxLaser" Height="3" VerticalAlignment="Top" Opacity="0">
-                          <Rectangle.Fill>
+                          <Rectangle.Fill><SolidColorBrush Color="#E5B256"/></Rectangle.Fill>
+                          <Rectangle.OpacityMask>
                             <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
-                              <GradientStop Color="#003DD68C" Offset="0"/><GradientStop Color="#FF3DD68C" Offset="0.5"/><GradientStop Color="#003DD68C" Offset="1"/>
+                              <GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.5"/><GradientStop Color="#00000000" Offset="1"/>
                             </LinearGradientBrush>
-                          </Rectangle.Fill>
-                          <Rectangle.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="0" Color="#3DD68C" Opacity="1"/></Rectangle.Effect>
+                          </Rectangle.OpacityMask>
+                          <Rectangle.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="0" Color="#E5B256" Opacity="1"/></Rectangle.Effect>
                           <Rectangle.RenderTransform><TranslateTransform/></Rectangle.RenderTransform>
                         </Rectangle>
                         <TextBlock x:Name="RxNota" Text="?" FontSize="24" FontWeight="Bold" Foreground="#E5B256" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -2661,7 +3106,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     </Border>
                   </Grid>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                    <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                     <TextBlock x:Name="RxTitulo" Text="Pronto para examinar o seu PC" FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0"/>
                     <TextBlock x:Name="RxResumo" Text="Deixe os programas que você usa abertos, como no dia a dia, para a medição ser real." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                   </StackPanel>
@@ -2669,7 +3114,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </Grid>
                 <Grid x:Name="RxBarraLinha" Visibility="Collapsed" Margin="82,14,0,0">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <ProgressBar x:Name="RxBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
+                  <ProgressBar x:Name="RxBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
                   <TextBlock x:Name="RxFase" Grid.Column="1" Text="" Width="210" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center"/>
                 </Grid>
               </StackPanel>
@@ -2689,7 +3134,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   </TextBlock>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="TxtDrvIa" Text="Lendo os drivers do seu PC..." FontSize="13.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
@@ -2713,6 +3158,15 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock x:Name="TxtDrvUltima" Text="" Foreground="#6E7684" FontSize="12" Margin="0,6,0,0"/>
                 </StackPanel>
               </DockPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                  <Button x:Name="BtnDrvGerenciador" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Gerenciador de Dispositivos" Margin="0"/>
+                  <TextBlock Text="Saúde dos dispositivos" Style="{StaticResource Secao}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <StackPanel x:Name="DrvSaude"><TextBlock Text="Conferindo..." Foreground="#8B93A1" FontSize="12.5"/></StackPanel>
+              </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
               <StackPanel>
@@ -2770,6 +3224,26 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <StackPanel x:Name="PagRede" Visibility="Collapsed">
             <TextBlock Text="Rede e ping" Style="{StaticResource Titulo}"/>
             <TextBlock Text="Descubra se o problema é a internet, o Wi-Fi ou o PC." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14">
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnRedeDiag" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Diagnosticar a conexão" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                  <StackPanel>
+                    <TextBlock Text="Diagnóstico completo" Style="{StaticResource Secao}"/>
+                    <TextBlock x:Name="TxtRedeDiag" Text="Testa por partes, do PC até a internet: sinal do Wi-Fi, roteador, internet, DNS e VPN. Assim dá para saber onde está o problema. Leva uns 20 segundos." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Grid x:Name="RedeDiagBarraLinha" Visibility="Collapsed" Margin="0,14,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <ProgressBar x:Name="RedeDiagBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
+                  <TextBlock x:Name="RedeDiagFase" Grid.Column="1" Text="" MinWidth="200" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </Grid>
+                <UniformGrid x:Name="RedeDiagGrade" Columns="4" Margin="0,14,0,0" Visibility="Collapsed"/>
+                <Border x:Name="RedeDiagVeredito" CornerRadius="10" Padding="14,12" Margin="0,4,0,0" Background="#20242B" Visibility="Collapsed">
+                  <TextBlock x:Name="TxtRedeVeredito" Text="" FontSize="13.5" TextWrapping="Wrap" TextAlignment="Center"/>
+                </Border>
+              </StackPanel>
+            </Border>
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <TextBlock Text="Teste de ping e perda de pacotes" Style="{StaticResource Secao}"/>
@@ -2840,8 +3314,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <StackPanel>
                 <TextBlock Text="Aparência" Style="{StaticResource Secao}"/>
                 <TextBlock Text="Escolha o tema e a cor do app. Troca na hora." Foreground="#8B93A1" FontSize="12.5" Margin="0,4,0,14"/>
-                <TextBlock Text="TEMA" Style="{StaticResource Rotulo}" Margin="0,0,0,8"/>
-                <WrapPanel Margin="0,0,0,16">
+                <TextBlock Text="TEMA" Style="{StaticResource Rotulo}" Margin="0,0,0,8" Visibility="Collapsed"/>
+                <WrapPanel Margin="0,0,0,16" Visibility="Collapsed">
                   <RadioButton x:Name="TemaEscuro" Style="{StaticResource Pilula}" GroupName="Tema" Content="Escuro" Tag="escuro"/>
                   <RadioButton x:Name="TemaClaro" Style="{StaticResource Pilula}" GroupName="Tema" Content="Claro" Tag="claro"/>
                 </WrapPanel>
@@ -2849,11 +3323,12 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkCorModo" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Cor acompanha o modo" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock Text="Economia verde, Equilíbrio azul, Desempenho amarelo, Turbo vermelho e Gamer RGB." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Text="Economia verde, Equilíbrio azul Cloud, Desempenho amarelo, Turbo vermelho e Gamer RGB." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
                 <TextBlock Text="COR FIXA (quando a cor não acompanha o modo)" Style="{StaticResource Rotulo}" Margin="0,0,0,8"/>
                 <WrapPanel>
+                  <RadioButton x:Name="CorCloud" Style="{StaticResource Amostra}" Tag="#2F8CFE" ToolTip="Cloud (padrão)"/>
                   <RadioButton x:Name="CorOuro" Style="{StaticResource Amostra}" Tag="#D9A442" ToolTip="Ouro"/>
                   <RadioButton x:Name="CorCiano" Style="{StaticResource Amostra}" Tag="#22C3DD" ToolTip="Ciano"/>
                   <RadioButton x:Name="CorEsmeralda" Style="{StaticResource Amostra}" Tag="#2FC97D" ToolTip="Esmeralda"/>
@@ -2869,10 +3344,17 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   </StackPanel>
                 </DockPanel>
                 <DockPanel Margin="0,16,0,0">
+                  <CheckBox x:Name="ChkSugestoes" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Sugestões da Cloud IA no Painel" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock Text="Quando fizer sentido (bateria baixa, PC quente, memória cheia, DAW ou jogo aberto), aparece uma sugestão no Painel. Nada muda sem você clicar. Ligar de novo traz de volta as sugestões que você calou." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel Margin="0,16,0,0">
                   <CheckBox x:Name="ChkBandeja" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Continuar na bandeja ao fechar" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock Text="Fechando a janela, o Misa Control fica perto do relógio cuidando do PC (memória automática, jogos e ganhos) sem pesar. Para sair de vez: botão direito no ícone &gt; Sair." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Text="Fechando a janela, o Cloud Boost fica perto do relógio cuidando do PC (memória automática, jogos e ganhos) sem pesar. Para sair de vez: botão direito no ícone &gt; Sair." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
               </StackPanel>
@@ -2882,7 +3364,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <DockPanel>
                 <Button x:Name="BtnAtualizar" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Procurar atualização" Margin="0" VerticalAlignment="Center"/>
                 <StackPanel Margin="0,0,16,0">
-                  <TextBlock x:Name="TxtAtuTitulo" Text="Misa Control" FontSize="14" FontWeight="SemiBold"/>
+                  <TextBlock x:Name="TxtAtuTitulo" Text="Cloud Boost" FontSize="14" FontWeight="SemiBold"/>
                   <TextBlock x:Name="TxtAtuInfo" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel>
               </DockPanel>
@@ -2893,7 +3375,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <DockPanel>
                   <Button x:Name="BtnRelatorio" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Gerar relatório" Margin="0" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
-                    <TextBlock Text="Como o Misa está funcionando neste PC" FontSize="14" FontWeight="SemiBold"/>
+                    <TextBlock Text="Como o Cloud Boost está funcionando neste PC" FontSize="14" FontWeight="SemiBold"/>
                     <TextBlock Text="Salva um arquivo na pasta Downloads com o PC, o que está ligado, os ganhos medidos e os erros, e já copia o texto. É só colar no WhatsApp de quem cuida do app. Não leva nome, senha nem arquivos seus." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                   </StackPanel>
                 </DockPanel>
@@ -2901,7 +3383,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkRelAuto" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Enviar o relatório sozinho (programa de testes)" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="TxtRelAuto" Text="Uma vez por dia o mesmo relatório vai direto para a equipe do Misa, sem você precisar fazer nada." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock x:Name="TxtRelAuto" Text="Uma vez por dia o mesmo relatório vai direto para a equipe do Cloud Boost, sem você precisar fazer nada." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
               </StackPanel>
@@ -2960,6 +3442,80 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <StackPanel x:Name="HistPanel"/>
               </StackPanel>
             </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="PagBench" Visibility="Collapsed">
+            <TextBlock Text="Benchmark" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Testes reais do processador, da memória e do disco, medidos agora neste PC. Cada resultado guarda as condições do teste e é comparado com a sua referência (o primeiro teste, ou o que você escolher)." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnBenchCpu" Style="{StaticResource Btn}" Content="Só processador"/>
+                    <Button x:Name="BtnBenchRam" Style="{StaticResource Btn}" Content="Só memória"/>
+                    <Button x:Name="BtnBenchDisco" Style="{StaticResource Btn}" Content="Só disco"/>
+                    <Button x:Name="BtnBenchTudo" Style="{StaticResource BtnOuro}" Content="Testar tudo" Margin="0"/>
+                  </StackPanel>
+                  <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="BenchTitulo" Text="Pronto para testar" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="BenchSub" Text="Leva uns 40 segundos. Para comparar de verdade, teste sempre do mesmo jeito: na tomada, no mesmo modo e com os mesmos programas abertos." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Grid x:Name="BenchBarraLinha" Visibility="Collapsed" Margin="0,14,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <ProgressBar x:Name="BenchBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
+                  <TextBlock x:Name="BenchFase" Grid.Column="1" Text="" MinWidth="220" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <UniformGrid x:Name="BenchGrade" Columns="3" Margin="0,0,0,0"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Placa de vídeo" Style="{StaticResource Secao}"/>
+                <TextBlock Text="A placa de vídeo não tem um teste sintético aqui de propósito: número de teste sintético quase nunca bate com o jogo. O jeito confiável é medir o FPS e o 1% low num jogo real, no mesmo trecho, antes e depois (Jogos &gt; FPS na tela)." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Testes anteriores" Style="{StaticResource Secao}" Margin="0,0,0,10"/>
+                <StackPanel x:Name="BenchHist"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="PagHistDes" Visibility="Collapsed">
+            <TextBlock Text="Histórico de desempenho" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Processador, memória e temperatura ao longo do tempo, em médias de 5 minutos. Usa a mesma medição do Monitor, sem custo extra: o app só guarda uma leitura a cada 10 segundos enquanto está aberto (inclusive na bandeja) e apaga o que passar de 30 dias." Style="{StaticResource Sub}"/>
+            <StackPanel Orientation="Horizontal" Margin="2,0,0,12">
+              <RadioButton x:Name="HistP24" Style="{StaticResource Pilula}" Content="24 horas" IsChecked="True" GroupName="HistPer"/>
+              <RadioButton x:Name="HistP7" Style="{StaticResource Pilula}" Content="7 dias" GroupName="HistPer"/>
+              <RadioButton x:Name="HistP30" Style="{StaticResource Pilula}" Content="30 dias" GroupName="HistPer"/>
+            </StackPanel>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                  <Rectangle Width="12" Height="3" Fill="#5AA9F0" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Processador (%)" FontSize="12" Foreground="#C9CED8" Margin="0,0,18,0"/>
+                  <Rectangle Width="12" Height="3" Fill="#C08CF0" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Memória (%)" FontSize="12" Foreground="#C9CED8" Margin="0,0,18,0"/>
+                  <Rectangle Width="12" Height="3" Fill="#F0B429" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Temperatura (°C)" FontSize="12" Foreground="#C9CED8"/>
+                </StackPanel>
+                <Grid Height="240">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                  <Grid>
+                    <TextBlock Text="100" FontSize="10.5" Foreground="#6E7684" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,-6,6,0"/>
+                    <TextBlock Text="50" FontSize="10.5" Foreground="#6E7684" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0"/>
+                    <TextBlock Text="0" FontSize="10.5" Foreground="#6E7684" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,6,-6"/>
+                  </Grid>
+                  <Border Grid.Column="1" BorderBrush="#2A2E36" BorderThickness="0,0,0,1">
+                    <Canvas x:Name="HistGrafico" ClipToBounds="True"/>
+                  </Border>
+                </Grid>
+                <Grid Margin="34,6,0,0">
+                  <TextBlock x:Name="HistIni" Text="" FontSize="11" Foreground="#6E7684" HorizontalAlignment="Left"/>
+                  <TextBlock x:Name="HistFim" Text="agora" FontSize="11" Foreground="#6E7684" HorizontalAlignment="Right"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <UniformGrid x:Name="HistResumo" Columns="4"/>
           </StackPanel>
 
           <!-- ========== VELOCIDADE ========== -->
@@ -3073,7 +3629,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== JOGOS ========== -->
           <StackPanel x:Name="PagJogos" Visibility="Collapsed">
             <TextBlock Text="Jogos" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Sua biblioteca da Steam e da Epic. &quot;Jogar otimizado&quot; ativa o Turbo, limpa a memória, dá prioridade alta ao jogo e mostra o FPS por cima dele." Style="{StaticResource Sub}"/>
+            <TextBlock Text="Sua biblioteca da Steam e da Epic. Cada jogo pode ter o seu perfil (Competitivo, Desempenho, Equilibrado ou do seu jeito): ele é aplicado quando o jogo abre e desfeito quando fecha. O Latency Lab mede cada sessão." Style="{StaticResource Sub}"/>
             <Border Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14">
               <StackPanel>
                 <Grid>
@@ -3083,13 +3639,14 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   </Border>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="Jogo não abre? Falta arquivo?" Style="{StaticResource Secao}"/>
-                    <TextBlock x:Name="TxtJogoReparo" Text="Erros como &quot;VCRUNTIME140.dll não encontrado&quot;, &quot;d3dx9_43.dll&quot; ou &quot;xinput1_3.dll&quot; são peças do Windows que o jogo espera e não vieram junto. O Misa procura no registro do Windows quais arquivos faltaram e instala os pacotes oficiais da Microsoft que trazem eles." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <TextBlock x:Name="TxtJogoReparo" Text="Erros como &quot;VCRUNTIME140.dll não encontrado&quot;, &quot;d3dx9_43.dll&quot; ou &quot;xinput1_3.dll&quot; são peças do Windows que o jogo espera e não vieram junto. O Cloud Boost procura no registro do Windows quais arquivos faltaram e instala os pacotes oficiais da Microsoft que trazem eles." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
                   </StackPanel>
                   <Button x:Name="BtnJogoReparo" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Procurar e corrigir" Margin="16,0,0,0" VerticalAlignment="Center"/>
                 </Grid>
                 <StackPanel x:Name="JogoReparoLista" Margin="60,10,0,0"/>
               </StackPanel>
             </Border>
+            <WrapPanel x:Name="JogosPanel" Margin="0,0,-14,4"/>
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <DockPanel>
@@ -3104,7 +3661,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkAutoJogo" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Otimizar sozinho quando um jogo abrir" Style="{StaticResource Secao}"/>
-                    <TextBlock Text="Com o Misa Control aberto (mesmo fechado na bandeja), qualquer jogo da lista ganha prioridade alta e memória limpa assim que abre." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <TextBlock Text="Com o Cloud Boost aberto (mesmo fechado na bandeja), qualquer jogo da lista ganha prioridade alta e memória limpa assim que abre." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
                   </StackPanel>
                 </DockPanel>
                 <WrapPanel Margin="0,16,0,0">
@@ -3122,7 +3679,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <TextBlock x:Name="TxtFpsStatus" Text="" Foreground="#8B93A1" FontSize="12.5" Margin="0,10,0,0" TextWrapping="Wrap"/>
                 <Border Height="1" Background="#20242B" Margin="0,14,0,14"/>
                 <TextBlock Text="Posição do contador" Style="{StaticResource Secao}"/>
-                <TextBlock Text="Escolha um canto ou arraste com o mouse para onde quiser. Ctrl + Shift + F mostra ou esconde o contador a qualquer hora, até no meio do jogo." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <TextBlock Text="Escolha um canto ou arraste com o mouse para onde quiser. Atalhos que funcionam no meio do jogo: Ctrl + Shift + F mostra ou esconde; Ctrl + Shift + F7 move com o mouse (dois cliques fixa); Ctrl + Shift + F8 e F9 deixam mais ou menos transparente; Ctrl + Shift + F10 e F11 diminuem ou aumentam." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
                 <WrapPanel>
                   <Button x:Name="BtnOvSE" Style="{StaticResource Btn}" Tag="se" ToolTip="Canto superior esquerdo" Padding="12,9"><TextBlock Text="↖" FontFamily="Segoe UI Symbol" FontSize="15"/></Button>
                   <Button x:Name="BtnOvSD" Style="{StaticResource Btn}" Tag="sd" ToolTip="Canto superior direito" Padding="12,9"><TextBlock Text="↗" FontFamily="Segoe UI Symbol" FontSize="15"/></Button>
@@ -3137,13 +3694,19 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </WrapPanel>
               </StackPanel>
             </Border>
-            <WrapPanel x:Name="JogosPanel" Margin="0,0,-14,0"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Latency Lab: suas sessões de jogo" Style="{StaticResource Secao}" HorizontalAlignment="Center"/>
+                <TextBlock Text="Cada jogo da lista é medido do começo ao fim. 1% low é o FPS nos piores momentos: quanto mais perto do FPS médio, mais liso. Engasgos são quadros que demoraram mais que o dobro do normal (aquela travadinha que dá para sentir)." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,12"/>
+                <StackPanel x:Name="LabLista"/>
+              </StackPanel>
+            </Border>
           </StackPanel>
 
           <!-- ========== FORMATAÇÃO ========== -->
           <StackPanel x:Name="PagFormatacao" Visibility="Collapsed">
             <TextBlock Text="Formatação guiada" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="O passo a passo para formatar do jeito certo, sem perder nada. A Misa IA olha o seu PC e adapta cada etapa." Style="{StaticResource Sub}"/>
+            <TextBlock Text="O passo a passo para formatar do jeito certo, sem perder nada. A Cloud IA olha o seu PC e adapta cada etapa." Style="{StaticResource Sub}"/>
             <Border Style="{StaticResource Card}" BorderBrush="#4A4232">
               <Grid>
                 <Grid.ColumnDefinitions>
@@ -3154,7 +3717,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,0,0">
-                  <TextBlock Text="MISA IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="FormIa" Text="Analisando o seu PC..." FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
               </Grid>
@@ -3194,7 +3757,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
           </DockPanel>
           <Grid x:Name="JobBarraLinha" Visibility="Collapsed" Margin="34,10,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <ProgressBar x:Name="JobBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Destaque}"/>
+            <ProgressBar x:Name="JobBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
             <TextBlock x:Name="JobPct" Grid.Column="1" Text="0%" MinWidth="44" Margin="12,0,0,0" TextAlignment="Right" FontSize="13" FontWeight="SemiBold" Foreground="#ECEEF2" VerticalAlignment="Center"/>
           </Grid>
           <TextBox x:Name="JobLog" Visibility="Collapsed" Height="170" Margin="0,12,0,0" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12"
@@ -3277,17 +3840,34 @@ $script:XamlTexto = Convert-XamlDinamico @'
     </Grid>
     <Image x:Name="Transicao" Grid.ColumnSpan="2" Visibility="Collapsed" IsHitTestVisible="False" Stretch="Fill" RenderTransformOrigin="0.5,0.5"/>
     <Canvas x:Name="FxTela" Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True"/>
+    <Button x:Name="BtnTema" Visibility="Collapsed" Grid.Column="1" Panel.ZIndex="50" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,30,0" Width="38" Height="38" Cursor="Hand" ToolTip="Tema claro ou escuro (atalho: T)" Focusable="False">
+      <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Button.Template>
+      <Border x:Name="TemaPill" CornerRadius="19" Background="#181B21" BorderBrush="#2E333D" BorderThickness="1">
+        <Grid>
+          <TextBlock x:Name="IcoSol" Text="&#xE706;" FontFamily="{StaticResource Icones}" FontSize="17" Foreground="#F5B83D" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+            <TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="1" ScaleY="1"/><RotateTransform Angle="0"/></TransformGroup></TextBlock.RenderTransform>
+          </TextBlock>
+          <TextBlock x:Name="IcoLua" Text="&#xE708;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="#9DB7FE" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+            <TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="1" ScaleY="1"/><RotateTransform Angle="0"/></TransformGroup></TextBlock.RenderTransform>
+          </TextBlock>
+        </Grid>
+      </Border>
+    </Button>
+    <Image x:Name="FxTema" Grid.ColumnSpan="2" Panel.ZIndex="999" IsHitTestVisible="False" Stretch="Fill" Visibility="Collapsed"/>
   </Grid>
 </Window>
 '@
 
 [xml]$script:Xaml = $script:XamlTexto
+Add-Etapa 'antes_tela'
 $script:W = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $script:Xaml))
+Add-Etapa 'tela_montada'
 $script:UI = @{}
 $script:Xaml.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object {
     $n = $_.Attributes | Where-Object { $_.LocalName -eq 'Name' } | Select-Object -First 1
     if ($n) { $o = $script:W.FindName($n.Value); if ($o) { $script:UI[$n.Value] = $o } }
 }
+Add-Etapa '04_xaml'
 
 # ================================================================
 #  DIÁLOGOS E AVISOS (substituem as caixas de mensagem do Windows)
@@ -3376,7 +3956,7 @@ function Show-Dialogo([string]$Titulo, [string]$Texto, [string]$Tipo = 'info', [
 function Confirmar([string]$Texto, [string]$Titulo = 'Tem certeza?', [string]$Sim = 'Continuar', [string]$Nao = 'Cancelar') {
     return (Show-Dialogo $Titulo $Texto 'pergunta' $Sim $Nao)
 }
-function Avisar([string]$Texto, [string]$Titulo = 'Misa Control', [string]$Tipo = 'info') {
+function Avisar([string]$Texto, [string]$Titulo = 'Cloud Boost', [string]$Tipo = 'info') {
     [void](Show-Dialogo $Titulo $Texto $Tipo 'OK' '')
 }
 
@@ -3400,6 +3980,7 @@ function Show-Toast([string]$Texto, [string]$Tipo = 'sucesso') {
     $script:ToastTimer.Stop(); $script:ToastTimer.Start()
     $script:UI.TxtStatus.Text = $Texto
 }
+Add-Etapa '04b_dialogos'
 
 # ================================================================
 #  BASE DA INTERFACE: ajudantes, navegação, painel, modos, boost,
@@ -3427,8 +4008,8 @@ function Register-CoresXaml {
     foreach ($k in $script:ChavesXaml) { [void](Brush ('#' + $k)) }
     $script:OuroBrush = New-Object Windows.Media.LinearGradientBrush
     $script:OuroBrush.StartPoint = '0,0'; $script:OuroBrush.EndPoint = '1,1'
-    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop (Get-CorWpf '#F2C46A'), 0))
-    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop (Get-CorWpf '#C98E2C'), 1))
+    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[0])), 0))
+    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[1])), 1))
     $script:OuroBrush = $script:OuroBrush.PSObject.BaseObject
     Set-Recurso 'Ouro' $script:OuroBrush
     Set-Banner
@@ -3485,12 +4066,14 @@ function Set-VisualGamer([bool]$Ligado) {
         $script:UI.FaixaRGB.Background = $script:RGB
         $script:UI.FaixaRGB.Visibility = 'Visible'
         $script:UI.LogoTile.Background = $script:RGB
+        try { $script:UI.BtnTema.Visibility = 'Collapsed' } catch {}
         $script:UI.TxtOlaSub.Text = 'Modo Gamer ativo: jogos otimizados sozinhos e FPS na tela.'
     } else {
         $script:RGB = $null
         Set-RgbAnim $false
         $script:UI.FaixaRGB.Visibility = 'Collapsed'
         $script:UI.LogoTile.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, 'Ouro')
+        try { if ($script:TemaClaroLigado) { $script:UI.BtnTema.Visibility = 'Visible' } } catch {}
         $script:UI.TxtOlaSub.Text = 'A plataforma completa de otimização do seu PC.'
     }
 }
@@ -3518,7 +4101,8 @@ function Switch-Tema([string]$Tema, [string]$Destaque) {
     Update-Saudacao
     Show-Modo (Get-ModoAtual)
     # 3) Por último, a animação de cor (lisa do início ao fim)
-    $dur = New-Object Windows.Duration ([TimeSpan]::FromMilliseconds(480))
+    $msCor = 480; if ($script:TemaSemAnim) { $msCor = 1 }
+    $dur = New-Object Windows.Duration ([TimeSpan]::FromMilliseconds($msCor))
     $ease = New-Object Windows.Media.Animation.SineEase; $ease.EasingMode = 'EaseInOut'
     $prop = [Windows.Media.SolidColorBrush]::ColorProperty
     foreach ($k in @($script:Pinceis.Keys)) {
@@ -3529,7 +4113,7 @@ function Switch-Tema([string]$Tema, [string]$Destaque) {
     }
     if ($ouroVivo) {
         $gp = [Windows.Media.GradientStop]::ColorProperty
-        $cores = @((Get-CorWpf '#F2C46A'), (Get-CorWpf '#C98E2C'))
+        $cores = @(([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[0])), ([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[1])))
         for ($i = 0; $i -lt 2; $i++) {
             $an = New-Object Windows.Media.Animation.ColorAnimation; $an.To = $cores[$i]; $an.Duration = $dur; $an.EasingFunction = $ease
             $script:OuroBrush.GradientStops[$i].BeginAnimation($gp, $an)
@@ -3638,7 +4222,7 @@ $script:Paginas = [ordered]@{
     NavPainel = 'PagPainel'; NavPC = 'PagPC'; NavMonitor = 'PagMonitor'; NavTweaks = 'PagTweaks'
     NavStartup = 'PagStartup'; NavBloat = 'PagBloat'; NavPrio = 'PagPrio'; NavLimpeza = 'PagLimpeza'
     NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
-    NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'
+    NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'; NavBench = 'PagBench'; NavHistDes = 'PagHistDes'
     NavDrivers = 'PagDrivers'; NavRaioX = 'PagRaioX'; NavIA = 'PagIA'
 }
 $script:Visitado = @{}
@@ -3747,7 +4331,8 @@ function Invoke-CarregarPagina {
     $Pag = $script:PaginaAtual; $primeira = $script:PaginaPrimeira
     switch ($Pag) {
         'PagPainel'     { try { Update-Ganhos } catch {} }
-        'PagPC'         { if ($primeira) { Load-PC } elseif ($script:UltimoPecas) { Render-Pecas $script:UltimoPecas } }
+        'PagPC'         { if (-not $script:UI.Pc3DHost.Child) { try { $nt = $true; if ($script:PerfilPc -and $script:PerfilPc.Notebook -eq $false) { $nt = $false }; $script:Modelo3DTipo = $(if ($nt) { 'note' } else { 'mesa' }); $script:UI.Pc3DHost.Child = New-Cena3D $nt; Set-Giro3D $true } catch {} }
+                          if ($primeira) { Load-PC } elseif ($script:UltimoPecas) { Render-Pecas $script:UltimoPecas } }
         'PagTweaks'     { if ($primeira) { Render-Tweaks } else { Sync-Tweaks } }
         'PagStartup'    { if ($primeira) { Load-Startup } }
         'PagBloat'      { if ($primeira) { Load-Bloat } }
@@ -3762,6 +4347,8 @@ function Invoke-CarregarPagina {
         'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {} }
         'PagRestaurar'  { Load-Historico }
         'PagJogos'      { if ($primeira) { Load-Jogos } }
+        'PagBench'      { Load-Bench }
+        'PagHistDes'    { Render-HistDes }
         'PagVelocidade' { if ($primeira) { Initialize-Velocimetro }; Load-VelHist }
         'PagFormatacao' { if ($primeira) { Render-Formatacao } }
     }
@@ -3807,7 +4394,7 @@ function Update-Score {
     $script:UI.TxtScore.Text = "$pct"
     $falta = $rec.Count - $ok
     if ($falta -gt 0) { $script:UI.TxtScoreInfo.Text = "$ok de $($rec.Count) otimizações recomendadas ativas. O Boost aplica as $falta que faltam de uma vez." }
-    else { $script:UI.TxtScoreInfo.Text = "Todas as $($rec.Count) otimizações recomendadas estão ativas." }
+    else { $script:UI.TxtScoreInfo.Text = "Todas as $($rec.Count) otimizações recomendadas para este PC estão ligadas. A pontuação conta isso, não a velocidade." }
     $script:UI.TxtTwScore.Text = "$ok de $($rec.Count)  ($pct%)"
     Set-Arco $pct
     return $pct
@@ -3827,7 +4414,7 @@ function Start-PontoRestauracao([string]$Desc, [scriptblock]$Depois) {
 $script:UI.BtnCriarPonto.Add_Click({
     $script:UI.BtnCriarPonto.IsEnabled = $false
     Show-Toast 'Criando ponto de restauração...' 'info'
-    Start-PontoRestauracao 'Misa Control - ponto manual' {
+    Start-PontoRestauracao 'Cloud Boost - ponto manual' {
         param($ok)
         $script:UI.BtnCriarPonto.IsEnabled = $true
         if ($ok) { Show-Toast 'Ponto de restauração criado.' } else { Avisar 'O Windows não conseguiu criar o ponto agora. Confira se a Proteção do Sistema está ligada no disco C:.' 'Não deu certo' 'aviso' }
@@ -3874,7 +4461,7 @@ function Set-Sobreposicao([string]$Guid) {
     try { $g = [Guid]$Guid; [void][Misa.Nativo]::PowerSetActiveOverlayScheme([ref]$g) } catch {}
 }
 function Reset-Energia {
-    # Volta para o plano que a pessoa usava antes do Misa (se ainda existir); senão, Equilibrado
+    # Volta para o plano que a pessoa usava antes do Cloud Boost (se ainda existir); senão, Equilibrado
     $alvo = $script:GuidEquilibrado
     $orig = Get-Config 'plano_original' ''
     $lista = (powercfg /list | Out-String)
@@ -4082,11 +4669,11 @@ function Start-Boost {
     $o.BoostNota.Text = ''
     $o.BoostOverlay.Visibility = 'Visible'
     $o.BoostOverlay.BeginAnimation([Windows.UIElement]::OpacityProperty, (New-Anim 0 1 180))
-    Start-PontoRestauracao 'Misa Control - antes do Boost' {
+    Start-PontoRestauracao 'Cloud Boost - antes do Boost' {
         param($ok)
         $o = $script:UI
         if ($ok) { Add-BoostLinha 'Ponto de restauração criado' }
-        else { Add-BoostLinha 'Ponto de restauração não criado agora (as cópias de segurança do Misa Control continuam valendo)' 'aviso' }
+        else { Add-BoostLinha 'Ponto de restauração não criado agora (as cópias de segurança do Cloud Boost continuam valendo)' 'aviso' }
         $o.BoostBarra.Value = 15
         $total = $script:BoostPend.Count
         $n = 0; $i = 0
@@ -4153,7 +4740,7 @@ function Start-LimparRam([bool]$Forte = $true, [bool]$Silencioso = $false) {
         param($r)
         $script:RamOcupado = $false
         $script:UI.BtnLimparRam.IsEnabled = $true
-        $lib = 0; if ($r) { $lib = [math]::Max(0, $r.Liberado) }
+        $lib = 0; if ($r) { $lib = [math]::Max([double]0, [double]$r.Liberado) }
         try { Add-Ganho 'ram' $lib } catch {}
         if (-not $script:RamSilencioso) { Show-Toast ("Memória liberada: " + (Format-Bytes $lib) + ".") }
         else { Set-Status ("Memória liberada: " + (Format-Bytes $lib) + ".") }
@@ -4173,7 +4760,7 @@ $script:UI.ChkAutoRam.Add_Click({
     $script:AutoRam = [bool]$this.IsChecked
     if ($script:AutoRam) { Set-Content -LiteralPath $script:ArqAutoRam -Value '85' } else { Remove-Item -LiteralPath $script:ArqAutoRam -ErrorAction SilentlyContinue }
     Show-AutoRam
-    if ($script:AutoRam) { Show-Toast 'Com o Misa Control aberto (mesmo minimizado), a memória é liberada sozinha quando passar de 85%.' 'info' }
+    if ($script:AutoRam) { Show-Toast 'Com o Cloud Boost aberto (mesmo minimizado), a memória é liberada sozinha quando passar de 85%.' 'info' }
 })
 
 # ---------------- Monitor (runspace contínuo) ----------------
@@ -4367,6 +4954,7 @@ $script:TimerUI.Add_Tick({
     }
 
     try { Add-AmostraModo $s } catch {}
+    try { Add-AmostraHist $s } catch {}
     try { Test-TempAlta $s.Temp } catch {}
     if (-not $s.Ativo) { return }
     Push-Hist $script:Hist.Cpu $s.Cpu; Push-Hist $script:Hist.Ram $ramPct
@@ -4619,6 +5207,7 @@ $script:UI.BtnJobLog.Add_Click({
     else { $script:UI.JobLog.Visibility = 'Visible'; $this.Content = 'Esconder detalhes' }
 })
 $script:UI.BtnJobFechar.Add_Click({ $script:UI.JobPanel.Visibility = 'Collapsed' })
+Add-Etapa '05_ui_base'
 
 # ================================================================
 #  EFEITOS DOS MODOS: plantinhas (Economia), ventinho (Equilíbrio),
@@ -4859,6 +5448,7 @@ function Set-PausaVisual([bool]$Pausar) {
         Update-FxCard
     }
 }
+Add-Etapa '05b_fx'
 
 # ================================================================
 #  PÁGINAS: Meu PC, Otimizações, Inicialização, Debloat, Prioridade
@@ -4973,7 +5563,7 @@ $script:WorkPC = {
 
     $plano = (powercfg /getactivescheme | Out-String)
     $nomePlano = ''; $mp = [regex]::Match($plano, '\((.+)\)'); if ($mp.Success) { $nomePlano = $mp.Groups[1].Value }
-    if ($plano -match 'Econom|saver') { Add-Check 'aviso' 'Plano de energia em economia' ("Plano ativo: {0}. Use o plano Misa Desempenho nas Otimizações." -f $nomePlano) }
+    if ($plano -match 'Econom|saver') { Add-Check 'aviso' 'Plano de energia em economia' ("Plano ativo: {0}. Troque para o modo Equilíbrio ou Desempenho (Modo atual, no canto de baixo do menu)." -f $nomePlano) }
     else { Add-Check 'ok' 'Plano de energia' ("Ativo: {0}" -f $nomePlano) }
 
     foreach ($g in $gpus) {
@@ -4997,7 +5587,7 @@ $script:WorkPC = {
 
     $rp = $null; try { $rp = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore' -ErrorAction Stop).RPSessionInterval } catch {}
     if ($rp -eq 1) { Add-Check 'ok' 'Proteção do Sistema ligada' 'Pontos de restauração funcionando.' }
-    else { Add-Check 'aviso' 'Proteção do Sistema desligada' 'Clique em "Criar ponto agora" no Painel: o Misa Control liga a proteção no disco C:.' }
+    else { Add-Check 'aviso' 'Proteção do Sistema desligada' 'Clique em "Criar ponto agora" no Painel: o Cloud Boost liga a proteção no disco C:.' }
 
     if (-not $cs.AutomaticManagedPagefile) { Add-Check 'aviso' 'Memória virtual configurada à mão' 'Se não foi você que mudou, volte para "Gerenciar automaticamente". Tamanho errado causa travamentos.' }
 
@@ -5167,12 +5757,13 @@ function Render-Tweaks {
             $g.Tag = $vd[0]
             $mais = New-Tb 'O que muda exatamente?' 12 'SemiBold' '#D9A441'
             $mais.Margin = '0,5,0,0'; $mais.Cursor = 'Hand'; $mais.Tag = $t.Id; $mais.HorizontalAlignment = 'Left'
-            $mais.Add_MouseLeftButtonUp({ $tw = Get-Tweak $this.Tag; Avisar (Get-DetalheTweak $tw) $tw.Nome 'info' })
+            $mais.Add_MouseLeftButtonUp({ $tw = Get-Tweak $this.Tag; Avisar ((Get-FichaTweak $tw) + "`n`n— O QUE MUDA NO WINDOWS —`n" + (Get-DetalheTweak $tw)) $tw.Nome 'info' })
             [void]$esq.Children.Add($mais)
             $tg = New-Object Windows.Controls.CheckBox
             $tg.Style = $script:W.FindResource('Toggle'); $tg.VerticalAlignment = 'Center'
             $tg.Tag = $t.Id
             $tg.IsChecked = (Test-Tweak $t)
+            if ($vd[0] -eq 'incompat' -and -not $tg.IsChecked) { $tg.IsEnabled = $false; $tg.Opacity = 0.45; [Windows.Controls.ToolTipService]::SetShowOnDisabled($tg, $true); $tg.ToolTip = 'Não serve para este PC: ' + $vd[1] }
             $script:ToggleTweak[$t.Id] = $tg
             $tg.Add_Click({
                 $tw = Get-Tweak $this.Tag
@@ -5208,7 +5799,7 @@ function Update-FiltroTweaks {
         $vis = 0; $ultimoVisivel = $null
         foreach ($el in $gr[2].Children) {
             if ($el -is [Windows.Controls.Grid]) {
-                $mostra = ($f -eq 'todos' -or $el.Tag -eq $f)
+                $mostra = ($f -eq 'todos' -or $el.Tag -eq $f -or ($f -eq 'evitar' -and $el.Tag -eq 'incompat'))
                 if ($mostra) { $el.Visibility = 'Visible'; $vis++ } else { $el.Visibility = 'Collapsed' }
             }
         }
@@ -5243,7 +5834,7 @@ function Undo-Tudo {
     return $n
 }
 $script:BtnUndoAllAcao = {
-    if (-not (Confirmar "Todas as otimizações do Misa Control voltam para como o Windows estava antes, e o modo de desempenho volta para Equilíbrio." 'Desfazer tudo?' 'Desfazer tudo')) { return }
+    if (-not (Confirmar "Todas as otimizações do Cloud Boost voltam para como o Windows estava antes, e o modo de desempenho volta para Equilíbrio." 'Desfazer tudo?' 'Desfazer tudo')) { return }
     if (-not (Enter-Operacao 'Desfazer tudo')) { return }
     try {
     $n = Undo-Tudo
@@ -5313,7 +5904,7 @@ function Load-Startup {
         $grupos[$info.V] += , @($chave, $it, $info)
     }
     $titulos = @{
-        esperar = @('Podem esperar você abrir', 'A Misa IA sugere desligar: não fazem falta logo que o PC liga.', '#E5B256')
+        esperar = @('Podem esperar você abrir', 'A Cloud IA sugere desligar: não fazem falta logo que o PC liga.', '#E5B256')
         decide  = @('Você decide', 'Úteis para alguns, dispensáveis para outros.', '#5AA9F0')
         manter  = @('Melhor deixar ligados', 'Drivers, segurança e coisas que você usa todo dia.', '#3DD68C')
     }
@@ -5451,7 +6042,7 @@ $script:UI.BtnBloatRemover.Add_Click({
         foreach ($b in $script:BloatSel) {
             Write-Historico 'App removido' $b.Nome
             $res = 'ok'; if ($r -and @($r.Falha) -contains $b.Pkg) { $res = 'falhou' } elseif ($r -and @($r.Ok) -notcontains $b.Pkg) { $res = 'parcial' }
-            [void](Add-Diario 'Apps' $b.Nome 'Removido' 'instalado' $(if ($res -eq 'ok') { 'removido' } else { 'não removido' }) $res $null 'Não volta pelo Misa: reinstale pela Microsoft Store se sentir falta.')
+            [void](Add-Diario 'Apps' $b.Nome 'Removido' 'instalado' $(if ($res -eq 'ok') { 'removido' } else { 'não removido' }) $res $null 'Não volta pelo Cloud Boost: reinstale pela Microsoft Store se sentir falta.')
         }
         $n = 0; if ($r) { $n = $r.N }
         Show-Toast "$n apps removidos."
@@ -5520,6 +6111,7 @@ $script:UI.BtnPrioAdd.Add_Click({
     Show-Toast "$exe vai abrir sempre com prioridade $($script:PrioNomes[$val]). Feche e abra o programa para valer."
     Load-Prio
 })
+Add-Etapa '06_paginas_a'
 
 # ================================================================
 #  DESENHOS ANIMADOS DAS PEÇAS (Meu PC) + PENTE DE RAM DO PAINEL
@@ -5531,12 +6123,12 @@ $script:Desenhos = @{
     <DoubleAnimation Storyboard.TargetName="Brilho" Storyboard.TargetProperty="Opacity" From="0.15" To="0.85" Duration="0:0:1.2" AutoReverse="True" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
   <Path Data="M 34,8 L 34,16 M 34,74 L 34,82 M 42,8 L 42,16 M 42,74 L 42,82 M 50,8 L 50,16 M 50,74 L 50,82 M 58,8 L 58,16 M 58,74 L 58,82 M 66,8 L 66,16 M 66,74 L 66,82 M 74,8 L 74,16 M 74,74 L 74,82 M 82,8 L 82,16 M 82,74 L 82,82 M 18,26 L 26,26 M 94,26 L 102,26 M 18,34 L 26,34 M 94,34 L 102,34 M 18,42 L 26,42 M 94,42 L 102,42 M 18,50 L 26,50 M 94,50 L 102,50 M 18,58 L 26,58 M 94,58 L 102,58 M 18,66 L 26,66 M 94,66 L 102,66" Stroke="{DynamicResource Ouro}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.85"/>
-  <Rectangle Canvas.Left="26" Canvas.Top="16" Width="68" Height="58" RadiusX="9" RadiusY="9" Fill="{DynamicResource C_20242B}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
+  <Rectangle Canvas.Left="26" Canvas.Top="16" Width="68" Height="58" RadiusX="9" RadiusY="9" Fill="#20242B" Stroke="#3A404C" StrokeThickness="1.5"/>
   <Rectangle x:Name="Brilho" Canvas.Left="38" Canvas.Top="27" Width="44" Height="36" RadiusX="6" RadiusY="6" Fill="{DynamicResource Ouro}">
     <Rectangle.Effect><BlurEffect Radius="14"/></Rectangle.Effect>
   </Rectangle>
   <Rectangle Canvas.Left="42" Canvas.Top="31" Width="36" Height="28" RadiusX="5" RadiusY="5" Fill="{DynamicResource Ouro}"/>
-  <Rectangle Canvas.Left="50" Canvas.Top="38" Width="20" Height="14" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_17140E}" Opacity="0.35"/>
+  <Rectangle Canvas.Left="50" Canvas.Top="38" Width="20" Height="14" RadiusX="2" RadiusY="2" Fill="#17140E" Opacity="0.35"/>
 </Canvas>
 '@
     ram = @'
@@ -5544,15 +6136,15 @@ $script:Desenhos = @{
   <Canvas.Triggers><EventTrigger RoutedEvent="Canvas.Loaded"><BeginStoryboard><Storyboard Timeline.DesiredFrameRate="30">
     <DoubleAnimation Storyboard.TargetName="Brilho" Storyboard.TargetProperty="X" From="-30" To="130" Duration="0:0:2.2" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="4" Canvas.Top="22" Width="112" Height="40" RadiusX="4" RadiusY="4" Fill="{DynamicResource C_16291F}" Stroke="{DynamicResource C_2F6B4C}" StrokeThickness="1.5"/>
-  <Rectangle Canvas.Left="11" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="28" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="45" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="66" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="83" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="100" Canvas.Top="28" Width="12" Height="19" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
+  <Rectangle Canvas.Left="4" Canvas.Top="22" Width="112" Height="40" RadiusX="4" RadiusY="4" Fill="#16291F" Stroke="#2F6B4C" StrokeThickness="1.5"/>
+  <Rectangle Canvas.Left="11" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="28" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="45" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="66" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="83" Canvas.Top="28" Width="14" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="100" Canvas.Top="28" Width="12" Height="19" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
   <Rectangle Canvas.Left="8" Canvas.Top="54" Width="104" Height="6" Fill="{DynamicResource Ouro}"/>
-  <Rectangle Canvas.Left="60" Canvas.Top="54" Width="6" Height="9" Fill="{DynamicResource C_16191E}"/>
+  <Rectangle Canvas.Left="60" Canvas.Top="54" Width="6" Height="9" Fill="#16191E"/>
   <Canvas Canvas.Left="4" Canvas.Top="22" Width="112" Height="40" ClipToBounds="True">
     <Rectangle Width="22" Height="40" Opacity="0.22">
       <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#00FFFFFF" Offset="0"/><GradientStop Color="#FFFFFFFF" Offset="0.5"/><GradientStop Color="#00FFFFFF" Offset="1"/></LinearGradientBrush></Rectangle.Fill>
@@ -5567,18 +6159,18 @@ $script:Desenhos = @{
     <DoubleAnimation Storyboard.TargetName="Fan1" Storyboard.TargetProperty="Angle" From="0" To="360" Duration="0:0:1.1" RepeatBehavior="Forever"/>
     <DoubleAnimation Storyboard.TargetName="Fan2" Storyboard.TargetProperty="Angle" From="0" To="360" Duration="0:0:1.3" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="2" Canvas.Top="14" Width="6" Height="58" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_8B93A1}"/>
-  <Rectangle Canvas.Left="8" Canvas.Top="18" Width="108" Height="48" RadiusX="7" RadiusY="7" Fill="{DynamicResource C_20242B}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
-  <Ellipse Canvas.Left="20" Canvas.Top="24" Width="36" Height="36" Fill="{DynamicResource C_101216}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
-  <Path Canvas.Left="20" Canvas.Top="24" Width="36" Height="36" Data="M 18.0,18.0 Q 23.0,3.0 31.0,7.0 Q 25.0,13.0 18.0,18.0 Z M 18.0,18.0 Q 33.8,18.1 32.5,27.0 Q 24.9,23.1 18.0,18.0 Z M 18.0,18.0 Q 22.8,33.1 13.9,34.5 Q 15.3,26.2 18.0,18.0 Z M 18.0,18.0 Q 5.1,27.2 1.0,19.3 Q 9.4,17.9 18.0,18.0 Z M 18.0,18.0 Q 5.3,8.6 11.6,2.2 Q 15.4,9.8 18.0,18.0 Z" Fill="{DynamicResource C_5AA9F0}" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
+  <Rectangle Canvas.Left="2" Canvas.Top="14" Width="6" Height="58" RadiusX="2" RadiusY="2" Fill="#8B93A1"/>
+  <Rectangle Canvas.Left="8" Canvas.Top="18" Width="108" Height="48" RadiusX="7" RadiusY="7" Fill="#20242B" Stroke="#3A404C" StrokeThickness="1.5"/>
+  <Ellipse Canvas.Left="20" Canvas.Top="24" Width="36" Height="36" Fill="#101216" Stroke="#3A404C" StrokeThickness="1.5"/>
+  <Path Canvas.Left="20" Canvas.Top="24" Width="36" Height="36" Data="M 18.0,18.0 Q 23.0,3.0 31.0,7.0 Q 25.0,13.0 18.0,18.0 Z M 18.0,18.0 Q 33.8,18.1 32.5,27.0 Q 24.9,23.1 18.0,18.0 Z M 18.0,18.0 Q 22.8,33.1 13.9,34.5 Q 15.3,26.2 18.0,18.0 Z M 18.0,18.0 Q 5.1,27.2 1.0,19.3 Q 9.4,17.9 18.0,18.0 Z M 18.0,18.0 Q 5.3,8.6 11.6,2.2 Q 15.4,9.8 18.0,18.0 Z" Fill="#5AA9F0" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
     <Path.RenderTransform><RotateTransform x:Name="Fan1"/></Path.RenderTransform>
   </Path>
-  <Ellipse Canvas.Left="34" Canvas.Top="38" Width="8" Height="8" Fill="{DynamicResource C_2E333D}"/>
-  <Ellipse Canvas.Left="66" Canvas.Top="24" Width="36" Height="36" Fill="{DynamicResource C_101216}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
-  <Path Canvas.Left="66" Canvas.Top="24" Width="36" Height="36" Data="M 18.0,18.0 Q 23.0,3.0 31.0,7.0 Q 25.0,13.0 18.0,18.0 Z M 18.0,18.0 Q 33.8,18.1 32.5,27.0 Q 24.9,23.1 18.0,18.0 Z M 18.0,18.0 Q 22.8,33.1 13.9,34.5 Q 15.3,26.2 18.0,18.0 Z M 18.0,18.0 Q 5.1,27.2 1.0,19.3 Q 9.4,17.9 18.0,18.0 Z M 18.0,18.0 Q 5.3,8.6 11.6,2.2 Q 15.4,9.8 18.0,18.0 Z" Fill="{DynamicResource C_5AA9F0}" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
+  <Ellipse Canvas.Left="34" Canvas.Top="38" Width="8" Height="8" Fill="#2E333D"/>
+  <Ellipse Canvas.Left="66" Canvas.Top="24" Width="36" Height="36" Fill="#101216" Stroke="#3A404C" StrokeThickness="1.5"/>
+  <Path Canvas.Left="66" Canvas.Top="24" Width="36" Height="36" Data="M 18.0,18.0 Q 23.0,3.0 31.0,7.0 Q 25.0,13.0 18.0,18.0 Z M 18.0,18.0 Q 33.8,18.1 32.5,27.0 Q 24.9,23.1 18.0,18.0 Z M 18.0,18.0 Q 22.8,33.1 13.9,34.5 Q 15.3,26.2 18.0,18.0 Z M 18.0,18.0 Q 5.1,27.2 1.0,19.3 Q 9.4,17.9 18.0,18.0 Z M 18.0,18.0 Q 5.3,8.6 11.6,2.2 Q 15.4,9.8 18.0,18.0 Z" Fill="#5AA9F0" Opacity="0.85" RenderTransformOrigin="0.5,0.5">
     <Path.RenderTransform><RotateTransform x:Name="Fan2"/></Path.RenderTransform>
   </Path>
-  <Ellipse Canvas.Left="80" Canvas.Top="38" Width="8" Height="8" Fill="{DynamicResource C_2E333D}"/>
+  <Ellipse Canvas.Left="80" Canvas.Top="38" Width="8" Height="8" Fill="#2E333D"/>
   <Rectangle Canvas.Left="30" Canvas.Top="66" Width="62" Height="6" RadiusX="1" RadiusY="1" Fill="{DynamicResource Ouro}"/>
 </Canvas>
 '@
@@ -5587,14 +6179,14 @@ $script:Desenhos = @{
   <Canvas.Triggers><EventTrigger RoutedEvent="Canvas.Loaded"><BeginStoryboard><Storyboard Timeline.DesiredFrameRate="30">
     <DoubleAnimation Storyboard.TargetName="Led" Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.35" AutoReverse="True" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="4" Canvas.Top="30" Width="110" Height="28" RadiusX="4" RadiusY="4" Fill="{DynamicResource C_20242B}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
-  <Ellipse Canvas.Left="1" Canvas.Top="39" Width="8" Height="10" Fill="{DynamicResource C_16191E}"/>
-  <Rectangle Canvas.Left="14" Canvas.Top="35" Width="20" Height="18" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="40" Canvas.Top="35" Width="30" Height="18" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <Rectangle Canvas.Left="74" Canvas.Top="35" Width="30" Height="18" RadiusX="2" RadiusY="2" Fill="{DynamicResource C_0B0C0F}"/>
-  <TextBlock Canvas.Left="45" Canvas.Top="38" Text="NVMe" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource C_8B93A1}"/>
+  <Rectangle Canvas.Left="4" Canvas.Top="30" Width="110" Height="28" RadiusX="4" RadiusY="4" Fill="#20242B" Stroke="#3A404C" StrokeThickness="1.5"/>
+  <Ellipse Canvas.Left="1" Canvas.Top="39" Width="8" Height="10" Fill="#16191E"/>
+  <Rectangle Canvas.Left="14" Canvas.Top="35" Width="20" Height="18" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="40" Canvas.Top="35" Width="30" Height="18" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <Rectangle Canvas.Left="74" Canvas.Top="35" Width="30" Height="18" RadiusX="2" RadiusY="2" Fill="#0B0C0F"/>
+  <TextBlock Canvas.Left="45" Canvas.Top="38" Text="NVMe" FontSize="8" FontWeight="Bold" Foreground="#8B93A1"/>
   <Rectangle Canvas.Left="112" Canvas.Top="33" Width="6" Height="22" Fill="{DynamicResource Ouro}"/>
-  <Ellipse x:Name="Led" Canvas.Left="20" Canvas.Top="24" Width="6" Height="6" Fill="{DynamicResource C_3DD68C}">
+  <Ellipse x:Name="Led" Canvas.Left="20" Canvas.Top="24" Width="6" Height="6" Fill="#3DD68C">
     <Ellipse.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="0" Color="#3DD68C" Opacity="0.9"/></Ellipse.Effect>
   </Ellipse>
 </Canvas>
@@ -5604,11 +6196,11 @@ $script:Desenhos = @{
   <Canvas.Triggers><EventTrigger RoutedEvent="Canvas.Loaded"><BeginStoryboard><Storyboard Timeline.DesiredFrameRate="30">
     <DoubleAnimation Storyboard.TargetName="Led" Storyboard.TargetProperty="Opacity" From="0.15" To="1" Duration="0:0:0.4" AutoReverse="True" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="22" Canvas.Top="10" Width="76" Height="70" RadiusX="7" RadiusY="7" Fill="{DynamicResource C_20242B}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
-  <Rectangle Canvas.Left="32" Canvas.Top="22" Width="56" Height="30" RadiusX="4" RadiusY="4" Fill="{DynamicResource C_0B0C0F}"/>
+  <Rectangle Canvas.Left="22" Canvas.Top="10" Width="76" Height="70" RadiusX="7" RadiusY="7" Fill="#20242B" Stroke="#3A404C" StrokeThickness="1.5"/>
+  <Rectangle Canvas.Left="32" Canvas.Top="22" Width="56" Height="30" RadiusX="4" RadiusY="4" Fill="#0B0C0F"/>
   <TextBlock Canvas.Left="47" Canvas.Top="29" Text="SSD" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Ouro}"/>
-  <Rectangle Canvas.Left="34" Canvas.Top="62" Width="52" Height="6" RadiusX="1" RadiusY="1" Fill="{DynamicResource C_2E333D}"/>
-  <Ellipse x:Name="Led" Canvas.Left="86" Canvas.Top="61" Width="6" Height="6" Fill="{DynamicResource C_3DD68C}">
+  <Rectangle Canvas.Left="34" Canvas.Top="62" Width="52" Height="6" RadiusX="1" RadiusY="1" Fill="#2E333D"/>
+  <Ellipse x:Name="Led" Canvas.Left="86" Canvas.Top="61" Width="6" Height="6" Fill="#3DD68C">
     <Ellipse.Effect><DropShadowEffect BlurRadius="8" ShadowDepth="0" Color="#3DD68C" Opacity="0.9"/></Ellipse.Effect>
   </Ellipse>
 </Canvas>
@@ -5619,19 +6211,19 @@ $script:Desenhos = @{
     <DoubleAnimation Storyboard.TargetName="Prato" Storyboard.TargetProperty="Angle" From="0" To="360" Duration="0:0:1.6" RepeatBehavior="Forever"/>
     <DoubleAnimation Storyboard.TargetName="Braco" Storyboard.TargetProperty="Angle" From="-8" To="14" Duration="0:0:0.9" AutoReverse="True" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="20" Canvas.Top="4" Width="80" Height="82" RadiusX="7" RadiusY="7" Fill="{DynamicResource C_20242B}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1.5"/>
+  <Rectangle Canvas.Left="20" Canvas.Top="4" Width="80" Height="82" RadiusX="7" RadiusY="7" Fill="#20242B" Stroke="#3A404C" StrokeThickness="1.5"/>
   <Grid Canvas.Left="28" Canvas.Top="10" Width="56" Height="56" RenderTransformOrigin="0.5,0.5">
     <Grid.RenderTransform><RotateTransform x:Name="Prato"/></Grid.RenderTransform>
-    <Ellipse Fill="{DynamicResource C_2E333D}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="1"/>
-    <Ellipse Margin="10" Stroke="{DynamicResource C_3A404C}" StrokeThickness="0.8"/>
-    <Path Data="M 28,4 A 24,24 0 0 1 50,20" Stroke="{DynamicResource C_8B93A1}" StrokeThickness="1.4" Opacity="0.6"/>
-    <Ellipse Width="12" Height="12" Fill="{DynamicResource C_16191E}"/>
+    <Ellipse Fill="#2E333D" Stroke="#3A404C" StrokeThickness="1"/>
+    <Ellipse Margin="10" Stroke="#3A404C" StrokeThickness="0.8"/>
+    <Path Data="M 28,4 A 24,24 0 0 1 50,20" Stroke="#8B93A1" StrokeThickness="1.4" Opacity="0.6"/>
+    <Ellipse Width="12" Height="12" Fill="#16191E"/>
   </Grid>
   <Path Data="M 88,70 L 66,40" Stroke="{DynamicResource Ouro}" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" RenderTransformOrigin="0.88,0.89">
     <Path.RenderTransform><RotateTransform x:Name="Braco"/></Path.RenderTransform>
   </Path>
   <Ellipse Canvas.Left="84" Canvas.Top="66" Width="9" Height="9" Fill="{DynamicResource Ouro}"/>
-  <TextBlock Canvas.Left="30" Canvas.Top="70" Text="HD" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource C_8B93A1}"/>
+  <TextBlock Canvas.Left="30" Canvas.Top="70" Text="HD" FontSize="10" FontWeight="Bold" Foreground="#8B93A1"/>
 </Canvas>
 '@
     sistema = @'
@@ -5639,16 +6231,16 @@ $script:Desenhos = @{
   <Canvas.Triggers><EventTrigger RoutedEvent="Canvas.Loaded"><BeginStoryboard><Storyboard Timeline.DesiredFrameRate="30">
     <DoubleAnimation Storyboard.TargetName="Logo" Storyboard.TargetProperty="Opacity" From="0.45" To="1" Duration="0:0:1.4" AutoReverse="True" RepeatBehavior="Forever"/>
   </Storyboard></BeginStoryboard></EventTrigger></Canvas.Triggers>
-  <Rectangle Canvas.Left="20" Canvas.Top="8" Width="80" Height="54" RadiusX="5" RadiusY="5" Fill="{DynamicResource C_101216}" Stroke="{DynamicResource C_3A404C}" StrokeThickness="3"/>
+  <Rectangle Canvas.Left="20" Canvas.Top="8" Width="80" Height="54" RadiusX="5" RadiusY="5" Fill="#101216" Stroke="#3A404C" StrokeThickness="3"/>
   <Canvas x:Name="Logo" Canvas.Left="49" Canvas.Top="24">
     <Canvas.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="0" Color="#5AA9F0" Opacity="0.9"/></Canvas.Effect>
-    <Rectangle Width="10" Height="10" Fill="{DynamicResource C_5AA9F0}"/>
-    <Rectangle Canvas.Left="12" Width="10" Height="10" Fill="{DynamicResource C_5AA9F0}"/>
-    <Rectangle Canvas.Top="12" Width="10" Height="10" Fill="{DynamicResource C_5AA9F0}"/>
-    <Rectangle Canvas.Left="12" Canvas.Top="12" Width="10" Height="10" Fill="{DynamicResource C_5AA9F0}"/>
+    <Rectangle Width="10" Height="10" Fill="#5AA9F0"/>
+    <Rectangle Canvas.Left="12" Width="10" Height="10" Fill="#5AA9F0"/>
+    <Rectangle Canvas.Top="12" Width="10" Height="10" Fill="#5AA9F0"/>
+    <Rectangle Canvas.Left="12" Canvas.Top="12" Width="10" Height="10" Fill="#5AA9F0"/>
   </Canvas>
-  <Path Data="M 12,64 L 108,64 L 116,74 L 4,74 Z" Fill="{DynamicResource C_2E333D}"/>
-  <Rectangle Canvas.Left="50" Canvas.Top="66" Width="20" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource C_8B93A1}"/>
+  <Path Data="M 12,64 L 108,64 L 116,74 L 4,74 Z" Fill="#2E333D"/>
+  <Rectangle Canvas.Left="50" Canvas.Top="66" Width="20" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#8B93A1"/>
 </Canvas>
 '@
 }
@@ -5809,6 +6401,7 @@ function Update-RamPente([double]$Pct) {
         } else { $script:RamChips[$i].Fill = Brush '#0B0C0F' }
     }
 }
+Add-Etapa '06b_pecas'
 
 # ================================================================
 #  PÁGINAS: Limpeza, Manutenção, Instalar, Rede, Perfis, Restauração
@@ -5912,7 +6505,7 @@ $script:UI.BtnRapLimpar.Add_Click({
         Start-ScanLimpeza {
             $depois = 0.0
             foreach ($c in $script:LimpSel) { $depois += [double]$script:LimpTam[$c.Id] }
-            $lib = [math]::Max(0, $script:LimpAntes - $depois)
+            $lib = [math]::Max([double]0, [double]$script:LimpAntes - [double]$depois)
             $script:UI.BtnRapLimpar.IsEnabled = $true
             Write-Historico 'Limpeza rápida' (Format-Bytes $lib); [void](Add-Diario 'Limpeza' 'Limpeza rápida' 'Arquivos apagados' '' (Format-Bytes $lib) 'ok' $null 'Temporários e caches não voltam (e não fazem falta).')
             Add-Ganho 'limpeza' $lib
@@ -5939,7 +6532,7 @@ $script:UI.BtnLimpRun.Add_Click({
         Start-ScanLimpeza {
             $depois = 0.0
             foreach ($c in $script:LimpSel) { $depois += [double]$script:LimpTam[$c.Id] }
-            $lib = [math]::Max(0, $script:LimpAntes - $depois)
+            $lib = [math]::Max([double]0, [double]$script:LimpAntes - [double]$depois)
             $script:LimpLib = $lib
             Write-Historico 'Limpeza' (Format-Bytes $lib); [void](Add-Diario 'Limpeza' 'Limpeza' 'Arquivos apagados' '' (Format-Bytes $lib) 'ok' $null 'Temporários e caches não voltam (e não fazem falta).')
             Add-Ganho 'limpeza' $lib
@@ -6239,7 +6832,7 @@ $script:UI.BtnPerfMax.Add_Click({
         Set-Perfil (@($script:Tweaks | Where-Object { $_.Rec } | ForEach-Object { $_.Id }) + @('transparencia', 'inicio_rapido', 'apps_fundo')) 'Desempenho máximo'
     }
 })
-$script:UI.BtnPerfOrig.Add_Click({ if (Confirmar 'Desfaz tudo o que o Misa Control aplicou nas otimizações.' 'Voltar ao Windows original?' 'Voltar ao original') { Set-Perfil @() 'Windows original' } })
+$script:UI.BtnPerfOrig.Add_Click({ if (Confirmar 'Desfaz tudo o que o Cloud Boost aplicou nas otimizações.' 'Voltar ao Windows original?' 'Voltar ao original') { Set-Perfil @() 'Windows original' } })
 
 function Load-Perfis {
     $p = $script:UI.PerfisPanel
@@ -6259,7 +6852,7 @@ function Load-Perfis {
         }))
         [void]$bt.Children.Add((New-Btn 'Exportar' $false $a.FullName {
             $dlg = New-Object Microsoft.Win32.SaveFileDialog
-            $dlg.Filter = 'Perfil Misa Control (*.json)|*.json'; $dlg.FileName = [IO.Path]::GetFileName($this.Tag)
+            $dlg.Filter = 'Perfil Cloud Boost (*.json)|*.json'; $dlg.FileName = [IO.Path]::GetFileName($this.Tag)
             if ($dlg.ShowDialog() -eq $true) { Copy-Item -LiteralPath $this.Tag -Destination $dlg.FileName -Force; Set-Status 'Perfil exportado.' }
         }))
         $bx = New-Btn 'Excluir' $false $a.FullName {
@@ -6286,7 +6879,7 @@ $script:UI.BtnPerfSalvar.Add_Click({
 })
 $script:UI.BtnPerfImport.Add_Click({
     $dlg = New-Object Microsoft.Win32.OpenFileDialog
-    $dlg.Filter = 'Perfil Misa Control (*.json)|*.json'
+    $dlg.Filter = 'Perfil Cloud Boost (*.json)|*.json'
     if ($dlg.ShowDialog() -ne $true) { return }
     try {
         $j = Get-Content -LiteralPath $dlg.FileName -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -6294,7 +6887,7 @@ $script:UI.BtnPerfImport.Add_Click({
         Copy-Item -LiteralPath $dlg.FileName -Destination (Join-Path $script:PerfilDir ([IO.Path]::GetFileName($dlg.FileName))) -Force
         Load-Perfis
         Set-Status 'Perfil importado.'
-    } catch { Avisar 'Esse arquivo não é um perfil do Misa Control.' 'Arquivo inválido' 'erro' }
+    } catch { Avisar 'Esse arquivo não é um perfil do Cloud Boost.' 'Arquivo inválido' 'erro' }
 })
 
 # ---------------- RESTAURAÇÃO ----------------
@@ -6332,12 +6925,15 @@ function New-LinhaDiario($e) {
     $quando = ''; try { $quando = ([datetime]$e.data).ToString('dd/MM  HH:mm') } catch {}
     $t1 = New-Tb $quando 12 'Normal' '#6E7684'; $t1.VerticalAlignment = 'Top'; $t1.Margin = '0,2,0,0'
     $sp = New-Object Windows.Controls.StackPanel
-    $topo = New-Object Windows.Controls.WrapPanel
+    # Selo + título numa grade: o título quebra a linha em vez de ser cortado
+    $topo = New-Object Windows.Controls.Grid
+    foreach ($w in @('Auto', '*')) { $c = New-Object Windows.Controls.ColumnDefinition; $c.Width = $w; $topo.ColumnDefinitions.Add($c) }
     $cor = $script:CorCat[[string]$e.cat]; if (-not $cor) { $cor = '#8B93A1' }
-    $chip = New-Selo ([string]$e.cat) '#20242B' $cor; $chip.Margin = '0,0,8,0'
+    $chip = New-Selo ([string]$e.cat) '#20242B' $cor; $chip.Margin = '0,0,8,0'; $chip.VerticalAlignment = 'Top'
     [void]$topo.Children.Add($chip)
     $tit = New-Tb ('{0}: {1}' -f $e.acao, $e.item) 13 'SemiBold' '#ECEEF2'; $tit.TextWrapping = 'Wrap'
     if ($e.desfeito) { $tit.Opacity = 0.55; $tit.TextDecorations = [Windows.TextDecorations]::Strikethrough }
+    [Windows.Controls.Grid]::SetColumn($tit, 1)
     [void]$topo.Children.Add($tit)
     [void]$sp.Children.Add($topo)
     $a = Format-Valor $e.antes; $d = Format-Valor $e.depois
@@ -6435,14 +7031,14 @@ $script:UI.RestFiltroTudo.Add_Click({ Load-Historico })
 $script:UI.RestFiltroVolta.Add_Click({ Load-Historico })
 $script:UI.BtnRestExportar.Add_Click({
     try {
-        $l = @('Registro de alterações do Misa Control - ' + (Get-Date).ToString('dd/MM/yyyy HH:mm'), '')
+        $l = @('Registro de alterações do Cloud Boost - ' + (Get-Date).ToString('dd/MM/yyyy HH:mm'), '')
         foreach ($e in @(Get-Diario 5000)) {
             $l += ('[{0}] {1} | {2}: {3} | resultado: {4}{5}' -f $e.data, $e.cat, $e.acao, $e.item, $e.resultado, $(if ($e.desfeito) { ' | DESFEITO' } else { '' }))
             if (Format-Valor $e.antes) { $l += ('    antes:  ' + ((Format-Valor $e.antes) -replace "`n", ' ; ')) }
             if (Format-Valor $e.depois) { $l += ('    depois: ' + ((Format-Valor $e.depois) -replace "`n", ' ; ')) }
             if ($e.obs) { $l += ('    obs:    ' + $e.obs) }
         }
-        $arq = Join-Path (Get-PastaSegura) ('Registro Misa Control ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt')
+        $arq = Join-Path (Get-PastaSegura) ('Registro Cloud Boost ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt')
         [IO.File]::WriteAllLines($arq, $l, (New-Object Text.UTF8Encoding $true))
         Start-Process explorer.exe ('/select,"' + $arq + '"')
         Show-Toast ('Registro salvo em ' + (Split-Path $arq -Parent) + '.')
@@ -6452,13 +7048,14 @@ $script:UI.BtnRestUndoAll.Add_Click($script:BtnUndoAllAcao)
 $script:UI.BtnRestPonto.Add_Click({
     $script:UI.BtnRestPonto.IsEnabled = $false
     Show-Toast 'Criando ponto de restauração...' 'info'
-    Start-PontoRestauracao 'Misa Control - ponto manual' {
+    Start-PontoRestauracao 'Cloud Boost - ponto manual' {
         param($ok)
         $script:UI.BtnRestPonto.IsEnabled = $true
         if ($ok) { Show-Toast 'Ponto de restauração criado.' } else { Avisar 'O Windows não conseguiu criar o ponto agora.' 'Não deu certo' 'aviso' }
     }
 })
 $script:UI.BtnRestRstrui.Add_Click({ Start-Process 'rstrui.exe' })
+Add-Etapa '07_paginas_b'
 
 # ================================================================
 #  INSTALAR PROGRAMAS (cartões com logo, instalação dentro do app)
@@ -6527,7 +7124,7 @@ function Render-Catalogo {
     $p.Children.Clear()
     $script:Tiles = @{}
     if (-not $script:Winget) {
-        $script:UI.TxtWinget.Text = 'O winget não foi encontrado. Instale o "Instalador de Aplicativo" (App Installer) pela Microsoft Store e abra o Misa Control de novo.'
+        $script:UI.TxtWinget.Text = 'O winget não foi encontrado. Instale o "Instalador de Aplicativo" (App Installer) pela Microsoft Store e abra o Cloud Boost de novo.'
     }
     $cats = @(); foreach ($c in $script:Catalogo) { if ($cats -notcontains $c.Cat) { $cats += $c.Cat } }
     foreach ($cat in $cats) {
@@ -6777,6 +7374,7 @@ function Complete-PosFormatacao {
     $o.BtnBoostOk.Visibility = 'Visible'
     Write-Historico 'Windows preparado' ("{0} programas" -f $script:PosSel.Count)
 }
+Add-Etapa '07b_instalar'
 
 # ================================================================
 #  TESTE DE VELOCIDADE (velocímetro no estilo Speedtest)
@@ -7038,6 +7636,7 @@ function Show-BomPara([double]$D, [double]$U, [double]$P, [double]$J) {
         [void]$o.Children.Add($b)
     }
 }
+Add-Etapa '07c_velocidade'
 
 # ================================================================
 #  MEU PERFIL (foto, nível, conquistas e aparência)
@@ -7170,11 +7769,12 @@ function Load-PerfilCabecalho {
     if ($o.PerfBadges.Children.Count -eq 0) { [void]$o.PerfBadges.Children.Add((New-Tb 'Use o app para ganhar conquistas.' 12.5 'Normal' '#6E7684')) }
     # Aparência atual
     $o.TemaEscuro.IsChecked = ($script:Tema -eq 'escuro'); $o.TemaClaro.IsChecked = ($script:Tema -eq 'claro')
-    $mapa = @{ ouro = 'CorOuro'; ciano = 'CorCiano'; esmeralda = 'CorEsmeralda'; rubi = 'CorRubi'; roxo = 'CorRoxo' }
+    $mapa = @{ cloud = 'CorCloud'; ouro = 'CorOuro'; ciano = 'CorCiano'; esmeralda = 'CorEsmeralda'; rubi = 'CorRubi'; roxo = 'CorRoxo' }
     if ($mapa.ContainsKey($script:Destaque)) { $o[$mapa[$script:Destaque]].IsChecked = $true }
     $o.ChkCorModo.IsChecked = ((Get-Config 'corpormodo' '1') -eq '1')
     $o.ChkEfeitos.IsChecked = ((Get-Config 'efeitos' '1') -eq '1')
     $o.ChkBandeja.IsChecked = ((Get-Config 'bandeja' '1') -eq '1')
+    $o.ChkSugestoes.IsChecked = ((Get-Config 'sugestoes' '1') -eq '1')
 }
 
 $script:UI.BtnPerfFoto.Add_Click({
@@ -7212,7 +7812,7 @@ function Set-Aparencia([string]$Chave, [string]$Valor) {
     Load-PerfilCabecalho
 }
 foreach ($n in @('TemaEscuro', 'TemaClaro')) { $script:UI[$n].Add_Click({ Set-Aparencia 'tema' ([string]$this.Tag) }) }
-$script:CoresBotoes = @{ CorOuro = 'ouro'; CorCiano = 'ciano'; CorEsmeralda = 'esmeralda'; CorRubi = 'rubi'; CorRoxo = 'roxo' }
+$script:CoresBotoes = @{ CorCloud = 'cloud'; CorOuro = 'ouro'; CorCiano = 'ciano'; CorEsmeralda = 'esmeralda'; CorRubi = 'rubi'; CorRoxo = 'roxo' }
 foreach ($n in $script:CoresBotoes.Keys) { $script:UI[$n].Add_Click({ Set-Aparencia 'destaque' $script:CoresBotoes[$this.Name] }) }
 
 $script:UI.ChkCorModo.Add_Click({
@@ -7221,13 +7821,19 @@ $script:UI.ChkCorModo.Add_Click({
     if ($vis[0] -ne $script:TemaAtivo -or $vis[1] -ne $script:DestaqueAtivo) { Switch-Tema $vis[0] $vis[1] }
 })
 $script:UI.ChkBandeja.Add_Click({
-    if ($this.IsChecked) { Set-Config 'bandeja' '1'; Show-Toast 'Ao fechar, o Misa Control fica na bandeja cuidando do PC.' 'info' }
-    else { Set-Config 'bandeja' '0'; Show-Toast 'Ao fechar, o Misa Control sai de vez.' 'info' }
+    if ($this.IsChecked) { Set-Config 'bandeja' '1'; Show-Toast 'Ao fechar, o Cloud Boost fica na bandeja cuidando do PC.' 'info' }
+    else { Set-Config 'bandeja' '0'; Show-Toast 'Ao fechar, o Cloud Boost sai de vez.' 'info' }
 })
 $script:UI.ChkEfeitos.Add_Click({
     if ($this.IsChecked) { Set-Config 'efeitos' '1' } else { Set-Config 'efeitos' '0' }
     Update-FxCard
 })
+
+$script:UI.ChkSugestoes.Add_Click({
+    if ($this.IsChecked) { Set-Config 'sugestoes' '1'; Set-Config 'sug_off' ''; Show-Toast 'Sugestões ligadas (inclusive as que você tinha calado).' 'info' }
+    else { Set-Config 'sugestoes' '0'; try { Hide-Sugestao } catch {} }
+})
+Add-Etapa '07d_perfil'
 
 # ================================================================
 #  JOGOS: biblioteca, jogar otimizado, otimização automática e FPS
@@ -7319,6 +7925,7 @@ function Load-Jogos {
         Render-Jogos
         Start-BaixarCapas
     }
+    Render-Lab
 }
 function Update-StatusFps {
     $t = ''
@@ -7404,6 +8011,15 @@ function Render-Jogos {
             [void]$bts.Children.Add($br)
         }
         [void]$info.Children.Add($bts)
+        # Perfil do jogo (Gaming Suite)
+        $pfj = Get-PerfilJogo $j.Id
+        $painel = New-PainelPerfil $j
+        $bp = New-Btn ('Perfil: ' + $pfj.Nome) $false $painel {
+            if ($this.Tag.Visibility -eq 'Visible') { $this.Tag.Visibility = 'Collapsed' } else { $this.Tag.Visibility = 'Visible' }
+        }
+        $bp.Margin = '0,8,0,0'; $bp.HorizontalAlignment = 'Left'
+        [void]$info.Children.Add($bp)
+        [void]$info.Children.Add($painel)
         [void]$sp.Children.Add($info)
         $card.Child = $sp
         [void]$p.Children.Add($card)
@@ -7475,12 +8091,15 @@ function Start-JogoOtimizado([string]$Id) {
     $j = $script:Jogos | Where-Object { $_.Id -eq $Id } | Select-Object -First 1
     if (-not $j) { return }
     $m = Get-ModoAtual
-    if ($m -ne 'turbo' -and $m -ne 'gamer') { Set-Modo 'turbo' $true }
+    $script:ModoAntesJogo = @{ Id = $j.Id; Modo = $m }
+    $pf = Get-PerfilJogo $j.Id
+    $alvo = 'turbo'; if ($pf.Chave -ne 'padrao') { $alvo = $pf.Modo }
+    if ($alvo -and $m -ne $alvo -and $m -ne 'gamer') { Set-Modo $alvo $true }
     Start-LimparRam $true $true
     $script:JogoAlvo = $j
     try { Start-Process $j.Lancar } catch { Avisar ("Não consegui abrir o jogo: " + $_.Exception.Message) 'Ops' 'erro'; return }
     Write-Historico 'Jogo otimizado' $j.Nome
-    Show-Toast ("Abrindo {0} com o modo Turbo e a memória limpa. Assim que o jogo abrir ele ganha prioridade alta." -f $j.Nome)
+    Show-Toast ("Abrindo {0} com o perfil {1}. Quando o jogo fechar, o modo de antes volta sozinho." -f $j.Nome, $pf.Nome)
 }
 
 # ---------------- Vigia de jogos ----------------
@@ -7503,7 +8122,7 @@ function Find-JogoRodando {
 $script:TimerJogos = New-Object Windows.Threading.DispatcherTimer
 $script:TimerJogos.Interval = [TimeSpan]::FromSeconds(3)
 $script:TimerJogos.Add_Tick({
-    $auto = ((Get-Config 'autojogo' '0') -eq '1')
+    $auto = ((Get-Config 'autojogo' '0') -eq '1') -or (Test-TemPerfisJogo)
     if (-not $auto -and -not $script:JogoAlvo -and -not $script:JogoAtivo) { return }
     if ($script:Jogos.Count -eq 0) {
         if (-not $script:JogosBuscando) {
@@ -7516,6 +8135,7 @@ $script:TimerJogos.Add_Tick({
         if (-not (Get-Process -Id $script:JogoAtivo.Pid -ErrorAction SilentlyContinue)) {
             $j = $script:JogoAtivo; $script:JogoAtivo = $null; $script:JogoAlvo = $null
             $resumo = Stop-Fps
+            Restore-ModoJogo $j
             $min = [int]((Get-Date) - $j.Inicio).TotalMinutes
             $txt = "Sessão de $($j.Jogo.Nome) encerrada ($min min)."
             if ($resumo) { $txt += " FPS médio: $resumo." }
@@ -7529,11 +8149,7 @@ $script:TimerJogos.Add_Tick({
     $achado = Find-JogoRodando
     if ($achado) {
         $script:JogoAtivo = $achado
-        try { (Get-Process -Id $achado.Pid).PriorityClass = 'High' } catch {}
-        Start-LimparRam $false $true
-        Show-Toast ("{0} detectado: prioridade alta e memória limpa." -f $achado.Jogo.Nome)
-        Write-Historico 'Jogo detectado' $achado.Jogo.Nome
-        if ((Get-Config 'fps' '0') -eq '1' -and (Test-Path $script:PresentMon)) { Start-Fps $achado.Proc }
+        Invoke-PerfilJogo $achado
         Update-StatusFps
         if ($script:PaginaAtual -eq 'PagJogos') { Render-Jogos; Start-BaixarCapas }
     }
@@ -7580,7 +8196,7 @@ function Start-BaixarPresentMon([scriptblock]$Depois = $null) {
 }
 $script:UI.ChkFps.Add_Click({
     if ($this.IsChecked) { Set-Config 'fps' '1'; Start-BaixarPresentMon { Update-StatusFps } }
-    else { Set-Config 'fps' '0'; [void](Stop-Fps); Update-StatusFps }
+    else { Set-Config 'fps' '0'; if ($script:Fps.Run -and $script:Fps.Medindo) { Hide-Overlay } else { [void](Stop-Fps) }; Update-StatusFps }
 })
 
 $script:Fps = [hashtable]::Synchronized(@{ Run = $false })
@@ -7618,6 +8234,7 @@ $script:WorkFps = {
         if ($idx -lt 0) { $s.Erro = 'Formato do PresentMon não reconhecido.'; try { $p.Kill() } catch {}; return @{ Ok = $false } }
         $inv = [Globalization.CultureInfo]::InvariantCulture
         $janela = New-Object System.Collections.Generic.List[double]
+        $todos = New-Object System.Collections.Generic.List[single]
         $soma = 0.0; $n = 0L
         $sw = [Diagnostics.Stopwatch]::StartNew(); $ult = 0
         while ($s.Run) {
@@ -7628,6 +8245,7 @@ $script:WorkFps = {
             $ms = 0.0
             if ([double]::TryParse($c[$idx], [Globalization.NumberStyles]::Float, $inv, [ref]$ms) -and $ms -gt 0.2 -and $ms -lt 1000) {
                 $janela.Add($ms); if ($janela.Count -gt 1200) { $janela.RemoveAt(0) }
+                if ($todos.Count -lt 3000000) { $todos.Add([single]$ms) }
                 $soma += $ms; $n++
                 if ($sw.ElapsedMilliseconds - $ult -ge 500) {
                     $ult = $sw.ElapsedMilliseconds
@@ -7643,15 +8261,34 @@ $script:WorkFps = {
         }
         try { if (-not $p.HasExited) { $p.Kill() } } catch {}
     } catch { $s.Erro = $_.Exception.Message }
-    return @{ Ok = $true }
+    # Latency Lab: números da sessão inteira (só a partir de 30 s de jogo)
+    $st = $null
+    try {
+        if ($todos -and $todos.Count -gt 300) {
+            $arr = $todos.ToArray(); $tot = 0.0; foreach ($x in $arr) { $tot += $x }
+            if ($tot -ge 30000) {
+                [array]::Sort($arr)
+                $q = { param($f) $arr[[int][math]::Floor(($arr.Length - 1) * $f)] }
+                $med = & $q 0.5
+                $lim = [math]::Max(2 * $med, $med + 10)
+                $eng = 0; foreach ($x in $todos) { if ($x -gt $lim) { $eng++ } }
+                $st = @{ Frames = $arr.Length; Segundos = [math]::Round($tot / 1000); FpsMedio = [math]::Round($arr.Length * 1000 / $tot, 1)
+                         Low1 = [math]::Round(1000 / (& $q 0.99), 1); Low01 = [math]::Round(1000 / (& $q 0.999), 1)
+                         FrameMed = [math]::Round($med, 2); Frame99 = [math]::Round((& $q 0.99), 2)
+                         Engasgos = $eng; EngMin = [math]::Round($eng / ($tot / 60000), 1) }
+            }
+        }
+    } catch {}
+    return @{ Ok = $true; Stats = $st; Sessao = $a.Sessao }
 }
-function Start-Fps([string]$Proc) {
+function Start-Fps([string]$Proc, [bool]$Overlay = $true, $Sessao = $null) {
     [void](Stop-Fps)
-    $script:Fps = [hashtable]::Synchronized(@{ Run = $true; Proc = $Proc })
-    Show-Overlay
-    Start-Async -Work $script:WorkFps -Arg @{ Sync = $script:Fps; Exe = $script:PresentMon; Proc = $Proc } -Done {
+    $script:Fps = [hashtable]::Synchronized(@{ Run = $true; Proc = $Proc; Medindo = ($null -ne $Sessao) })
+    if ($Overlay) { Show-Overlay }
+    Start-Async -Work $script:WorkFps -Arg @{ Sync = $script:Fps; Exe = $script:PresentMon; Proc = $Proc; Sessao = $Sessao } -Done {
         param($r)
         if ($script:Fps.Erro) { $script:UI.TxtFpsStatus.Text = 'Contador de FPS: ' + $script:Fps.Erro; Write-ErroLog ('FPS: ' + $script:Fps.Erro) }
+        if ($r -and $r.Sessao) { Save-SessaoLab $r.Sessao $r.Stats }
     }
 }
 function Stop-Fps {
@@ -7697,6 +8334,7 @@ function Show-Overlay {
             try { $this.DragMove() } catch {}
         })
         $script:Overlay.Add_Loaded({ Set-PosOverlay })
+        Set-EscalaOverlay
     }
     $script:Overlay.Show()
     Set-PosOverlay
@@ -7769,14 +8407,51 @@ function Switch-Overlay {
     if ($script:OverlayVisivel) { Hide-Overlay } else { Show-Overlay }
 }
 # Atalho Ctrl + Shift + F (lido de 4 em 4 décimos de segundo, sem pesar)
-$script:AtalhoVisto = 0
+# Atalhos do contador, funcionam com o jogo aberto:
+#   Ctrl+Shift+F mostra/esconde · Ctrl+Shift+F7 mover com o mouse (dois cliques fixa)
+#   Ctrl+Shift+F8/F9: mais transparente / mais visível · Ctrl+Shift+F10/F11: menor / maior
+#   (teclas F para não brigar com atalhos de outros programas, como o mudo do Discord)
+$script:AtalhoVisto = @(0, 0, 0, 0, 0, 0)
+function Set-AjusteOverlay([string]$Tipo, [double]$Passo) {
+    if (-not $script:Overlay) { Show-Overlay }
+    $ov = $script:Overlay
+    if ($Tipo -eq 'opac') {
+        $v = [math]::Round([math]::Min(1.0, [math]::Max(0.3, $ov.Opacity + $Passo)), 2)
+        $ov.Opacity = $v; Set-Config 'fps_opac' ([string]$v)
+    } else {
+        $v = [math]::Round([math]::Min(2.0, [math]::Max(0.6, [double](Get-Config 'fps_escala' '1') + $Passo)), 2)
+        Set-Config 'fps_escala' ([string]$v); Set-EscalaOverlay
+    }
+    if (-not $script:OverlayVisivel) { Show-Overlay }
+}
+function Set-EscalaOverlay {
+    $ov = $script:Overlay; if (-not $ov) { return }
+    $e = 1.0; [void][double]::TryParse((Get-Config 'fps_escala' '1'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$e)
+    try { $ov.Content.LayoutTransform = New-Object Windows.Media.ScaleTransform $e, $e } catch {}
+    $op = 1.0; [void][double]::TryParse((Get-Config 'fps_opac' '1'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$op)
+    $ov.Opacity = $op
+}
 $script:TimerAtalho = New-Object Windows.Threading.DispatcherTimer
-$script:TimerAtalho.Interval = [TimeSpan]::FromMilliseconds(400)
+$script:TimerAtalho.Interval = [TimeSpan]::FromMilliseconds(200)
 $script:TimerAtalho.Add_Tick({
-    $c = [Misa.Atalho]::Contador
-    if ($c -ne $script:AtalhoVisto) { $script:AtalhoVisto = $c; Switch-Overlay }
+    for ($i = 0; $i -lt 6; $i++) {
+        $c = [Misa.Atalho]::Cont[$i]
+        if ($c -eq $script:AtalhoVisto[$i]) { continue }
+        $script:AtalhoVisto[$i] = $c
+        switch ($i) {
+            0 { Switch-Overlay }
+            1 { if ($script:OvMovendo) { Stop-MoverOverlay } else { Start-MoverOverlay } }
+            2 { Set-AjusteOverlay 'opac' 0.1 }
+            3 { Set-AjusteOverlay 'opac' -0.1 }
+            4 { Set-AjusteOverlay 'escala' 0.1 }
+            5 { Set-AjusteOverlay 'escala' -0.1 }
+        }
+    }
 })
-try { [Misa.Atalho]::Iniciar(6, 0x46); $script:TimerAtalho.Start() } catch { Write-ErroLog ('Atalho: ' + $_.Exception.Message) }
+try {
+    [Misa.Atalho]::IniciarVarios([uint32[]]@(6, 6, 6, 6, 6, 6), [uint32[]]@(0x46, 0x76, 0x78, 0x77, 0x7A, 0x79))
+    $script:TimerAtalho.Start()
+} catch { Write-ErroLog ('Atalho: ' + $_.Exception.Message) }
 $script:TimerOverlay = New-Object Windows.Threading.DispatcherTimer
 $script:TimerOverlay.Interval = [TimeSpan]::FromMilliseconds(500)
 $script:TimerOverlay.Add_Tick({
@@ -7793,7 +8468,7 @@ $script:TimerOverlay.Add_Tick({
     $tmp = ''; if ($null -ne $s.Temp) { $tmp = ('  {0}°C' -f $s.Temp) }
     $ram = 0; if ($s.RamTotal -gt 0) { $ram = [math]::Round(100 * $s.RamUso / $s.RamTotal) }
     $o.FindName('OvLinha1').Text = ('1% low {0}   CPU {1:N0}%   GPU {2}' -f $low, $s.Cpu, $gpu)
-    $o.FindName('OvLinha2').Text = ('RAM {0}%{1}   Misa Control' -f $ram, $tmp)
+    $o.FindName('OvLinha2').Text = ('RAM {0}%{1}   Cloud Boost' -f $ram, $tmp)
 })
 $script:UI.BtnFpsTeste.Add_Click({
     Show-Overlay
@@ -7803,9 +8478,10 @@ $script:UI.BtnFpsTeste.Add_Click({
     $script:TimerTesteOv.Add_Tick({ $this.Stop(); if (-not $script:JogoAtivo) { Hide-Overlay } })
     $script:TimerTesteOv.Start()
 })
+Add-Etapa '07e_jogos'
 
 # ================================================================
-#  MISA IA (assistente offline) + FORMATAÇÃO GUIADA
+#  CLOUD IA (assistente offline) + FORMATAÇÃO GUIADA
 #  Tudo é analisado aqui no PC: nada sai da máquina.
 # ================================================================
 $script:IaResultado = $null
@@ -7948,7 +8624,7 @@ $script:UI.BtnIaFechar.Add_Click({
 })
 $script:UI.BtnIaVer.Add_Click({
     $r = $script:IaResultado
-    if (-not $r) { Avisar 'Ainda estou analisando o PC. Tente de novo em alguns segundos.' 'Misa IA' 'info'; return }
+    if (-not $r) { Avisar 'Ainda estou analisando o PC. Tente de novo em alguns segundos.' 'Cloud IA' 'info'; return }
     $l = @()
     $l += 'Como você usa o PC (pelos programas instalados e usados nos últimos 14 dias):'
     $l += ''
@@ -7964,7 +8640,7 @@ $script:UI.BtnIaVer.Add_Click({
     $dicas = @(Get-IaDicas)
     if ($dicas.Count -gt 0) { $l += ''; $l += 'O que eu faria agora:'; foreach ($x in $dicas) { $l += ('•  ' + $x) } }
     $l += ''; $l += ('{0} programas instalados analisados. Nada sai do seu PC.' -f @($r.Programas).Count)
-    Avisar ($l -join "`n") 'Análise da Misa IA' 'info'
+    Avisar ($l -join "`n") 'Análise da Cloud IA' 'info'
 })
 
 function Get-ExesPerfil([string]$Cat) {
@@ -7987,11 +8663,11 @@ $script:UI.BtnIaPerfil.Add_Click({
         'criacao'  { $plano += 'Modo Desempenho'; if ($exes.Count) { $plano += ('Prioridade acima do normal para: ' + ($exes -join ', ')) } }
         'trabalho' { $plano += 'Modo Equilíbrio (rápido e econômico)'; $plano += 'Sugestões de programas para tirar da inicialização' }
     }
-    $plano += ('Salvar tudo como o perfil "' + $script:CategoriasUso[$cat].Nome + ' (Misa IA)"')
+    $plano += ('Salvar tudo como o perfil "' + $script:CategoriasUso[$cat].Nome + ' (Cloud IA)"')
     if (-not (Confirmar (($plano | ForEach-Object { '•  ' + $_ }) -join "`n") 'Montar seu perfil?' 'Montar perfil')) { return }
     $script:IaCat = $cat; $script:IaExes = $exes
     Show-Toast 'Montando seu perfil...' 'info'
-    Start-PontoRestauracao 'Misa Control - perfil da Misa IA' {
+    Start-PontoRestauracao 'Cloud Boost - perfil da Cloud IA' {
         param($ok)
         $cat = $script:IaCat
         $n = Invoke-Recomendados
@@ -8006,7 +8682,7 @@ $script:UI.BtnIaPerfil.Add_Click({
             Write-Historico 'Prioridade Acima do normal' $e
         }
         Update-Score | Out-Null
-        $nomePerfil = $script:CategoriasUso[$cat].Nome + ' (Misa IA)'
+        $nomePerfil = $script:CategoriasUso[$cat].Nome + ' (Cloud IA)'
         $ids = @($script:Tweaks | Where-Object { Test-Tweak $_ } | ForEach-Object { $_.Id })
         $obj = [ordered]@{ Nome = $nomePerfil; Data = (Get-Date).ToString('dd/MM/yyyy HH:mm'); Ids = $ids }
         $seguro = ($nomePerfil -replace '[\\/:*?"<>|]', '_')
@@ -8055,7 +8731,7 @@ $script:Etapas = @(
        D = 'Copie para um HD externo, pendrive ou nuvem: Área de Trabalho, Documentos, Imagens, Vídeos, Músicas e Downloads. Formatar apaga o disco do Windows inteiro.'
        B = @(@('Ver tamanho das pastas', 'tamanhos'), @('Abrir minha pasta', 'abrir_usuario')) },
     @{ Id = 'lista'; T = 'Salve a lista dos seus programas'
-       D = 'Gere o arquivo de reinstalação (fica na pasta Downloads) e copie junto com o backup. Depois de formatar, o Misa Control reinstala tudo sozinho a partir dele.'
+       D = 'Gere o arquivo de reinstalação (fica na pasta Downloads) e copie junto com o backup. Depois de formatar, o Cloud Boost reinstala tudo sozinho a partir dele.'
        B = @(, @('Gerar arquivo de reinstalação', 'exportar')) },
     @{ Id = 'licencas'; T = 'Anote logins e licenças'
        D = 'Programas pagos pedem conta ou serial de novo. Confira também se o Windows volta ativado sozinho.'
@@ -8070,7 +8746,7 @@ $script:Etapas = @(
        D = 'Com o pendrive conectado, ligue o PC apertando a tecla do menu de boot e escolha o pendrive. Na instalação, escolha "Personalizada", apague só as partições do disco onde está o Windows e instale no espaço não alocado.'
        B = @() },
     @{ Id = 'depois'; T = 'Depois de instalar'
-       D = 'Conecte à internet, rode o Windows Update e instale os drivers. Então abra o Misa Control: ele aplica o Boost, tira o bloatware e reinstala seus programas.'
+       D = 'Conecte à internet, rode o Windows Update e instale os drivers. Então abra o Cloud Boost: ele aplica o Boost, tira o bloatware e reinstala seus programas.'
        B = @(@('Preparar o Windows agora', 'preparar'), @('Reinstalar do arquivo', 'importar'), @('Abrir o Windows Update', 'windows_update')) }
 )
 $script:FormDicas = @{}
@@ -8128,7 +8804,7 @@ function Get-RecomendacaoWindows($r) {
     if ($ed) { $t += " $ed, porque $porque." } else { $t += ', na mesma edição que você usa hoje (Home ou Pro), para ativar sozinho.' }
     if ($gb -gt 0) { $t += " Com $gb GB de RAM ele roda " + $(if ($gb -ge 8) { 'bem.' } else { 'no limite: feche programas pesados.' }) }
     $t += "`nHome ou Pro? No desempenho é igual. O Pro só acrescenta BitLocker, Área de Trabalho Remota e máquinas virtuais (Hyper-V)."
-    $t += "`nEvite Windows " + [char]0x201C + 'leve' + [char]0x201D + ' modificado (Tiny11, Ghost Spectre, versões "Lite"): vêm de sites não oficiais, podem trazer vírus e param de receber atualizações de segurança. O Windows oficial com o Misa Control fica tão leve quanto, e dá para desfazer tudo.'
+    $t += "`nEvite Windows " + [char]0x201C + 'leve' + [char]0x201D + ' modificado (Tiny11, Ghost Spectre, versões "Lite"): vêm de sites não oficiais, podem trazer vírus e param de receber atualizações de segurança. O Windows oficial com o Cloud Boost fica tão leve quanto, e dá para desfazer tudo.'
     return $t
 }
 function Set-FormDica([string]$Id) {
@@ -8220,11 +8896,11 @@ function Invoke-AcaoFormatacao([string]$Acao, $Botao) {
         'exportar' {
             if (-not $script:Winget) { try { $script:Winget = (Get-Command winget -ErrorAction Stop).Source } catch {} }
             $desk = Get-PastaSegura
-            $txt = Join-Path $desk 'Misa Control - lista de programas.txt'
+            $txt = Join-Path $desk 'Cloud Boost - lista de programas.txt'
             $lista = @(); if ($script:IaResultado) { $lista = @($script:IaResultado.Programas) }
             Set-Content -LiteralPath $txt -Value (@("Programas instalados em $env:COMPUTERNAME - $((Get-Date).ToString('dd/MM/yyyy'))", '') + $lista) -Encoding UTF8
             if ($script:Winget) {
-                $json = Join-Path $desk 'Misa Control - reinstalar programas.json'
+                $json = Join-Path $desk 'Cloud Boost - reinstalar programas.json'
                 [void](Start-Tarefa 'Gerando o arquivo de reinstalação' ("& '{0}' export -o '{1}' --accept-source-agreements" -f $script:Winget, $json) {
                     Show-Toast 'Arquivos salvos na pasta Downloads: a lista completa (.txt) e o arquivo de reinstalação (.json). Copie os dois junto com o backup.'
                 })
@@ -8276,7 +8952,7 @@ function Start-PrepararWindows {
     $o.BoostLista.Children.Clear()
     $o.BoostResultado.Visibility = 'Collapsed'; $o.BtnBoostOk.Visibility = 'Collapsed'; $o.BoostNota.Text = ''
     $o.BoostOverlay.Visibility = 'Visible'
-    Start-PontoRestauracao 'Misa Control - pos-formatacao' {
+    Start-PontoRestauracao 'Cloud Boost - pos-formatacao' {
         param($ok)
         $o = $script:UI
         if ($ok) { Add-BoostLinha 'Ponto de restauração criado' } else { Add-BoostLinha 'Ponto de restauração não criado agora' 'aviso' }
@@ -8298,9 +8974,10 @@ function Start-PrepararWindows {
         }
     }
 }
+Add-Etapa '07f_ia'
 
 # ================================================================
-#  MISA IA 2: recomenda otimizações pelo seu uso, explica a
+#  CLOUD IA 2: recomenda otimizações pelo seu uso, explica a
 #  inicialização em português, sugere prioridades, escolhe o
 #  horário da revisão semanal e compara o PC com consoles,
 #  jogos e programas. Tudo offline.
@@ -8329,8 +9006,12 @@ $script:EstiloVeredito = @{
     rec    = @('IA: recomendo', '#16291F', '#3DD68C')
     opc    = @('IA: opcional', '#1B2836', '#5AA9F0')
     evitar = @('IA: melhor não', '#2E1A1D', '#F0616D')
+    incompat = @('Não serve para este PC', '#20242B', '#8B93A1')
 }
 function Get-IaVeredito($t) {
+    # Primeiro o motor: se o hardware não permite, nem chega a ser opção
+    $cp = Get-Compat $t
+    if ($cp[0] -eq 'nao') { return @('incompat', $cp[1]) }
     $c = Get-ContextoIa
     $audio = ($c.Cat -eq 'audio'); $jogos = ($c.Cat -eq 'jogos')
     $uso = 'o seu uso'; if ($c.Cat) { $uso = $script:CategoriasUso[$c.Cat].Nome.ToLower() }
@@ -8388,11 +9069,11 @@ function Get-IaVeredito($t) {
 }
 function Update-ResumoIaTweaks {
     $c = Get-ContextoIa
-    $n = @{ rec = 0; opc = 0; evitar = 0 }; $faltam = 0; $contra = 0
+    $n = @{ rec = 0; opc = 0; evitar = 0; incompat = 0 }; $faltam = 0; $contra = 0
     foreach ($t in $script:Tweaks) {
         $v = (Get-IaVeredito $t)[0]; $n[$v]++
         if ($v -eq 'rec' -and -not (Test-Tweak $t)) { $faltam++ }
-        if ($v -eq 'evitar' -and (Test-Tweak $t)) { $contra++ }
+        if ($v -in @('evitar', 'incompat') -and (Test-Tweak $t)) { $contra++ }
     }
     $quem = 'Ainda estou conhecendo o seu PC'
     if ($script:IaResultado) {
@@ -8404,6 +9085,7 @@ function Update-ResumoIaTweaks {
     $txt = "$quem. Recomendo $($n.rec) otimizações"
     if ($faltam -eq 1) { $txt += ' (1 ainda desligada)' } elseif ($faltam -gt 1) { $txt += " ($faltam ainda desligadas)" } else { $txt += ' (todas já ativas)' }
     $txt += ", deixo $($n.opc) como opcionais e em $($n.evitar) é melhor não mexer no seu caso."
+    if ($n.incompat -eq 1) { $txt += ' 1 não serve para o hardware deste PC e fica travada.' } elseif ($n.incompat -gt 1) { $txt += " $($n.incompat) não servem para o hardware deste PC e ficam travadas." }
     if ($contra -eq 1) { $txt += ' Atenção: 1 delas está ligada e eu desligaria (veja em "Melhor não mexer").' }
     elseif ($contra -gt 1) { $txt += " Atenção: $contra delas estão ligadas e eu desligaria (veja em ""Melhor não mexer"")." }
     $script:UI.TwIaTexto.Text = $txt
@@ -8411,16 +9093,16 @@ function Update-ResumoIaTweaks {
 }
 $script:UI.BtnTwIa.Add_Click({
     $lista = @($script:Tweaks | Where-Object { (Get-IaVeredito $_)[0] -eq 'rec' -and -not (Test-Tweak $_) })
-    $desfazer = @($script:Tweaks | Where-Object { (Get-IaVeredito $_)[0] -eq 'evitar' -and (Test-Tweak $_) })
+    $desfazer = @($script:Tweaks | Where-Object { (Get-IaVeredito $_)[0] -in @('evitar', 'incompat') -and (Test-Tweak $_) })
     if ($lista.Count -eq 0 -and $desfazer.Count -eq 0) { Show-Toast 'O seu PC já está do jeito que eu recomendo.'; return }
     $txt = ''
     if ($lista.Count -gt 0) { $txt += "Ligar:`n" + (($lista | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
     if ($desfazer.Count -gt 0) { if ($txt) { $txt += "`n`n" }; $txt += "Desfazer (melhor não no seu caso):`n" + (($desfazer | ForEach-Object { '•  ' + $_.Nome }) -join "`n") }
-    if (-not (Confirmar $txt 'Deixar o PC como a Misa IA recomenda?' 'Aplicar')) { return }
-    if (-not (Enter-Operacao 'Sugestões da Misa IA')) { return }
+    if (-not (Confirmar $txt 'Deixar o PC como a Cloud IA recomenda?' 'Aplicar')) { return }
+    if (-not (Enter-Operacao 'Sugestões da Cloud IA')) { return }
     $script:IaTwLista = $lista; $script:IaTwDesfazer = $desfazer
     Show-Toast 'Criando ponto de restauração antes...' 'info'
-    Start-PontoRestauracao 'Misa Control - sugestões da Misa IA' {
+    Start-PontoRestauracao 'Cloud Boost - sugestões da Cloud IA' {
         param($ok)
         $n = 0; $rein = $false
         foreach ($t in $script:IaTwLista) { try { Invoke-Tweak $t; $n++; if ($t.Reiniciar) { $rein = $true } } catch {} }
@@ -8430,8 +9112,8 @@ $script:UI.BtnTwIa.Add_Click({
         Sync-Tweaks
         Update-Score | Out-Null
         Update-ResumoIaTweaks
-        Write-Historico 'Sugestões da Misa IA' "$n otimizações"
-        $msg = "$n ajuste(s) feitos como a Misa IA recomenda."; if ($rein) { $msg += ' Algumas valem depois de reiniciar.' }
+        Write-Historico 'Sugestões da Cloud IA' "$n otimizações"
+        $msg = "$n ajuste(s) feitos como a Cloud IA recomenda."; if ($rein) { $msg += ' Algumas valem depois de reiniciar.' }
         Show-Toast $msg
     }
 })
@@ -8469,7 +9151,7 @@ $script:StartupConhecidos = @(
     @{ Rx = 'Dropbox'; Nome = 'Dropbox'; Tipo = 'Nuvem'; Desc = 'Sincroniza seus arquivos com o Dropbox. Se usa, mantenha.'; V = 'decide'; Imp = 'médio' },
     @{ Rx = 'AnyDesk|TeamViewer|RustDesk'; Nome = ''; Tipo = 'Acesso remoto'; Desc = 'Só precisa abrir sozinho se alguém acessa o seu PC de fora.'; V = 'decide'; Imp = 'baixo' },
     @{ Rx = 'Creative Cloud|CCXProcess|Adobe'; Nome = 'Adobe Creative Cloud'; Tipo = 'Criação'; Desc = 'Atualizador da Adobe. Os programas abrem normal sem ele.'; V = 'esperar'; Imp = 'alto' },
-    @{ Rx = 'CCleaner'; Nome = 'CCleaner'; Tipo = 'Limpeza'; Desc = 'O Misa Control já faz a limpeza. Não precisa abrir com o Windows.'; V = 'esperar'; Imp = 'médio' },
+    @{ Rx = 'CCleaner'; Nome = 'CCleaner'; Tipo = 'Limpeza'; Desc = 'O Cloud Boost já faz a limpeza. Não precisa abrir com o Windows.'; V = 'esperar'; Imp = 'médio' },
     @{ Rx = 'LGHUB|Logitech|Razer|Corsair|iCUE|SteelSeries'; Nome = ''; Tipo = 'Periféricos'; Desc = 'Luzes e botões extras do mouse/teclado. Sem ele, eles funcionam no modo padrão.'; V = 'decide'; Imp = 'médio' },
     @{ Rx = 'Overwolf|Medal|Wallpaper ?Engine'; Nome = ''; Tipo = 'Extras'; Desc = 'Extra que fica rodando em segundo plano.'; V = 'esperar'; Imp = 'médio' }
 )
@@ -8670,7 +9352,7 @@ function Update-SemanalTexto {
     $o = $script:UI
     $sug = Get-SugestaoSemanal
     $dia = Get-Config 'semanal_dia' $sug.Dia; $hora = Get-Config 'semanal_hora' $sug.Hora
-    $txt = "Sugestão da Misa IA: $($script:DiasLongos[$sug.Dia]) às $($sug.Hora)."
+    $txt = "Sugestão da Cloud IA: $($script:DiasLongos[$sug.Dia]) às $($sug.Hora)."
     if ($sug.Dados) { $txt += ' Pelos últimos 14 dias, é quando o seu PC costuma estar ligado. Domingo fica de fora.' }
     else { $txt += ' Ainda não tenho histórico suficiente; uso um horário de almoço, que costuma ter o PC ligado e parado.' }
     if ($dia -ne $sug.Dia -or $hora -ne $sug.Hora) { $txt += " Você escolheu $($script:DiasLongos[$dia]) às $hora." }
@@ -8682,7 +9364,7 @@ function Update-SemanalTexto {
     else { $o.SemanalUltima.Text = '' }
 }
 $script:ScriptRevisao = @'
-# Revisão semanal do Misa Control (roda como SYSTEM, com o PC parado)
+# Revisão semanal do Cloud Boost (roda como SYSTEM, com o PC parado)
 $ErrorActionPreference = 'SilentlyContinue'
 $pasta = Join-Path $env:ProgramData 'MisaControl'
 $letra = $env:SystemDrive.Substring(0, 1)
@@ -8697,7 +9379,7 @@ Get-ChildItem (Join-Path $env:ProgramData 'Microsoft\Windows\WER') -Recurse -For
 # Drivers: atualizações oficiais do Windows Update (se o usuário ligou)
 if (([string](Get-Content -LiteralPath (Join-Path $pasta 'drivers_auto.txt') -TotalCount 1)).Trim() -eq '1') {
     try {
-        Checkpoint-Computer -Description 'Misa Control - revisao semanal (drivers)' -RestorePointType MODIFY_SETTINGS
+        Checkpoint-Computer -Description 'Cloud Boost - revisao semanal (drivers)' -RestorePointType MODIFY_SETTINGS
         $sess = New-Object -ComObject Microsoft.Update.Session
         $sess.ClientApplicationID = 'Misa Control'
         $res = $sess.CreateUpdateSearcher().Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
@@ -8739,7 +9421,7 @@ function Register-Semanal([bool]$Silencioso = $false) {
     $cfg = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfIdle -IdleDuration (New-TimeSpan -Minutes 10) -IdleWaitTimeout (New-TimeSpan -Hours 3) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2)
     $cfg.IdleSettings.StopOnIdleEnd = $true
     $cfg.IdleSettings.RestartOnIdle = $true
-    Register-ScheduledTask -TaskName $script:TarefaNome -Action $acao -Trigger $gat -Principal $quem -Settings $cfg -Description 'Revisão semanal criada pelo Misa Control' -Force | Out-Null
+    Register-ScheduledTask -TaskName $script:TarefaNome -Action $acao -Trigger $gat -Principal $quem -Settings $cfg -Description 'Revisão semanal criada pelo Cloud Boost' -Force | Out-Null
     if (-not $Silencioso) { Show-Toast ("Revisão semanal ligada: toda {0} às {1}, só com o PC parado." -f $script:DiasLongos[$dia], $hora) }
     else { Show-Toast ("Revisão semanal remarcada para {0} às {1}." -f $script:DiasLongos[$dia], $hora) }
     Update-SemanalTexto
@@ -8907,6 +9589,7 @@ function Render-Comparacao($r) {
     [void]$p.Children.Add($nota)
 }
 foreach ($n in @('CmpConsoles', 'CmpJogos', 'CmpProgramas')) { $script:UI[$n].Add_Click({ Render-Comparacao $null }) }
+Add-Etapa '07g_ia2'
 
 # ================================================================
 #  GANHOS REAIS: tudo medido no próprio PC (nada estimado)
@@ -9092,10 +9775,11 @@ function Update-Ganhos {
 }
 
 Read-Ganhos
+Add-Etapa '07h_ganhos'
 
 # ================================================================
 #  SEGUNDO PLANO (bandeja do Windows)
-#  Fechar a janela não encerra: o Misa Control continua perto do
+#  Fechar a janela não encerra: o Cloud Boost continua perto do
 #  relógio cuidando do PC (memória automática, jogos, revisão,
 #  medição dos ganhos), com a interface descarregada e quase sem
 #  uso de processador. "Sair" no menu do ícone encerra de verdade.
@@ -9119,7 +9803,7 @@ function Hide-ParaBandeja([bool]$Silencioso = $false) {
     $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(3000)
     if (-not $Silencioso -and (Get-Config 'bandeja_avisou' '0') -ne '1') {
         Set-Config 'bandeja_avisou' '1'
-        try { $script:IconeBandeja.ShowBalloonTip(5000, 'O Misa Control continua aqui', 'Ele segue cuidando do PC em segundo plano (memória, jogos e ganhos). Para abrir: clique no ícone. Para sair: botão direito > Sair.', [System.Windows.Forms.ToolTipIcon]::Info) } catch {}
+        try { $script:IconeBandeja.ShowBalloonTip(5000, 'O Cloud Boost continua aqui', 'Ele segue cuidando do PC em segundo plano (memória, jogos e ganhos). Para abrir: clique no ícone. Para sair: botão direito > Sair.', [System.Windows.Forms.ToolTipIcon]::Info) } catch {}
     }
     $script:TimerAlivio.Stop(); $script:TimerAlivio.Start()
 }
@@ -9132,15 +9816,15 @@ function Stop-MisaControl {
 # ---------------- Ícone e menu ----------------
 $script:IconeBandeja = New-Object System.Windows.Forms.NotifyIcon
 try {
-    $ico = Join-Path $script:AppDir 'misa.ico'
+    $ico = $script:IcoMarca; if (-not (Test-Path $ico)) { $ico = Join-Path $script:AppDir 'misa.ico' }
     if (Test-Path $ico) { $script:IconeBandeja.Icon = New-Object System.Drawing.Icon($ico, 32, 32) } else { $script:IconeBandeja.Icon = [System.Drawing.SystemIcons]::Application }
 } catch { $script:IconeBandeja.Icon = [System.Drawing.SystemIcons]::Application }
-$script:IconeBandeja.Text = 'Misa Control'
+$script:IconeBandeja.Text = 'Cloud Boost'
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
 $menu.Font = New-Object System.Drawing.Font('Segoe UI', 9.5)
 $menu.ShowImageMargin = $false
-$itAbrir = $menu.Items.Add('Abrir o Misa Control')
+$itAbrir = $menu.Items.Add('Abrir o Cloud Boost')
 $itAbrir.Font = New-Object System.Drawing.Font('Segoe UI', 9.5, [System.Drawing.FontStyle]::Bold)
 $itAbrir.Add_Click({ Show-JanelaPrincipal })
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
@@ -9162,7 +9846,7 @@ $itRam.Add_Click({ Start-LimparRam $true $false })
 $itLimpa = $menu.Items.Add('Limpeza rápida')
 $itLimpa.Add_Click({ $script:UI.BtnRapLimpar.RaiseEvent((New-Object Windows.RoutedEventArgs([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) })
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
-$itSair = $menu.Items.Add('Sair do Misa Control')
+$itSair = $menu.Items.Add('Sair do Cloud Boost')
 $itSair.Add_Click({ Stop-MisaControl })
 # Marca o modo atual quando o menu abre
 $menu.Add_Opening({
@@ -9182,6 +9866,7 @@ $script:TimerSinal.Add_Tick({
     if ($script:EvMostrar -and $script:EvMostrar.WaitOne(0)) { Show-JanelaPrincipal }
 })
 if ($script:EvMostrar) { $script:TimerSinal.Start() }
+Add-Etapa '07i_bandeja'
 
 # ================================================================
 #  DRIVERS: lista os principais, procura atualizações OFICIAIS no
@@ -9196,7 +9881,11 @@ $script:DrvAchados = @()
 
 $script:WorkDrvLista = {
     param($a)
-    $r = @{ Lista = @(); Gpu = $null }
+    $r = @{ Lista = @(); Gpu = $null; Problemas = @(); VideoBasico = $false; AudioGenerico = @() }
+    # Dispositivos com erro no Gerenciador de Dispositivos (o mesmo código do ponto de exclamação amarelo)
+    foreach ($e in @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object { $_.ConfigManagerErrorCode -and $_.ConfigManagerErrorCode -ne 45 })) {
+        $r.Problemas += @{ Nome = [string]$(if ($e.Name) { $e.Name } else { $e.DeviceID }); Codigo = [int]$e.ConfigManagerErrorCode; Classe = [string]$e.PNPClass }
+    }
     $classes = @{ DISPLAY = 'Vídeo'; NET = 'Rede'; MEDIA = 'Som'; BLUETOOTH = 'Bluetooth'; SCSIADAPTER = 'Armazenamento'; HDC = 'Armazenamento'; CAMERA = 'Câmera'; IMAGE = 'Câmera'; BIOMETRIC = 'Biometria'; FIRMWARE = 'BIOS' }
     $vistos = @{}
     foreach ($d in @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue)) {
@@ -9204,7 +9893,9 @@ $script:WorkDrvLista = {
         if (-not $classes.ContainsKey($c)) { continue }
         $n = [string]$d.DeviceName
         if (-not $n -or $vistos.ContainsKey($n)) { continue }
+        if ($c -eq 'DISPLAY' -and $n -match 'Microsoft Basic Display') { $r.VideoBasico = $true }
         if ($n -match 'WAN Miniport|Kernel Debug|Teredo|Virtual|Hyper-V|Personal Area|RAS Async|Wi-Fi Direct|Remote|Microsoft Basic|IP-HTTPS|6to4') { continue }
+        if ($c -eq 'MEDIA' -and [string]$d.DriverProviderName -match '^Microsoft' -and $n -match 'USB Audio') { $r.AudioGenerico += $n }
         $vistos[$n] = 1
         $data = $null; try { $data = [datetime]$d.DriverDate } catch {}
         $r.Lista += @{ Nome = $n; Classe = $classes[$c]; Fab = [string]$d.Manufacturer; Prov = [string]$d.DriverProviderName; Versao = [string]$d.DriverVersion; Data = $data }
@@ -9309,6 +10000,60 @@ function Render-DrvLista($r) {
     elseif ($r.Gpu -match 'Radeon|AMD') { $b.Content = 'AMD Adrenalin (vídeo)'; $b.Tag = 'https://www.amd.com/pt/support/download/drivers.html'; $b.Visibility = 'Visible' }
     elseif ($r.Gpu -match 'Intel') { $b.Content = 'Assistente da Intel (vídeo)'; $b.Tag = 'https://www.intel.com.br/content/www/br/pt/support/detect.html'; $b.Visibility = 'Visible' }
 }
+# Códigos do Gerenciador de Dispositivos, em português simples
+$script:CodigosDispositivo = @{
+    1 = 'não está configurado direito'; 3 = 'driver corrompido ou faltou memória'; 10 = 'não consegue iniciar'
+    12 = 'conflito de recursos com outro dispositivo'; 14 = 'precisa reiniciar o PC'; 18 = 'precisa reinstalar o driver'
+    19 = 'configuração com problema no registro'; 21 = 'está sendo removido'; 22 = 'desativado (alguém desligou)'
+    24 = 'sem driver ou não está presente'; 28 = 'sem driver instalado'; 31 = 'o driver não carregou'
+    32 = 'o serviço do driver está desativado'; 37 = 'o driver falhou ao iniciar'; 39 = 'driver corrompido ou faltando'
+    43 = 'o Windows parou o dispositivo porque ele relatou um problema'; 48 = 'driver bloqueado por incompatibilidade'
+    52 = 'o Windows não conseguiu verificar a assinatura do driver'
+}
+function Add-LinhaSaude($Painel, [string]$Titulo, [string]$Texto, [string]$Cor, [int]$Icone) {
+    $g = New-Object Windows.Controls.Grid; $g.Margin = '0,5,0,5'
+    foreach ($w in @('Auto', '*')) { $c = New-Object Windows.Controls.ColumnDefinition; $c.Width = $w; $g.ColumnDefinitions.Add($c) }
+    $ic = New-Icone $Icone 16 $Cor; $ic.Margin = '0,2,12,0'; $ic.VerticalAlignment = 'Top'
+    $sp = New-Object Windows.Controls.StackPanel
+    $t1 = New-Tb $Titulo 13.5 'SemiBold'; $t1.TextWrapping = 'Wrap'
+    [void]$sp.Children.Add($t1)
+    if ($Texto) { $t2 = New-Tb $Texto 12 'Normal' '#8B93A1'; $t2.TextWrapping = 'Wrap'; $t2.Margin = '0,2,0,0'; [void]$sp.Children.Add($t2) }
+    [Windows.Controls.Grid]::SetColumn($sp, 1)
+    [void]$g.Children.Add($ic); [void]$g.Children.Add($sp)
+    [void]$Painel.Children.Add($g)
+}
+function Render-DrvSaude($r) {
+    $p = $script:UI.DrvSaude; $p.Children.Clear()
+    if (-not $r) { [void]$p.Children.Add((New-Tb 'Não consegui ler os dispositivos.' 13 'Normal' '#8B93A1')); return }
+    $n = 0
+    # Mesmo nome e mesmo código viram uma linha só ("2 dispositivos")
+    foreach ($grp in @($r.Problemas | Group-Object { $_.Nome + '|' + $_.Codigo } | Sort-Object { $_.Group[0].Codigo -eq 22 }, { $_.Group[0].Nome })) {
+        $e = $grp.Group[0]
+        $txt = $script:CodigosDispositivo[$e.Codigo]; if (-not $txt) { $txt = 'o Windows marcou um problema' }
+        $cor = '#F0B429'; if ($e.Codigo -eq 22) { $cor = '#8B93A1' }
+        $nome = $e.Nome; if ($grp.Count -gt 1) { $nome += ' (' + $grp.Count + ' dispositivos)' }
+        $fazer = ''
+        if ($e.Codigo -in @(10, 18, 24, 28, 31, 37, 39)) {
+            $fazer = ' O que fazer: reinstale o driver ou o programa que trouxe esse dispositivo (a versão mais nova, do site oficial). Se não usa mais, desinstale.'
+            if ($e.Nome -match 'Virtual|VB-Audio|Voicemeeter|VB-Cable') { $fazer += ' Drivers de áudio virtual antigos costumam ser barrados pela Integridade de memória do Windows: a versão nova resolve.' }
+        } elseif ($e.Codigo -in @(48, 52)) {
+            $fazer = ' O que fazer: o Windows bloqueou esse driver por segurança. Procure a versão nova no site do fabricante; não desligue a proteção para forçar.'
+        } elseif ($e.Codigo -eq 14) { $fazer = ' O que fazer: reinicie o PC.' }
+        Add-LinhaSaude $p $nome ('Código ' + $e.Codigo + ': ' + $txt + '.' + $fazer) $cor 0xE7BA
+        $n++
+    }
+    if ($r.VideoBasico) {
+        Add-LinhaSaude $p 'Vídeo usando o driver básico da Microsoft' 'A placa de vídeo está sem o driver do fabricante: a tela fica lenta e jogos e vídeos sofrem. Use "Procurar atualizações" ou o site do fabricante.' '#F0616D' 0xE7F4
+        $n++
+    }
+    foreach ($a in @($r.AudioGenerico)) {
+        Add-LinhaSaude $p ($a + ': driver genérico do Windows') 'Funciona, mas para tocar e gravar com pouca latência na DAW o certo é o driver ASIO do fabricante da interface de áudio.' '#5AA9F0' 0xE767
+        $n++
+    }
+    if ($n -eq 0) { Add-LinhaSaude $p 'Todos os dispositivos funcionando' 'Nenhum aviso no Gerenciador de Dispositivos, e vídeo e som com drivers de fabricante.' '#3DD68C' 0xE73E }
+    $script:DrvProblemas = @($r.Problemas | Where-Object { $_.Codigo -ne 22 }).Count + [int]$r.VideoBasico
+}
+$script:UI.BtnDrvGerenciador.Add_Click({ try { Start-Process 'devmgmt.msc' } catch {} })
 $script:UI.BtnDrvSite.Add_Click({ try { Start-Process ([string]$this.Tag) } catch {} })
 
 function Get-ResumoDrivers {
@@ -9316,6 +10061,7 @@ function Get-ResumoDrivers {
     if (-not $r) { return '' }
     $antigos = @($r.Lista | Where-Object { (Get-SeloDriver $_)[0] -eq 'Antigo' })
     $txt = "Seu PC tem $($r.Lista.Count) drivers principais"
+    if ($script:DrvProblemas -gt 0) { $txt += "; $($script:DrvProblemas) dispositivo(s) com aviso no Gerenciador de Dispositivos" }
     if ($antigos.Count -gt 0) { $txt += "; $($antigos.Count) com mais de 4 anos (" + (($antigos | Select-Object -First 2 | ForEach-Object { $_.Nome }) -join ', ') + ')' }
     return $txt + '.'
 }
@@ -9325,6 +10071,7 @@ function Load-Drivers {
     Start-Async -Work $script:WorkDrvLista -Done {
         param($r)
         Render-DrvLista $r
+        Render-DrvSaude $r
         Start-DrvBusca
     }
 }
@@ -9393,7 +10140,7 @@ $script:UI.BtnDrvInstalar.Add_Click({
     $o.BtnDrvInstalar.IsEnabled = $false; $o.BtnDrvBuscar.IsEnabled = $false
     $o.TxtDrvIa.Text = 'Criando o ponto de restauração...'
     Set-DrvGirando $true
-    Start-PontoRestauracao 'Misa Control - antes de atualizar drivers' {
+    Start-PontoRestauracao 'Cloud Boost - antes de atualizar drivers' {
         param($ok)
         $script:DrvSync.Fase = 'conferindo'
         $script:TimerDrv.Start()
@@ -9460,6 +10207,7 @@ $script:UI.ChkDrvSemanal.Add_Click({
     }
     Update-DrvSemanal
 })
+Add-Etapa '07j_drivers'
 
 # ================================================================
 #  ATUALIZAÇÃO AUTOMÁTICA
@@ -9497,13 +10245,14 @@ $script:WorkAtualizar = {
         $nova = [string]$m.versao
         if (-not $nova -or ([version]$nova -le [version]$a.Versao)) { return $r }
         $r.Nova = $nova; $r.Notas = [string]$m.notas
+        if ($a.SoVer) { return $r }
         # Baixa para um arquivo temporário e confere antes de trocar
         $tmp = Join-Path $env:TEMP ('MisaControl_' + $nova + '.ps1')
         $wc.DownloadFile([string]$m.url, $tmp)
         $hash = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash
         if ($m.sha256 -and $hash -ne ([string]$m.sha256).ToUpper()) { throw 'o arquivo baixado não confere (SHA-256 diferente)' }
         $txt = [IO.File]::ReadAllText($tmp)
-        if ($txt -notmatch ("\`$script:Versao = '" + [regex]::Escape($nova) + "'")) { throw 'o arquivo baixado não é o Misa Control ' + $nova }
+        if ($txt -notmatch ("\`$script:Versao = '" + [regex]::Escape($nova) + "'")) { throw 'o arquivo baixado não é o Cloud Boost ' + $nova }
         # Guarda a versão atual (dá para voltar) e troca
         Copy-Item -LiteralPath $a.Alvo -Destination ($a.Alvo + '.anterior') -Force
         Copy-Item -LiteralPath $tmp -Destination $a.Alvo -Force
@@ -9515,7 +10264,7 @@ $script:WorkAtualizar = {
 
 function Update-TextoAtualizacao([string]$Extra = '') {
     $o = $script:UI
-    $o.TxtAtuTitulo.Text = "Misa Control $($script:Versao)"
+    $o.TxtAtuTitulo.Text = "Cloud Boost $($script:VersaoNome)"
     $canal = Get-CanalAtualizacao
     if (-not $canal) {
         $o.TxtAtuInfo.Text = 'A atualização automática chega na próxima versão. Até lá, as versões novas vêm pelo instalador.'
@@ -9524,18 +10273,21 @@ function Update-TextoAtualizacao([string]$Extra = '') {
     }
     $o.BtnAtualizar.IsEnabled = $true
     $ult = Get-Config 'atu_verificado' ''
-    $t = 'Atualização automática ligada: confere uma vez por dia e instala sozinha.'
+    $t = 'Atualização automática ligada: confere de hora em hora e avisa no Painel com o botão de instalar. Na bandeja, instala sozinha.'
     if ($ult) { $t += " Última verificação: $ult." }
     if ($Extra) { $t = $Extra }
     $o.TxtAtuInfo.Text = $t
 }
 
-function Start-VerificarAtualizacao([bool]$Manual = $false) {
+function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $false) {
     $canal = Get-CanalAtualizacao
     if (-not $canal -or $script:AtuRodando) { return }
     $script:AtuRodando = $true; $script:AtuManual = $Manual
-    if ($Manual) { $script:UI.BtnAtualizar.IsEnabled = $false; Update-TextoAtualizacao 'Procurando atualização...' }
-    Start-Async -Work $script:WorkAtualizar -Arg @{ Canal = $canal; Versao = $script:Versao; Alvo = (Join-Path $script:AppDir 'MisaControl.ps1') } -Done {
+    # Com a janela aberta, só procura e avisa no Painel; instala quando a pessoa aperta o botão.
+    # Escondido na bandeja, instala direto.
+    $soVer = (-not $Aplicar -and $script:W.IsVisible)
+    if ($Manual -and -not $Aplicar) { $script:UI.BtnAtualizar.IsEnabled = $false; Update-TextoAtualizacao 'Procurando atualização...' }
+    Start-Async -Work $script:WorkAtualizar -Arg @{ Canal = $canal; Versao = $script:Versao; Alvo = (Join-Path $script:AppDir 'MisaControl.ps1'); SoVer = $soVer } -Done {
         param($r)
         $script:AtuRodando = $false
         if ($r -and $r.Relatorio -match '^https://script\.google\.com/') { Set-Config 'url_relatorio' $r.Relatorio; Update-RelAuto }
@@ -9549,33 +10301,87 @@ function Start-VerificarAtualizacao([bool]$Manual = $false) {
             if ($r -and $r.Erro) { Write-ErroLog ('Atualização: ' + $r.Erro); if ($r.Nova) { $msg = "Achei a versão $($r.Nova), mas $($r.Erro). Nada foi trocado." } }
             Update-TextoAtualizacao $msg
             if ($script:AtuManual) { Show-Toast $msg 'aviso' }
+            if ($script:AtuDisponivel) { Show-AtuDisponivel $script:AtuDisponivel $script:AtuNotas; $script:UI.AtuTexto.Text = $msg }
             return
         }
         if (-not $r.Nova) {
             Update-TextoAtualizacao
-            if ($script:AtuManual) { Show-Toast "Você já está na versão mais nova ($($script:Versao))." }
+            if ($script:AtuManual) { Show-Toast "Você já está na versão mais nova ($($script:VersaoNome))." }
+            return
+        }
+        if (-not $r.Aplicada) {
+            # Só procurou: avisa no Painel com o botão de instalar
+            $script:AtuDisponivel = $r.Nova; $script:AtuNotas = $r.Notas
+            Update-TextoAtualizacao "Versão $($r.Nova) disponível. Instale pelo aviso no Painel."
+            Show-AtuDisponivel $r.Nova $r.Notas
+            if ($script:AtuManual -and $script:PaginaAtual -ne 'PagPainel') { $script:UI.NavPainel.IsChecked = $true }
             return
         }
         Write-Historico 'Atualização instalada' ("{0} -> {1}" -f $script:Versao, $r.Nova)
-        Update-TextoAtualizacao "Versão $($r.Nova) instalada. Ela começa a valer quando o Misa Control reiniciar."
-        # Escondido na bandeja: reinicia sozinho. Em uso: pergunta.
-        if (-not $script:W.IsVisible) { Restart-App $true; return }
-        $notas = ''; if ($r.Notas) { $notas = "`n`nO que mudou:`n" + $r.Notas }
-        if (Confirmar ("A versão $($r.Nova) já foi baixada, conferida e instalada." + $notas) 'Reiniciar o Misa Control para atualizar?' 'Reiniciar agora' 'Depois') { Restart-App $false }
+        Write-Log 'INFO' ('Atualização baixada e conferida: ' + $script:Versao + ' -> ' + $r.Nova)
+        Update-TextoAtualizacao "Versão $($r.Nova) instalada. Ela começa a valer quando o Cloud Boost reiniciar."
+        # Depois de reiniciar, o Painel mostra o que mudou
+        Set-Config 'atu_feita' ($r.Nova + '|' + ([string]$r.Notas -replace '[\r\n|]+', ' '))
+        $script:AtuPendente = $r.Nova
+        # Instalada: reinicia (escondido, se estava na bandeja)
+        Restart-App (-not $script:W.IsVisible)
     }
 }
 $script:UI.BtnAtualizar.Add_Click({ Start-VerificarAtualizacao $true })
 
-# Confere uma vez por dia (2 minutos depois de abrir, para não pesar a abertura)
+# Confere 40 segundos depois de abrir e depois de hora em hora (o arquivo do canal é minúsculo)
 $script:TimerAtualizar = New-Object Windows.Threading.DispatcherTimer
-$script:TimerAtualizar.Interval = [TimeSpan]::FromMinutes(2)
+$script:TimerAtualizar.Interval = [TimeSpan]::FromSeconds(40)
 $script:TimerAtualizar.Add_Tick({
-    $this.Interval = [TimeSpan]::FromHours(6)
-    $ult = $null
-    try { $ult = [datetime]::ParseExact((Get-Config 'atu_verificado' ''), 'dd/MM/yyyy HH:mm', $null) } catch {}
-    if (-not $ult -or ((Get-Date) - $ult).TotalHours -ge 20) { Start-VerificarAtualizacao $false }
+    $this.Interval = [TimeSpan]::FromHours(1)
+    if ($script:JogoAtivo) { return }
+    Start-VerificarAtualizacao $false (-not $script:W.IsVisible)
 })
+
+# ---------- Aviso no Painel ----------
+function Show-CartaoAtu([string]$Rotulo, [string]$Titulo, [string]$Texto, [bool]$Botoes) {
+    $o = $script:UI
+    $o.AtuRotulo.Text = $Rotulo; $o.AtuTitulo.Text = $Titulo; $o.AtuTexto.Text = $Texto
+    $v = $(if ($Botoes) { 'Visible' } else { 'Collapsed' })
+    $o.BtnAtuAgora.Visibility = $v; $o.BtnAtuDepois.Content = $(if ($Botoes) { 'Depois' } else { 'Ok' }); $o.BtnAtuDepois.Visibility = 'Visible'
+    if ($o.AtuCard.Visibility -ne 'Visible') {
+        $o.AtuCard.Opacity = 0; $o.AtuCard.Visibility = 'Visible'
+        $o.AtuCard.BeginAnimation([Windows.UIElement]::OpacityProperty, (New-Anim 0 1 350))
+    }
+}
+function Show-AtuDisponivel([string]$Nova, [string]$Notas) {
+    $txt = 'Instala em poucos segundos e o app reabre sozinho. Seus ajustes continuam iguais.'
+    if ($Notas) { $txt = 'O que muda: ' + $Notas }
+    Show-CartaoAtu 'NOVA ATUALIZAÇÃO' ("Cloud Boost $Nova disponível") $txt $true
+    $script:UI.BtnAtuAgora.Content = 'Atualizar agora'; $script:UI.BtnAtuAgora.IsEnabled = $true
+}
+$script:UI.BtnAtuAgora.Add_Click({
+    if (-not $script:AtuDisponivel) { return }
+    $this.IsEnabled = $false; $this.Content = 'Atualizando...'
+    $script:UI.AtuTexto.Text = 'Baixando e conferindo o arquivo. O app reabre sozinho em seguida.'
+    Start-VerificarAtualizacao $true $true
+})
+$script:UI.BtnAtuDepois.Add_Click({
+    $script:UI.AtuCard.Visibility = 'Collapsed'
+    if ($script:AtuDisponivel) { Show-Toast 'Tudo bem. Quando a janela for para a bandeja, a atualização instala sozinha.' 'info' }
+})
+# "Depois": reinicia escondido assim que a janela for para a bandeja
+$script:W.Add_IsVisibleChanged({
+    if (-not $this.IsVisible -and $script:AtuDisponivel -and -not $script:Reiniciando -and -not $script:JogoAtivo) { Start-VerificarAtualizacao $false $true }
+})
+# Logo depois de atualizar: mostra o que mudou
+$feita = Get-Config 'atu_feita' ''
+if ($feita) {
+    Set-Config 'atu_feita' ''
+    $pp = $feita.Split('|', 2)
+    if ($pp[0] -eq $script:Versao) {
+        $nt = ''; if ($pp.Count -gt 1) { $nt = $pp[1].Trim() }
+        Show-CartaoAtu 'ATUALIZADO' ("Agora você está no Cloud Boost $($script:VersaoNome)") $(if ($nt) { 'O que mudou: ' + $nt } else { 'Tudo pronto.' }) $false
+        Write-Log 'INFO' ('Atualizado para ' + $script:Versao)
+    }
+}
 if (Get-CanalAtualizacao) { $script:TimerAtualizar.Start() }
+Add-Etapa '07k_atualizar'
 
 # ================================================================
 #  VENTOINHA POR MODO + MODO RESFRIAMENTO
@@ -9723,10 +10529,11 @@ function Update-TextoVentoinha {
     else { $script:UI.TxtVentoinha.Text = '' }
 }
 Update-BotaoResfriar
+Add-Etapa '07l_resfriar'
 
 # ================================================================
 #  RELATÓRIO DO PC (programa de testes)
-#  Um arquivo de texto com o PC, o que o Misa conseguiu fazer nele, os ganhos
+#  Um arquivo de texto com o PC, o que o Cloud Boost conseguiu fazer nele, os ganhos
 #  medidos e os erros. Pode ser gerado à mão (botão) ou, com permissão,
 #  enviado sozinho uma vez por dia para a planilha da equipe.
 #  Não leva nome de usuário, senhas, arquivos nem nada pessoal.
@@ -9738,7 +10545,7 @@ $script:WorkRelatorio = {
     function Sec([string]$x) { T ''; T ('==== ' + $x + ' ====') }
     $r = @{ Texto = ''; Pc = ''; Win = ''; Cpu = ''; Gpu = ''; Ram = ''; Erro = $null }
     try {
-        T ('Relatório do Misa Control ' + $a.Versao + ' - ' + (Get-Date -Format 'dd/MM/yyyy HH:mm'))
+        T ('Relatório do Cloud Boost ' + $a.Versao + ' - ' + (Get-Date -Format 'dd/MM/yyyy HH:mm'))
         T ('ID do PC: ' + $a.Id + '   Administrador: ' + $a.Admin)
         Sec 'COMPUTADOR'
         $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
@@ -9760,7 +10567,7 @@ $script:WorkRelatorio = {
         $bat = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($bat) { T ('Bateria: ' + $bat.EstimatedChargeRemaining + '%  (status ' + $bat.BatteryStatus + ')') } else { T 'Bateria: não tem' }
 
-        Sec 'O QUE O MISA CONSEGUE CONTROLAR AQUI'
+        Sec 'O QUE O CLOUD BOOST CONSEGUE CONTROLAR AQUI'
         $asus = 'não (sem o driver ATKACPI da ASUS)'
         try { $d = [Misa.Asus]::Dispositivo(); if ($d -ne 0) { $asus = 'sim (0x{0:X8})' -f $d } } catch {}
         T ('Ventoinha ASUS: ' + $asus)
@@ -9813,12 +10620,24 @@ function Get-BlocosRelatorio {
     $b = @()
     $l = @('Modo atual: ' + (Get-ModoAtual) + '   Resfriamento: ' + $(if (Test-Resfriando) { 'ligado' } else { 'desligado' }))
     $l += ('Pontuação: ' + (Get-Pontuacao))
-    $b += @{ T = 'MISA'; L = $l }
+    $b += @{ T = 'CLOUD BOOST'; L = $l }
+    # O que o motor sabe deste PC e o que ele travou
+    $l = @()
+    $P = $script:PerfilPc
+    if ($P) {
+        $l += ('Medido em: {0}' -f $P.Data)
+        $l += ('{0} · {1} GB de RAM · {2} ({3} núcleos/{4} threads)' -f $(if ($P.Notebook) { 'Notebook' } else { 'Desktop' }), $P.RamGB, $P.Cpu, $P.Nucleos, $P.Threads)
+        $l += ('Vídeo: ' + ((@($P.Gpus) | ForEach-Object { '{0} (WDDM {1}{2})' -f $_.Nome, $_.Wddm, $(if ($_.Dedicada) { ', dedicada' } else { '' }) }) -join ' + '))
+        $l += ('Disco do Windows: {0} · Windows build {1} {2} · HVCI: {3} · Hibernação: {4}' -f $P.Disco, $P.Build, $P.Edicao, $P.Hvci, $P.Hibernacao)
+    } else { $l += '(perfil ainda não medido)' }
+    foreach ($t in $script:Tweaks) { $cp = Get-Compat $t; if ($cp[0] -ne 'ok') { $l += ('{0}: {1} - {2}' -f $(if ($cp[0] -eq 'nao') { 'NÃO SERVE' } else { 'ressalva' }), $t.Nome, $cp[1]) } }
+    try { $l += ('Memória do próprio app: {0} MB' -f [math]::Round((Get-Process -Id $PID).PrivateMemorySize64 / 1MB)) } catch {}
+    $b += @{ T = 'MOTOR (perfil do PC e compatibilidade)'; L = $l }
     $l = @()
     foreach ($t in $script:Tweaks) {
         $on = $false; try { $on = Test-TweakReal $t } catch {}
         $porMisa = Test-Path (Join-Path $script:BackupDir ($t.Id + '.xml'))
-        $l += ('{0} {1}{2}  [{3}]{4}' -f $(if ($on) { '[ligada] ' } else { '[  -   ] ' }), $t.Nome, $(if ($t.Rec) { ' (recomendada)' } else { '' }), $t.Id, $(if ($porMisa) { ' aplicada pelo Misa' } else { '' }))
+        $l += ('{0} {1}{2}  [{3}]{4}' -f $(if ($on) { '[ligada] ' } else { '[  -   ] ' }), $t.Nome, $(if ($t.Rec) { ' (recomendada)' } else { '' }), $t.Id, $(if ($porMisa) { ' aplicada pelo Cloud Boost' } else { '' }))
     }
     if ($script:SvcIgnorar) { $l += ('Serviços que o Windows não deixou mudar: ' + ($script:SvcIgnorar -join ', ')) }
     $b += @{ T = 'OTIMIZAÇÕES'; L = $l }
@@ -9848,8 +10667,8 @@ function Start-Relatorio([string]$Evento, [bool]$Salvar) {
         if ($script:RelSalvar) {
             # A Área de Trabalho costuma estar no OneDrive, que bloqueia programas abertos como
             # administrador ("Acesso negado"). Salva em Downloads (fora do OneDrive) ou na pasta
-            # do Misa, e já copia o texto para colar direto no WhatsApp.
-            $nome = 'Relatorio Misa Control ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt'
+            # do Cloud Boost, e já copia o texto para colar direto no WhatsApp.
+            $nome = 'Relatorio Cloud Boost ' + (Get-Date -Format 'dd-MM-yyyy HH-mm') + '.txt'
             $locais = @()
             try { $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; if ($dl -and $dl -notmatch 'OneDrive') { $locais += $dl } } catch {}
             $locais += (Join-Path $env:USERPROFILE 'Downloads')
@@ -9889,7 +10708,7 @@ function Update-RelAuto {
     # Primeira vez que o programa de testes existe: pergunta uma vez só
     if ($temUrl -and -not (Get-Config 'rel_perguntado' '') -and -not $script:ModoTeste -and $script:W.IsVisible) {
         Set-Config 'rel_perguntado' '1'
-        $sim = Confirmar 'O Misa Control está em fase de testes. Posso mandar uma vez por dia um relatório técnico deste PC (modelo, o que funcionou, temperatura, ganhos e erros) para a equipe melhorar o app? Não vai nome, senha nem arquivo seu. Dá para desligar quando quiser em Meu perfil.' 'Ajudar nos testes?' 'Sim, quero ajudar' 'Agora não'
+        $sim = Confirmar 'O Cloud Boost está em fase de testes. Posso mandar uma vez por dia um relatório técnico deste PC (modelo, o que funcionou, temperatura, ganhos e erros) para a equipe melhorar o app? Não vai nome, senha nem arquivo seu. Dá para desligar quando quiser em Meu perfil.' 'Ajudar nos testes?' 'Sim, quero ajudar' 'Agora não'
         if ($sim) { Set-Config 'rel_auto' '1'; $o.ChkRelAuto.IsChecked = $true; Start-Relatorio 'inicio' $false }
     }
 }
@@ -9922,6 +10741,7 @@ try {
     }
 } catch {}
 Update-RelAuto
+Add-Etapa '07m_relatorio'
 
 # ================================================================
 #  RAIO-X DO PC
@@ -10151,7 +10971,7 @@ $script:WorkRaioX = {
             try { $inst += @(Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName } | ForEach-Object { [string]$_.DisplayName }) } catch {}
         }
         $pesados = @($inst | Where-Object { $_ -match 'WildTangent|Advanced SystemCare|Driver Booster|DriverEasy|Driver Easy|PC Cleaner|Reimage|Restoro|Glary|Wise Care|Avast Cleanup|AVG TuneUp|Norton Utilities|Segurazo|ByteFence|WebCompanion|Wave Browser|OneLaunch|Shift Browser' } | Select-Object -Unique)
-        if ($pesados.Count) { Add-Item 'atencao' ('Programas que pesam ou atrapalham: ' + (($pesados | Select-Object -First 4) -join ', ')) 'Vêm de fábrica ou de instalações "de carona" e ficam rodando à toa. Otimizadores e "atualizadores de driver" de terceiros brigam com o Misa e com o Windows.' 'apps' 'Abrir Programas instalados' }
+        if ($pesados.Count) { Add-Item 'atencao' ('Programas que pesam ou atrapalham: ' + (($pesados | Select-Object -First 4) -join ', ')) 'Vêm de fábrica ou de instalações "de carona" e ficam rodando à toa. Otimizadores e "atualizadores de driver" de terceiros brigam com o Cloud Boost e com o Windows.' 'apps' 'Abrir Programas instalados' }
 
         # ---------- 9. Vídeo ----------
         $S.Pct = 88; $S.Fase = 'Conferindo o vídeo...'
@@ -10369,6 +11189,7 @@ function Invoke-AcaoRaioX($Botao) {
         }
     }
 }
+Add-Etapa '07n_raiox'
 
 # ================================================================
 #  JOGO NÃO ABRE / FALTA ARQUIVO
@@ -10522,9 +11343,10 @@ function Start-JogoReparo {
 $script:UI.BtnJogoReparo.Add_Click({
     if ($script:JogoModo -eq 'instalar') { Start-JogoReparo } else { Start-JogoScan }
 })
+Add-Etapa '07o_jogoreparo'
 
 # ================================================================
-#  PERGUNTE À MISA IA (conversa de verdade)
+#  PERGUNTE À CLOUD IA (conversa de verdade)
 #  Usa a API do Claude (Anthropic). Antes de cada conversa, monta um
 #  "retrato" técnico do PC (o mesmo do Relatório do PC + o último Raio-X)
 #  e manda junto, para a resposta falar do computador da pessoa.
@@ -10550,13 +11372,13 @@ function Set-ChaveIA([string]$Chave) {
 }
 
 $script:IaSistema = @'
-Você é a Misa IA, a assistente do Misa Control, um otimizador do Windows brasileiro.
+Você é a Cloud IA, a assistente do Cloud Boost, um otimizador do Windows brasileiro.
 Fale português do Brasil, de um jeito simples e direto, como um amigo que entende muito de computador.
 Você recebe abaixo um retrato técnico do PC da pessoa (peças, Windows, temperatura, o que está ligado, último Raio-X e erros). Use esses dados de verdade nas respostas: cite o modelo, a quantidade de RAM, a placa de vídeo, o que o Raio-X achou. Nunca invente peças ou números que não estão no retrato; se faltar um dado, diga que não sabe.
 Regras:
 - Seja honesta. Se uma peça não dá para trocar (processador e vídeo soldados em notebook), diga. Se um jogo não vai rodar bem, diga e explique o motivo.
 - Para upgrades, diga o que trocar primeiro, por quê, e uma faixa de preço aproximada no Brasil, avisando que preço muda.
-- Quando o Misa Control resolver a questão, indique a tela exata: Raio-X do PC, Otimizações, Inicialização, Limpeza, Manutenção, Drivers, Jogos, Monitor em tempo real, Prioridade de programas, Meu PC.
+- Quando o Cloud Boost resolver a questão, indique a tela exata: Raio-X do PC, Otimizações, Inicialização, Limpeza, Manutenção, Drivers, Jogos, Monitor em tempo real, Prioridade de programas, Meu PC.
 - Nada perigoso: não sugira desligar o antivírus sem colocar outro, nem mexer na BIOS sem explicar o risco, nem baixar programa de site duvidoso.
 - Respostas curtas: no máximo uns 8 parágrafos curtos ou uma lista. Sem tabelas. Pode usar listas com hífen.
 '@
@@ -10625,7 +11447,7 @@ function Add-BalaoIA([string]$Quem, [string]$Texto) {
     } else {
         $b.HorizontalAlignment = 'Left'; $b.Background = Brush '#1E1B14'; $b.BorderBrush = Brush '#4A4232'; $b.BorderThickness = '1'
         $sp = New-Object Windows.Controls.StackPanel
-        $rot = New-Tb 'MISA IA' 10.5 'SemiBold' '#E5B256'; $rot.Margin = '0,0,0,4'
+        $rot = New-Tb 'CLOUD IA' 10.5 'SemiBold' '#E5B256'; $rot.Margin = '0,0,0,4'
         [void]$sp.Children.Add($rot); [void]$sp.Children.Add($tb)
         $b.Child = $sp
     }
@@ -10703,9 +11525,9 @@ function Invoke-EnvioIA {
     $chave = Get-ChaveIA
     $script:IaPensando = $true
     $o.BtnIaEnviar.IsEnabled = $false; $o.BtnIaEnviar.Content = 'Pensando...'
-    $o.TxtIaStatus.Text = 'A Misa IA está pensando...'
+    $o.TxtIaStatus.Text = 'A Cloud IA está pensando...'
     $script:IaBalaoPensando = Add-BalaoIA 'ia' '...'
-    $sis = $script:IaSistema + "`n`nRETRATO DO PC (gerado agora pelo Misa Control):`n" + $script:IaContexto + "`n`n" + (Get-ContextoRaioX)
+    $sis = $script:IaSistema + "`n`nRETRATO DO PC (gerado agora pelo Cloud Boost):`n" + $script:IaContexto + "`n`n" + (Get-ContextoRaioX)
     $msgs = @($script:IaHist | Select-Object -Last 14)
     while ($msgs.Count -and $msgs[0].role -ne 'user') { $msgs = @($msgs | Select-Object -Skip 1) }
     Start-Async -Work $script:WorkIaPergunta -Arg @{ Chave = $chave; Modelo = $script:IaModelo; Sistema = $sis; Msgs = $msgs } -Done {
@@ -10750,9 +11572,10 @@ $script:UI.BtnIaChave.Add_Click({
     Set-ChaveIA $k
     $script:UI.TxtIaChave.Password = ''
     $script:UI.IaChaveCard.Visibility = 'Collapsed'
-    Show-Toast 'Misa IA ligada. Pode perguntar!'
+    Show-Toast 'Cloud IA ligada. Pode perguntar!'
     if (-not $script:IaContexto -and -not $script:IaLendo) { Start-ContextoIA }
 })
+Add-Etapa '07p_iachat'
 
 # ================================================================
 #  MODELO 3D DO PC (Meu PC)
@@ -10815,7 +11638,7 @@ function New-ImagemTela3D {
     $m = New-Object Windows.Controls.TextBlock; $m.Text = 'M'; $m.FontSize = 104; $m.FontWeight = 'Bold'; $m.Foreground = Brush '#17140E'
     $m.HorizontalAlignment = 'Center'; $m.VerticalAlignment = 'Center'
     $logo.Child = $m
-    $t = New-Object Windows.Controls.TextBlock; $t.Text = 'Misa Control'; $t.FontSize = 40; $t.FontWeight = 'SemiBold'; $t.Foreground = Brush '#ECEEF2'
+    $t = New-Object Windows.Controls.TextBlock; $t.Text = 'Cloud Boost'; $t.FontSize = 40; $t.FontWeight = 'SemiBold'; $t.Foreground = Brush '#ECEEF2'
     $t.HorizontalAlignment = 'Center'; $t.Margin = '0,22,0,0'
     [void]$sp.Children.Add($logo); [void]$sp.Children.Add($t)
     [void]$g.Children.Add($sp)
@@ -10967,6 +11790,1241 @@ $script:UI.Pc3DHost.Add_MouseLeftButtonUp({
     $s.ReleaseMouseCapture()
     $script:TimerVolta3D.Start()
 })
+Add-Etapa '07q_3d'
+
+# ================================================================
+#  MOTOR ADAPTATIVO
+#  A cada 45 s olha o momento (tomada ou bateria, carga, temperatura,
+#  memória, DAW ou jogo aberto) e, se fizer sentido, mostra UMA sugestão
+#  no Painel. Nada muda sozinho: só com "Fazer isso". "Agora não" cala a
+#  sugestão por 1 hora; "Não sugerir isso" cala para sempre (dá para
+#  religar em Meu perfil). Leitura leve: nada de varrer o disco.
+# ================================================================
+$script:SugAtual = $null
+$script:SugSoneca = @{}
+
+function Get-SugOff { return @((Get-Config 'sug_off' '') -split ',' | Where-Object { $_ }) }
+
+$script:WorkContexto = {
+    param($a)
+    $c = @{}
+    try {
+        $pw = [System.Windows.Forms.SystemInformation]::PowerStatus
+        $c.Bateria = ($pw.BatteryChargeStatus.ToString() -notmatch 'NoSystemBattery')
+        $c.Tomada = ($pw.PowerLineStatus.ToString() -eq 'Online')
+        $c.Carga = [int][math]::Round($pw.BatteryLifePercent * 100)
+    } catch {}
+    try { $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop; $c.RamPct = [int][math]::Round((1 - $os.FreePhysicalMemory / $os.TotalVisibleMemorySize) * 100) } catch {}
+    $nomes = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName })
+    $daws = @{ 'Ableton Live' = 'Ableton Live'; 'FL64' = 'FL Studio'; 'FL' = 'FL Studio'; 'reaper' = 'REAPER'; 'Cubase' = 'Cubase'; 'Studio One' = 'Studio One'; 'Bitwig Studio' = 'Bitwig' }
+    foreach ($n in $nomes) { foreach ($k in $daws.Keys) { if ($n -like ($k + '*')) { $c.Daw = $daws[$k]; break } }; if ($c.Daw) { break } }
+    return $c
+}
+
+# Regras em ordem de prioridade. Cada uma: Id, teste (contexto + modo), textos e ação.
+$script:RegrasSug = @(
+    @{ Id = 'calor'; Ic = 0xE9CA
+       Teste = { param($c, $m) $c.Temp -ge 88 -and -not (Test-Resfriando) -and $m -ne 'gamer' }
+       Tit = { param($c) "O PC está a $($c.Temp) °C" }
+       Txt = { param($c) 'Acima de 90 °C o processador se freia sozinho. O Resfriamento pausa o Turbo Boost e põe a ventoinha no forte até você desligar.' }
+       Btn = 'Ligar o Resfriamento'; Acao = { Set-Resfriamento $true } }
+    @{ Id = 'bateria_baixa'; Ic = 0xEBA4
+       Teste = { param($c, $m) $c.Bateria -and -not $c.Tomada -and $c.Carga -le 30 -and $m -ne 'economia' }
+       Tit = { param($c) "Bateria em $($c.Carga)%" }
+       Txt = { param($c) 'O modo Economia segura o processador e abaixa um pouco o brilho: a bateria rende bem mais. Ao voltar para a tomada, eu sugiro sair dele.' }
+       Btn = 'Modo Economia'; Acao = { Set-Modo 'economia' } }
+    @{ Id = 'bateria_forte'; Ic = 0xEBA6
+       Teste = { param($c, $m) $c.Bateria -and -not $c.Tomada -and $c.Carga -gt 30 -and $m -in @('turbo', 'gamer') }
+       Tit = { param($c) 'Modo de tomada ligado na bateria' }
+       Txt = { param($c) "O modo $($script:Modos[(Get-ModoAtual)].Nome) gasta a bateria rápido e esquenta. Fora da tomada, o Equilíbrio é o melhor." }
+       Btn = 'Voltar ao Equilíbrio'; Acao = { Set-Modo 'equilibrio' } }
+    @{ Id = 'tomada'; Ic = 0xE83E
+       Teste = { param($c, $m) $c.Tomada -and $m -eq 'economia' }
+       Tit = { param($c) 'Voltou para a tomada' }
+       Txt = { param($c) 'Não precisa mais segurar o processador nem o brilho.' }
+       Btn = 'Voltar ao Equilíbrio'; Acao = { Set-Modo 'equilibrio' } }
+    @{ Id = 'ram'; Ic = 0xE964
+       Teste = { param($c, $m) $c.RamPct -ge 88 }
+       Tit = { param($c) "Memória em $($c.RamPct)%" }
+       Txt = { param($c) 'Perto do limite, o Windows começa a usar o disco como memória e tudo trava. Liberar agora tira a memória parada dos programas.' }
+       Btn = 'Liberar memória'; Acao = { Start-LimparRam $true $false } }
+    @{ Id = 'daw'; Ic = 0xE8D6
+       Teste = { param($c, $m) $c.Daw -and $m -in @('economia', 'equilibrio') }
+       Tit = { param($c) "$($c.Daw) aberto" }
+       Txt = { param($c) 'No modo Desempenho o processador responde na hora, e o áudio não engasga quando o projeto pesa.' }
+       Btn = 'Modo Desempenho'; Acao = { Set-Modo 'desempenho' } }
+    @{ Id = 'jogo'; Ic = 0xE7FC
+       Teste = { param($c, $m) $c.Jogo -and $m -notin @('turbo', 'gamer') }
+       Tit = { param($c) "$($c.Jogo) aberto" }
+       Txt = { param($c) 'O modo Gamer coloca o processador no máximo, limpa a memória e mostra o FPS por cima do jogo.' }
+       Btn = 'Modo Gamer'; Acao = { Set-Modo 'gamer' } }
+)
+
+function Show-Sugestao($Regra, $c) {
+    $o = $script:UI
+    $script:SugAtual = $Regra
+    $o.SugIcone.Text = [string][char][int]$Regra.Ic
+    $o.SugTitulo.Text = (& $Regra.Tit $c)
+    $o.SugTexto.Text = (& $Regra.Txt $c)
+    $o.BtnSugAplicar.Content = $Regra.Btn
+    if ($o.SugCard.Visibility -ne 'Visible') {
+        $o.SugCard.Opacity = 0; $o.SugCard.Visibility = 'Visible'
+        $o.SugCard.BeginAnimation([Windows.UIElement]::OpacityProperty, (New-Anim 0 1 320))
+    }
+}
+function Hide-Sugestao { $script:SugAtual = $null; $script:UI.SugCard.Visibility = 'Collapsed' }
+
+function Update-Sugestao {
+    if ((Get-Config 'sugestoes' '1') -ne '1' -or $script:ModoTeste) { Hide-Sugestao; return }
+    if ($script:SugLendo) { return }
+    $script:SugLendo = $true
+    Start-Async -Work $script:WorkContexto -Done {
+        param($c)
+        $script:SugLendo = $false
+        if (-not $c) { return }
+        $c.Temp = $script:Sync.Temp
+        if ($script:JogoAtivo) { $c.Jogo = $script:JogoAtivo.Jogo.Nome }
+        $m = Get-ModoAtual
+        $off = Get-SugOff
+        $esc = $null
+        foreach ($r in $script:RegrasSug) {
+            if ($off -contains $r.Id) { continue }
+            if ($script:SugSoneca[$r.Id] -and (Get-Date) -lt $script:SugSoneca[$r.Id]) { continue }
+            $ok = $false; try { $ok = [bool](& $r.Teste $c $m) } catch {}
+            if ($ok) { $esc = $r; break }
+        }
+        if ($esc) { Show-Sugestao $esc $c } elseif ($script:SugAtual) { Hide-Sugestao }
+    }
+}
+
+$script:UI.BtnSugAplicar.Add_Click({
+    $r = $script:SugAtual; if (-not $r) { return }
+    Write-Log 'INFO' ('Sugestão aceita: ' + $r.Id)
+    Hide-Sugestao
+    $script:SugSoneca[$r.Id] = (Get-Date).AddMinutes(20)
+    try { & $r.Acao } catch { Write-ErroLog ('Sugestão ' + $r.Id + ': ' + $_.Exception.Message) }
+})
+$script:UI.BtnSugIgnorar.Add_Click({
+    $r = $script:SugAtual; if (-not $r) { return }
+    $script:SugSoneca[$r.Id] = (Get-Date).AddHours(1)
+    Write-Log 'INFO' ('Sugestão adiada 1 h: ' + $r.Id)
+    Hide-Sugestao
+})
+$script:UI.BtnSugNunca.Add_Click({
+    $r = $script:SugAtual; if (-not $r) { return }
+    $off = @(Get-SugOff) + $r.Id
+    Set-Config 'sug_off' (($off | Select-Object -Unique) -join ',')
+    Write-Log 'INFO' ('Sugestão desligada: ' + $r.Id)
+    Hide-Sugestao
+    Show-Toast 'Combinado, não sugiro mais isso. Para voltar: Meu perfil > Sugestões da Cloud IA.' 'info'
+})
+
+$script:TimerSugestao = New-Object Windows.Threading.DispatcherTimer
+$script:TimerSugestao.Interval = [TimeSpan]::FromSeconds(8)
+$script:TimerSugestao.Add_Tick({
+    $this.Interval = [TimeSpan]::FromSeconds(45)
+    if (-not $script:W.IsVisible) { return }
+    Update-Sugestao
+})
+$script:TimerSugestao.Start()
+
+# ---------- Autocuidado do próprio app ----------
+# Em 08/12 o Windows recusou desenhar a janela por falta de memória (OutOfMemory no WPF) depois de
+# muito tempo na bandeja. A cada 10 min o app anota quanto usa e, se passar de 900 MB enquanto só
+# está na bandeja, reinicia a si mesmo em silêncio (as configurações ficam todas).
+$script:TimerAutocuidado = New-Object Windows.Threading.DispatcherTimer
+$script:TimerAutocuidado.Interval = [TimeSpan]::FromMinutes(10)
+$script:TimerAutocuidado.Add_Tick({
+    try {
+        $eu = Get-Process -Id $PID
+        $mb = [math]::Round($eu.PrivateMemorySize64 / 1MB)
+        Write-Log 'INFO' ('Memória do app: {0} MB (janela {1})' -f $mb, $(if ($script:W.IsVisible) { 'aberta' } else { 'na bandeja' }))
+        if ($mb -gt 900 -and -not $script:W.IsVisible -and -not $script:OperacaoAtual -and -not $script:ModoTeste) {
+            Write-Log 'AVISO' ("Autocuidado: $mb MB na bandeja, reiniciando para liberar")
+            Restart-App $true
+        }
+    } catch {}
+})
+$script:TimerAutocuidado.Start()
+Add-Etapa '07s_adaptativo'
+
+# ================================================================
+#  BENCHMARK (testes reais de processador, memória e disco)
+#  O código de medição é C#, compilado só na primeira vez que o teste roda
+#  (se o Windows recusar, só o benchmark fica indisponível; o app segue).
+#  - Processador: SHA-256 em 1 MB, em MB/s, num núcleo e em todos ao mesmo tempo.
+#  - Memória: cópia de 256 MB, em GB/s.
+#  - Disco: arquivo de 512 MB no disco do Windows, SEM o cache do Windows
+#    (gravação e leitura sequenciais em MB/s e leitura aleatória de 4 KB em IOPS).
+#  Cada teste guarda as condições: modo, tomada/bateria, temperatura, pontuação.
+#  Comparação sempre contra a referência; variação de até 5% é ruído normal.
+# ================================================================
+$script:CodigoBench = @'
+using System;
+using System.Runtime.InteropServices;
+namespace Misa {
+  // Testes de desempenho de verdade (sem números inventados): processador, memória e disco
+  public static class Bench {
+    static double HashPorSeg(int ms) {
+      var sha = System.Security.Cryptography.SHA256.Create();
+      byte[] b = new byte[1 << 20]; new Random(7).NextBytes(b);
+      sha.ComputeHash(b);
+      var sw = System.Diagnostics.Stopwatch.StartNew(); long n = 0;
+      while (sw.ElapsedMilliseconds < ms) { sha.ComputeHash(b); n++; }
+      return n / sw.Elapsed.TotalSeconds; // MB/s de SHA-256
+    }
+    public static double CpuUm(int ms) { return HashPorSeg(ms); }
+    public static double CpuTodos(int ms) {
+      int t = Environment.ProcessorCount; double[] r = new double[t];
+      var th = new System.Threading.Thread[t];
+      for (int i = 0; i < t; i++) { int k = i; th[k] = new System.Threading.Thread(() => { r[k] = HashPorSeg(ms); }); th[k].Start(); }
+      double soma = 0; for (int i = 0; i < t; i++) { th[i].Join(); soma += r[i]; }
+      return soma;
+    }
+    // Cópia de memória: GB/s (lê + grava conta uma vez, como os testes "copy")
+    public static double Ram(int mb, int ms) {
+      byte[] a = new byte[mb << 20], b = new byte[mb << 20];
+      Buffer.BlockCopy(a, 0, b, 0, a.Length);
+      // 3 rodadas, vale a melhor: um programa acordando no meio não derruba o resultado
+      double melhor = 0;
+      for (int r = 0; r < 3; r++) {
+        var sw = System.Diagnostics.Stopwatch.StartNew(); long bytes = 0;
+        while (sw.ElapsedMilliseconds < ms / 3) { Buffer.BlockCopy(a, 0, b, 0, a.Length); bytes += a.Length; }
+        double v = bytes / sw.Elapsed.TotalSeconds / 1e9; if (v > melhor) melhor = v;
+      }
+      return melhor;
+    }
+    // Disco sem o cache do Windows (FILE_FLAG_NO_BUFFERING + buffer alinhado de VirtualAlloc)
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    static extern IntPtr CreateFile(string n, uint acc, uint share, IntPtr sec, uint disp, uint flags, IntPtr tpl);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool ReadFile(IntPtr h, IntPtr buf, uint n, out uint lidos, IntPtr ov);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool WriteFile(IntPtr h, IntPtr buf, uint n, out uint esc, IntPtr ov);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetFilePointerEx(IntPtr h, long dist, IntPtr novo, uint modo);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("kernel32.dll")] static extern bool FlushFileBuffers(IntPtr h);
+    [DllImport("kernel32.dll")] static extern IntPtr VirtualAlloc(IntPtr a, UIntPtr t, uint tipo, uint prot);
+    [DllImport("kernel32.dll")] static extern bool VirtualFree(IntPtr a, UIntPtr t, uint tipo);
+    const uint LER = 0x80000000, GRAVAR = 0x40000000, SEM_CACHE = 0x20000000, DIRETO = 0x80000000;
+    // Devolve { gravação MB/s, leitura MB/s, leitura aleatória 4K IOPS }
+    public static double[] Disco(string arquivo, int mb, int msAleatorio) {
+      double[] r = new double[3];
+      uint bloco = 4u << 20;
+      IntPtr buf = VirtualAlloc(IntPtr.Zero, (UIntPtr)bloco, 0x3000, 0x04);
+      if (buf == IntPtr.Zero) throw new Exception("sem memória para o teste");
+      try {
+        byte[] lixo = new byte[bloco]; new Random(3).NextBytes(lixo); Marshal.Copy(lixo, 0, buf, (int)bloco);
+        int blocos = Math.Max(1, (mb << 20) / (int)bloco);
+        IntPtr h = CreateFile(arquivo, GRAVAR, 0, IntPtr.Zero, 2, SEM_CACHE | DIRETO, IntPtr.Zero);
+        if (h == new IntPtr(-1)) throw new Exception("não consegui criar o arquivo de teste (" + Marshal.GetLastWin32Error() + ")");
+        var sw = System.Diagnostics.Stopwatch.StartNew(); uint x;
+        for (int i = 0; i < blocos; i++) { if (!WriteFile(h, buf, bloco, out x, IntPtr.Zero)) { CloseHandle(h); throw new Exception("falha ao gravar (" + Marshal.GetLastWin32Error() + ")"); } }
+        FlushFileBuffers(h); r[0] = (double)blocos * 4 / sw.Elapsed.TotalSeconds; CloseHandle(h);
+        h = CreateFile(arquivo, LER, 1, IntPtr.Zero, 3, SEM_CACHE, IntPtr.Zero);
+        if (h == new IntPtr(-1)) throw new Exception("não consegui abrir o arquivo de teste");
+        sw.Restart();
+        for (int i = 0; i < blocos; i++) { if (!ReadFile(h, buf, bloco, out x, IntPtr.Zero) || x == 0) break; }
+        r[1] = (double)blocos * 4 / sw.Elapsed.TotalSeconds;
+        var rnd = new Random(11); long setores = ((long)blocos * bloco) / 4096; long ops = 0;
+        sw.Restart();
+        while (sw.ElapsedMilliseconds < msAleatorio) {
+          long pos = (long)(rnd.NextDouble() * setores) * 4096;
+          SetFilePointerEx(h, pos, IntPtr.Zero, 0);
+          if (!ReadFile(h, buf, 4096, out x, IntPtr.Zero)) break; ops++;
+        }
+        r[2] = ops / sw.Elapsed.TotalSeconds;
+        CloseHandle(h);
+      } finally {
+        VirtualFree(buf, UIntPtr.Zero, 0x8000);
+        try { System.IO.File.Delete(arquivo); } catch { }
+      }
+      return r;
+    }
+  }
+}
+'@
+$script:BenchAppAberto = Get-Date
+$script:ArqBench = Join-Path $script:DataDir 'benchmark.jsonl'
+$script:BenchSync = [hashtable]::Synchronized(@{ Pct = 0; Fase = '' })
+
+function Initialize-BenchTipo {
+    if ('Misa.Bench' -as [type]) { return $true }
+    try { Add-Type -TypeDefinition $script:CodigoBench -ErrorAction Stop; return $true }
+    catch { $script:BenchErro = $_.Exception.Message; Write-ErroLog ('Benchmark (compilar): ' + $_.Exception.Message); return $false }
+}
+
+$script:WorkBench = {
+    param($a)
+    $S = $a.Sync
+    $r = @{ Erro = $null }
+    try {
+        if ($a.Cpu) {
+            $S.Fase = 'Processador: um núcleo...'; $S.Pct = 5
+            $r.Cpu1 = [math]::Round([Misa.Bench]::CpuUm(4000), 1)
+            $S.Fase = 'Processador: todos os núcleos...'; $S.Pct = 25
+            $r.CpuN = [math]::Round([Misa.Bench]::CpuTodos(5000), 1)
+        }
+        if ($a.Ram) {
+            $S.Fase = 'Memória...'; $S.Pct = 50
+            $r.Ram = [math]::Round([Misa.Bench]::Ram(256, 4500), 2)
+            [GC]::Collect()
+        }
+        if ($a.Disco) {
+            $S.Fase = 'Disco: gravando e lendo 512 MB...'; $S.Pct = 62
+            $livre = (Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':')) -ErrorAction SilentlyContinue).Free
+            if ($livre -and $livre -lt 2GB) { throw 'menos de 2 GB livres no disco do Windows; libere espaço para testar o disco' }
+            $arq = Join-Path $env:TEMP ('misa_bench_' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.tmp')
+            $d = [Misa.Bench]::Disco($arq, 512, 4000)
+            $r.DiscoGrava = [math]::Round($d[0]); $r.DiscoLe = [math]::Round($d[1]); $r.Iops = [math]::Round($d[2])
+        }
+        $S.Pct = 100; $S.Fase = 'Pronto'
+    } catch { $r.Erro = $_.Exception.Message }
+    return $r
+}
+
+$script:ItensBench = @(
+    @{ K = 'Cpu1'; T = 'Processador · 1 núcleo'; U = 'MB/s'; Ic = 0xE950; Dica = 'Rapidez de um núcleo: abrir programas, jogos que usam poucos núcleos, plugins de áudio.' }
+    @{ K = 'CpuN'; T = 'Processador · todos'; U = 'MB/s'; Ic = 0xE950; Dica = 'Todos os núcleos juntos: renderizar, exportar, compactar, muitas faixas na DAW.' }
+    @{ K = 'Ram'; T = 'Memória'; U = 'GB/s'; Ic = 0xE964; Dica = 'Velocidade da RAM. Dual channel e frequência mudam muito este número.' }
+    @{ K = 'DiscoLe'; T = 'Disco · leitura'; U = 'MB/s'; Ic = 0xEDA2; Dica = 'Leitura sequencial sem cache: abrir arquivos grandes, carregar jogos.' }
+    @{ K = 'DiscoGrava'; T = 'Disco · gravação'; U = 'MB/s'; Ic = 0xEDA2; Dica = 'Gravação sequencial sem cache: copiar, salvar e exportar arquivos grandes.' }
+    @{ K = 'Iops'; T = 'Disco · aleatório 4K'; U = 'IOPS'; Ic = 0xEDA2; Dica = 'Leituras pequenas espalhadas: é o que deixa o Windows "esperto" no dia a dia.' }
+)
+
+function Get-BenchHist {
+    if (-not (Test-Path $script:ArqBench)) { return @() }
+    $l = @(); foreach ($x in @(Get-Content -LiteralPath $script:ArqBench -Encoding UTF8 -ErrorAction SilentlyContinue)) { if ($x) { try { $l += ($x | ConvertFrom-Json) } catch {} } }
+    return $l
+}
+# Referência: a escolhida pelo usuário ou o primeiro teste que mediu aquele item
+function Get-BenchRef([string]$K, $Hist) {
+    $id = Get-Config 'bench_ref' ''
+    if ($id) { $x = $Hist | Where-Object { $_.id -eq $id } | Select-Object -First 1; if ($x -and $null -ne $x.$K) { return $x } }
+    return ($Hist | Where-Object { $null -ne $_.$K } | Select-Object -First 1)
+}
+
+function Start-Bench([bool]$Cpu, [bool]$Ram, [bool]$Disco) {
+    $o = $script:UI
+    if ($script:BenchRodando) { return }
+    if (-not (Initialize-BenchTipo)) { Avisar ('O teste não pôde ser preparado neste PC: ' + $script:BenchErro) 'Benchmark indisponível' 'aviso'; return }
+    if (-not (Enter-Operacao 'Benchmark')) { return }
+    $script:BenchRodando = $true
+    foreach ($b in @($o.BtnBenchTudo, $o.BtnBenchCpu, $o.BtnBenchRam, $o.BtnBenchDisco)) { $b.IsEnabled = $false }
+    $o.BenchTitulo.Text = 'Testando... não mexa no PC até terminar'
+    $o.BenchSub.Text = 'Abrir programas durante o teste deixa o resultado menor do que o real.'
+    if ($ocupado) { $o.BenchSub.Text = 'Atenção: o PC está ocupado agora (ou o app acabou de abrir). O resultado deve sair menor que o real; para comparar, repita daqui a pouco.' }
+    $o.BenchBarra.Value = 0; $o.BenchBarraLinha.Visibility = 'Visible'
+    $script:BenchSync.Pct = 0; $script:BenchSync.Fase = 'Começando...'
+    $script:BenchCond = @{
+        modo = (Get-ModoAtual); tomada = $null; temp0 = $script:Sync.Temp; pontuacao = (Get-Pontuacao)
+        resfriando = (Test-Resfriando); cpu0 = $null
+    }
+    if ($null -ne $script:Sync.Cpu) { $script:BenchCond.cpu0 = [int][math]::Round([double]$script:Sync.Cpu) }
+    # Recém-aberto ou ocupado: o teste roda, mas avisa que vai dar menos que o real
+    $ocupado = ($script:BenchCond.cpu0 -ge 25) -or (((Get-Date) - $script:BenchAppAberto).TotalSeconds -lt 90)
+    try { $script:BenchCond.tomada = ([System.Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus.ToString() -eq 'Online') } catch {}
+    $script:TimerBench.Start()
+    Start-Async -Work $script:WorkBench -Arg @{ Sync = $script:BenchSync; Cpu = $Cpu; Ram = $Ram; Disco = $Disco } -Done {
+        param($r)
+        $script:BenchRodando = $false
+        $script:TimerBench.Stop()
+        Exit-Operacao
+        $o = $script:UI
+        foreach ($b in @($o.BtnBenchTudo, $o.BtnBenchCpu, $o.BtnBenchRam, $o.BtnBenchDisco)) { $b.IsEnabled = $true }
+        $o.BenchBarraLinha.Visibility = 'Collapsed'
+        if (-not $r -or $r.Erro) {
+            $e = 'o teste parou no meio'; if ($r -and $r.Erro) { $e = $r.Erro }
+            $o.BenchTitulo.Text = 'O teste não terminou'
+            $o.BenchSub.Text = $e
+            Write-ErroLog ('Benchmark: ' + $e)
+            return
+        }
+        $c = $script:BenchCond
+        $reg = [ordered]@{ id = ([guid]::NewGuid().ToString('N')).Substring(0, 8); data = (Get-Date).ToString('s'); versao = $script:Versao
+            modo = $c.modo; tomada = $c.tomada; resfriando = $c.resfriando; cpu0 = $c.cpu0; temp0 = $c.temp0; temp1 = $script:Sync.Temp; pontuacao = $c.pontuacao }
+        foreach ($i in $script:ItensBench) { if ($null -ne $r[$i.K]) { $reg[$i.K] = $r[$i.K] } }
+        try { Add-Content -LiteralPath $script:ArqBench -Value ($reg | ConvertTo-Json -Compress) -Encoding UTF8 } catch {}
+        Write-Log 'INFO' ('Benchmark: ' + (($script:ItensBench | Where-Object { $null -ne $r[$_.K] } | ForEach-Object { '{0}={1} {2}' -f $_.K, $r[$_.K], $_.U }) -join ', ') + " | modo $($c.modo)")
+        $o.BenchTitulo.Text = 'Teste concluído'
+        $o.BenchSub.Text = 'Resultados abaixo, comparados com a sua referência. Até 5% de diferença é variação normal entre um teste e outro.'
+        Load-Bench
+    }
+}
+$script:TimerBench = New-Object Windows.Threading.DispatcherTimer
+$script:TimerBench.Interval = [TimeSpan]::FromMilliseconds(300)
+$script:TimerBench.Add_Tick({
+    $o = $script:UI
+    $o.BenchBarra.BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty, (New-Anim $o.BenchBarra.Value ([double]$script:BenchSync.Pct) 280))
+    $o.BenchFase.Text = [string]$script:BenchSync.Fase
+})
+
+function Format-NumBench($v, [string]$U) {
+    if ($null -eq $v) { return '—' }
+    if ($U -eq 'GB/s') { return ('{0:N1}' -f [double]$v) }
+    return ('{0:N0}' -f [double]$v)
+}
+function Load-Bench {
+    $o = $script:UI
+    $h = @(Get-BenchHist)
+    $ult = $h | Select-Object -Last 1
+    $o.BenchGrade.Children.Clear()
+    foreach ($i in $script:ItensBench) {
+        $c = New-Card; $c.Margin = '0,0,0,12'
+        $sp = New-Object Windows.Controls.StackPanel
+        $topo = New-Object Windows.Controls.StackPanel; $topo.Orientation = 'Horizontal'; $topo.HorizontalAlignment = 'Center'
+        $ic = New-Icone $i.Ic 13 '#8B93A1'; $ic.Margin = '0,1,8,0'
+        [void]$topo.Children.Add($ic); [void]$topo.Children.Add((New-Tb $i.T.ToUpper() 11 'SemiBold' '#8B93A1'))
+        [void]$sp.Children.Add($topo)
+        $v = $null; if ($ult) { $v = $ult.($i.K) }
+        $linha = New-Object Windows.Controls.StackPanel; $linha.Orientation = 'Horizontal'; $linha.Margin = '0,8,0,0'; $linha.HorizontalAlignment = 'Center'
+        [void]$linha.Children.Add((New-Tb (Format-NumBench $v $i.U) 26 'Bold'))
+        $un = New-Tb (' ' + $i.U) 12.5 'Normal' '#8B93A1'; $un.VerticalAlignment = 'Bottom'; $un.Margin = '4,0,0,5'
+        [void]$linha.Children.Add($un)
+        [void]$sp.Children.Add($linha)
+        $ref = Get-BenchRef $i.K $h
+        $txt = 'Ainda sem teste.'; $cor = '#6E7684'
+        if ($null -ne $v -and $ref -and $ref.id -ne $ult.id -and [double]$ref.($i.K) -gt 0) {
+            $d = 100 * ([double]$v - [double]$ref.($i.K)) / [double]$ref.($i.K)
+            if ([math]::Abs($d) -lt 5) { $txt = ('{0:+0;-0;0}% · igual à referência (variação normal)' -f $d); $cor = '#8B93A1' }
+            elseif ($d -gt 0) { $txt = ('{0:+0}% melhor que a referência ({1})' -f $d, (Format-NumBench $ref.($i.K) $i.U)); $cor = '#3DD68C' }
+            else { $txt = ('{0:0}% pior que a referência ({1})' -f $d, (Format-NumBench $ref.($i.K) $i.U)); $cor = '#F0B429' }
+        } elseif ($null -ne $v) { $txt = 'Este teste é a referência. Teste de novo depois de otimizar para comparar.' }
+        $t = New-Tb $txt 11.5 'Normal' $cor; $t.Margin = '0,6,0,0'; $t.TextWrapping = 'Wrap'; $t.TextAlignment = 'Center'
+        [void]$sp.Children.Add($t)
+        $c.Child = $sp; $c.ToolTip = $i.Dica
+        [void]$o.BenchGrade.Children.Add($c)
+    }
+    Set-EspacoGrade $o.BenchGrade 12
+    # Histórico
+    $p = $o.BenchHist; $p.Children.Clear()
+    if ($h.Count -eq 0) { [void]$p.Children.Add((New-Tb 'Nenhum teste ainda.' 13 'Normal' '#8B93A1')); return }
+    $refId = Get-Config 'bench_ref' ''
+    $lista = @($h); [array]::Reverse($lista)
+    foreach ($x in ($lista | Select-Object -First 20)) {
+        $g = New-Object Windows.Controls.Grid; $g.Margin = '0,5,0,5'
+        foreach ($w in @('*', 'Auto')) { $cd = New-Object Windows.Controls.ColumnDefinition; $cd.Width = $w; $g.ColumnDefinitions.Add($cd) }
+        $sp = New-Object Windows.Controls.StackPanel
+        $quando = ''; try { $quando = ([datetime]$x.data).ToString('dd/MM/yyyy HH:mm') } catch {}
+        $nomeModo = $script:Modos[[string]$x.modo].Nome; if (-not $nomeModo) { $nomeModo = [string]$x.modo }
+        $cond = '{0} · modo {1} · {2}{3}{4}' -f $quando, $nomeModo, $(if ($x.tomada) { 'na tomada' } elseif ($x.tomada -eq $false) { 'na bateria' } else { '' }), $(if ($x.temp0) { (' · ' + $x.temp0 + ' → ' + $x.temp1 + ' °C') } else { '' }), $(if ($x.resfriando) { ' · resfriando' } else { '' })
+        if ($x.cpu0 -ge 25) { $cond += ' · PC ocupado (' + $x.cpu0 + '%)' }
+        $tt = New-Tb $cond 12.5 'SemiBold' '#ECEEF2'
+        if ($x.id -eq $refId -or (-not $refId -and $x.id -eq $h[0].id)) { $tt.Text += '   (referência)'; $tt.Foreground = Brush '#E5B256' }
+        [void]$sp.Children.Add($tt)
+        $vals = @(); foreach ($i in $script:ItensBench) { if ($null -ne $x.($i.K)) { $vals += ('{0}: {1} {2}' -f $i.T, (Format-NumBench $x.($i.K) $i.U), $i.U) } }
+        $vv = New-Tb ($vals -join '   ·   ') 11.5 'Normal' '#8B93A1'; $vv.TextWrapping = 'Wrap'; $vv.Margin = '0,2,0,0'
+        [void]$sp.Children.Add($vv)
+        [void]$g.Children.Add($sp)
+        $b = New-Btn 'Usar como referência' $false $x.id { Set-Config 'bench_ref' ([string]$this.Tag); Show-Toast 'Referência trocada.' 'info'; Load-Bench }
+        $b.VerticalAlignment = 'Center'; $b.Margin = '12,0,0,0'
+        [Windows.Controls.Grid]::SetColumn($b, 1); [void]$g.Children.Add($b)
+        [void]$p.Children.Add($g)
+    }
+}
+$script:UI.BtnBenchTudo.Add_Click({ Start-Bench $true $true $true })
+$script:UI.BtnBenchCpu.Add_Click({ Start-Bench $true $false $false })
+$script:UI.BtnBenchRam.Add_Click({ Start-Bench $false $true $false })
+$script:UI.BtnBenchDisco.Add_Click({ Start-Bench $false $false $true })
+Add-Etapa '07t_benchmark'
+
+# ================================================================
+#  HISTÓRICO DE DESEMPENHO
+#  Aproveita a leitura que o Monitor já faz (nada de medição extra):
+#  guarda uma amostra a cada 10 s e grava a média a cada 5 minutos
+#  em historico_desempenho.csv. Mantém 30 dias.
+# ================================================================
+$script:ArqHistDes = Join-Path $script:DataDir 'historico_desempenho.csv'
+$script:HistAcc = @{ N = 0; Cpu = 0.0; Ram = 0.0; TempS = 0.0; TempN = 0; TempMax = $null; GpuS = 0.0; GpuN = 0; CpuMax = 0.0 }
+$script:HistUltAmostra = [datetime]::MinValue
+$script:HistUltGravacao = Get-Date
+$script:HistPeriodo = 24
+
+function Add-AmostraHist($s) {
+    if ($null -eq $s.Cpu) { return }
+    $agora = Get-Date
+    if (($agora - $script:HistUltAmostra).TotalSeconds -lt 10) { return }
+    $script:HistUltAmostra = $agora
+    $a = $script:HistAcc
+    $a.N++; $a.Cpu += [double]$s.Cpu
+    if ([double]$s.Cpu -gt $a.CpuMax) { $a.CpuMax = [double]$s.Cpu }
+    if ($s.RamTotal -gt 0) { $a.Ram += 100 * [double]$s.RamUso / [double]$s.RamTotal }
+    if ($s.Temp -and [double]$s.Temp -gt 15 -and [double]$s.Temp -lt 110) {
+        $a.TempS += [double]$s.Temp; $a.TempN++
+        if ($null -eq $a.TempMax -or [double]$s.Temp -gt $a.TempMax) { $a.TempMax = [double]$s.Temp }
+    }
+    if ($null -ne $s.Gpu) { $a.GpuS += [double]$s.Gpu; $a.GpuN++ }
+    if (($agora - $script:HistUltGravacao).TotalMinutes -ge 5 -and $a.N -ge 3) { Save-AmostraHist }
+}
+function Save-AmostraHist {
+    $a = $script:HistAcc
+    if ($a.N -lt 1) { return }
+    $ci = [Globalization.CultureInfo]::InvariantCulture
+    $t = ''; $tm = ''; $g = ''
+    if ($a.TempN -gt 0) { $t = ($a.TempS / $a.TempN).ToString('0.0', $ci); $tm = ([double]$a.TempMax).ToString('0', $ci) }
+    if ($a.GpuN -gt 0) { $g = ($a.GpuS / $a.GpuN).ToString('0.0', $ci) }
+    $linha = '{0};{1};{2};{3};{4};{5};{6};{7}' -f (Get-Date).ToString('s'), ($a.Cpu / $a.N).ToString('0.0', $ci), $a.CpuMax.ToString('0', $ci), ($a.Ram / $a.N).ToString('0.0', $ci), $t, $tm, $g, (Get-ModoAtual)
+    try {
+        if (-not (Test-Path $script:ArqHistDes)) { Set-Content -LiteralPath $script:ArqHistDes -Value 'data;cpu;cpu_max;ram;temp;temp_max;gpu;modo' -Encoding UTF8 }
+        Add-Content -LiteralPath $script:ArqHistDes -Value $linha -Encoding UTF8
+    } catch {}
+    $script:HistAcc = @{ N = 0; Cpu = 0.0; Ram = 0.0; TempS = 0.0; TempN = 0; TempMax = $null; GpuS = 0.0; GpuN = 0; CpuMax = 0.0 }
+    $script:HistUltGravacao = Get-Date
+    if ($script:PaginaAtual -eq 'PagHistDes') { Render-HistDes }
+}
+# Uma vez por abertura: tira o que passou de 30 dias
+function Optimize-HistDes {
+    try {
+        if (-not (Test-Path $script:ArqHistDes)) { return }
+        $l = @(Get-Content -LiteralPath $script:ArqHistDes -Encoding UTF8)
+        if ($l.Count -lt 2) { return }
+        $corte = (Get-Date).AddDays(-30).ToString('s')
+        $novas = @($l[0]) + @($l | Select-Object -Skip 1 | Where-Object { $_ -and $_.Substring(0, [math]::Min(19, $_.Length)) -ge $corte })
+        if ($novas.Count -lt $l.Count) { Set-Content -LiteralPath $script:ArqHistDes -Value $novas -Encoding UTF8 }
+    } catch {}
+}
+function Get-HistDes([int]$Horas) {
+    $r = New-Object System.Collections.Generic.List[object]
+    if (-not (Test-Path $script:ArqHistDes)) { return , $r }
+    $ci = [Globalization.CultureInfo]::InvariantCulture
+    $desde = (Get-Date).AddHours(-$Horas)
+    foreach ($x in (Get-Content -LiteralPath $script:ArqHistDes -Encoding UTF8 | Select-Object -Skip 1)) {
+        $c = $x.Split(';'); if ($c.Count -lt 8) { continue }
+        $d = [datetime]::MinValue; if (-not [datetime]::TryParse($c[0], $ci, 'None', [ref]$d)) { continue }
+        if ($d -lt $desde) { continue }
+        $n = { param($v) if ($v -eq '') { $null } else { [double]::Parse($v, $ci) } }
+        $r.Add(@{ D = $d; Cpu = (& $n $c[1]); CpuMax = (& $n $c[2]); Ram = (& $n $c[3]); Temp = (& $n $c[4]); TempMax = (& $n $c[5]); Gpu = (& $n $c[6]); Modo = $c[7] })
+    }
+    return , $r
+}
+# Junta pontos em blocos para o gráfico não passar de ~240 pontos
+function Group-HistDes($Pts, [int]$Horas) {
+    $min = [math]::Max(5, [math]::Ceiling($Horas * 60 / 240))
+    if ($min -le 5) { return , $Pts }
+    $out = New-Object System.Collections.Generic.List[object]
+    $grupo = $null; $chave = $null
+    foreach ($p in $Pts) {
+        $k = [math]::Floor($p.D.Ticks / ([TimeSpan]::FromMinutes($min).Ticks))
+        if ($k -ne $chave) {
+            if ($grupo) { $out.Add($grupo) }
+            $grupo = @{ D = $p.D; N = 0; Cpu = 0.0; Ram = 0.0; TempS = 0.0; TempN = 0 }; $chave = $k
+        }
+        $grupo.N++; $grupo.Cpu += $p.Cpu; $grupo.Ram += $p.Ram
+        if ($null -ne $p.Temp) { $grupo.TempS += $p.Temp; $grupo.TempN++ }
+    }
+    if ($grupo) { $out.Add($grupo) }
+    $res = New-Object System.Collections.Generic.List[object]
+    foreach ($g in $out) {
+        $t = $null; if ($g.TempN -gt 0) { $t = $g.TempS / $g.TempN }
+        $res.Add(@{ D = $g.D; Cpu = $g.Cpu / $g.N; Ram = $g.Ram / $g.N; Temp = $t })
+    }
+    return , $res
+}
+function Render-HistDes {
+    $o = $script:UI
+    $cv = $o.HistGrafico
+    $cv.Children.Clear()
+    $o.HistResumo.Children.Clear()
+    $h = $script:HistPeriodo
+    $pts = Get-HistDes $h
+    $o.HistIni.Text = $(if ($h -le 24) { 'há 24 horas' } elseif ($h -le 168) { 'há 7 dias' } else { 'há 30 dias' })
+    $w = $cv.ActualWidth; $alt = $cv.ActualHeight
+    if ($w -lt 20 -or $alt -lt 20) { $script:HistRedesenhar = $true; return }
+    if ($pts.Count -lt 2) {
+        $t = New-Tb 'Ainda juntando dados. O primeiro ponto aparece 5 minutos depois de abrir o app; com algumas horas o gráfico fica completo.' 13 'Normal' '#8B93A1'
+        $t.Width = $w; $t.TextAlignment = 'Center'; $t.TextWrapping = 'Wrap'
+        [Windows.Controls.Canvas]::SetTop($t, $alt / 2 - 20); [void]$cv.Children.Add($t)
+        return
+    }
+    $g = Group-HistDes $pts $h
+    $ini = (Get-Date).AddHours(-$h); $span = [double]((Get-Date) - $ini).TotalSeconds
+    $lacuna = [math]::Max(16, [math]::Ceiling($h * 60 / 240) * 3)
+    # linhas de grade (25, 50, 75)
+    foreach ($y in @(0.25, 0.5, 0.75)) {
+        $ln = New-Object Windows.Shapes.Line; $ln.X1 = 0; $ln.X2 = $w; $ln.Y1 = $alt * $y; $ln.Y2 = $alt * $y
+        $ln.Stroke = Brush '#22262D'; $ln.StrokeThickness = 1; $tr = New-Object Windows.Media.DoubleCollection; $tr.Add(4.0); $tr.Add(4.0); $ln.StrokeDashArray = $tr
+        [void]$cv.Children.Add($ln)
+    }
+    foreach ($serie in @(@{ K = 'Ram'; C = '#C08CF0' }, @{ K = 'Temp'; C = '#F0B429' }, @{ K = 'Cpu'; C = '#5AA9F0' })) {
+        $pl = $null; $ultD = $null
+        foreach ($p in $g) {
+            $v = $p[$serie.K]
+            if ($null -eq $v -or ($ultD -and ($p.D - $ultD).TotalMinutes -gt $lacuna)) { $pl = $null }
+            $ultD = $p.D
+            if ($null -eq $v) { continue }
+            if (-not $pl) {
+                $pl = New-Object Windows.Shapes.Polyline; $pl.Stroke = Brush $serie.C; $pl.StrokeThickness = 1.8
+                $pl.StrokeLineJoin = 'Round'; [void]$cv.Children.Add($pl)
+            }
+            $x = $w * ($p.D - $ini).TotalSeconds / $span
+            $yv = $alt - ($alt * [math]::Min(100, [math]::Max(0, [double]$v)) / 100)
+            $pl.Points.Add((New-Object Windows.Point ($x, $yv)))
+        }
+    }
+    # Resumo do período
+    $cpu = ($pts | ForEach-Object { $_.Cpu } | Measure-Object -Average).Average
+    $cpuMax = ($pts | ForEach-Object { $_.CpuMax } | Measure-Object -Maximum).Maximum
+    $ram = ($pts | ForEach-Object { $_.Ram } | Measure-Object -Average).Average
+    $tv = @($pts | Where-Object { $null -ne $_.Temp })
+    $tMed = $null; $tMax = $null
+    if ($tv.Count) { $tMed = ($tv | ForEach-Object { $_.Temp } | Measure-Object -Average).Average; $tMax = ($tv | ForEach-Object { $_.TempMax } | Measure-Object -Maximum).Maximum }
+    $horas = $pts.Count * 5 / 60
+    $cards = @(
+        ,@('PROCESSADOR', ('{0:0}%' -f $cpu), ('pico de {0:0}%' -f $cpuMax), '#5AA9F0')
+        ,@('MEMÓRIA', ('{0:0}%' -f $ram), 'média em uso', '#C08CF0')
+        ,@('TEMPERATURA', $(if ($null -ne $tMed) { '{0:0} °C' -f $tMed } else { '—' }), $(if ($null -ne $tMax) { 'máxima de {0:0} °C' -f $tMax } else { 'sensor não informa' }), '#F0B429')
+        ,@('TEMPO MEDIDO', $(if ($horas -lt 1) { '{0:0} min' -f ($horas * 60) } else { '{0:0.#} h' -f $horas }), 'com o app aberto', '#8B93A1')
+    )
+    foreach ($c in $cards) {
+        $b = New-Card; $b.Margin = '0,0,0,12'
+        $sp = New-Object Windows.Controls.StackPanel; $sp.HorizontalAlignment = 'Center'
+        $t1 = New-Tb $c[0] 11 'SemiBold' $c[3]; $t1.HorizontalAlignment = 'Center'
+        $t2 = New-Tb $c[1] 24 'Bold'; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,6,0,0'
+        $t3 = New-Tb $c[2] 11.5 'Normal' '#8B93A1'; $t3.HorizontalAlignment = 'Center'; $t3.Margin = '0,2,0,0'
+        [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3)
+        $b.Child = $sp; [void]$o.HistResumo.Children.Add($b)
+    }
+    Set-EspacoGrade $o.HistResumo 12
+}
+$script:UI.HistGrafico.Add_SizeChanged({ if ($script:PaginaAtual -eq 'PagHistDes') { Render-HistDes } })
+$script:UI.HistP24.Add_Checked({ $script:HistPeriodo = 24; Render-HistDes })
+$script:UI.HistP7.Add_Checked({ $script:HistPeriodo = 168; Render-HistDes })
+$script:UI.HistP30.Add_Checked({ $script:HistPeriodo = 720; Render-HistDes })
+Optimize-HistDes
+Add-Etapa '07u_historico'
+
+# ================================================================
+#  DIAGNÓSTICO DE REDE EM CAMADAS
+#  Do PC para fora: Wi-Fi (sinal) > roteador > internet > DNS, e VPN.
+#  Só mede (ping, resolução de nomes e leitura do Wi-Fi); não muda nada.
+# ================================================================
+$script:RedeSync = [hashtable]::Synchronized(@{ Pct = 0; Fase = '' })
+
+$script:WorkRedeDiag = {
+    param($a)
+    $S = $a.Sync
+    $r = @{ Erro = $null; Vpn = @(); VpnRota = $false; Wifi = $null; Cabo = $false; Gw = $null; GwPing = $null; Net = @{}; Dns = $null; DnsErros = 0 }
+    function Ping-Varias([string]$Alvo, [int]$N) {
+        $p = New-Object System.Net.NetworkInformation.Ping
+        $t = New-Object System.Collections.ArrayList; $perd = 0
+        for ($i = 0; $i -lt $N; $i++) {
+            try { $x = $p.Send($Alvo, 1500); if ($x.Status -eq 'Success') { [void]$t.Add([double]$x.RoundtripTime) } else { $perd++ } } catch { $perd++ }
+            Start-Sleep -Milliseconds 120
+        }
+        $res = @{ N = $N; Perdidos = $perd; Media = $null; Jitter = $null; Max = $null }
+        if ($t.Count) {
+            $res.Media = ($t | Measure-Object -Average).Average; $res.Max = ($t | Measure-Object -Maximum).Maximum
+            $j = 0.0; for ($k = 1; $k -lt $t.Count; $k++) { $j += [math]::Abs($t[$k] - $t[$k - 1]) }
+            $res.Jitter = $(if ($t.Count -gt 1) { $j / ($t.Count - 1) } else { 0 })
+        }
+        return $res
+    }
+    try {
+        $S.Fase = 'Lendo as conexões...'; $S.Pct = 5
+        $ativos = @(Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' })
+        $padraoVpn = 'VPN|TAP-|WireGuard|Wintun|Tunnel|OpenVPN|Fortinet|Cisco AnyConnect|McAfee|Norton|Proton|Kaspersky|Surfshark|Nord'
+        foreach ($ad in $ativos) {
+            $desc = [string]$ad.InterfaceDescription + ' ' + [string]$ad.Name
+            if ($desc -match $padraoVpn) { $r.Vpn += [string]$ad.Name }
+            elseif ([string]$ad.PhysicalMediaType -match '802\.3' -or $desc -match 'Ethernet|GbE|Realtek PCIe') { if ($desc -notmatch 'Virtual|Hyper-V|VMware|VirtualBox|Bluetooth') { $r.Cabo = $true } }
+        }
+        # Rota padrão: por onde a internet sai de verdade
+        # Pergunta ao Windows qual placa ele usaria para chegar a 1.1.1.1: pega também as VPNs que
+        # dividem a rota em 0.0.0.0/1 + 128.0.0.0/1 (como a do McAfee), que não aparecem como 0.0.0.0/0
+        $rotas = @(Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object { $_.RouteMetric + $_.InterfaceMetric })
+        $saida = ''
+        try { $fr = @(Find-NetRoute -RemoteIPAddress '1.1.1.1' -ErrorAction Stop); $saida = [string]($fr | Where-Object { $_.InterfaceAlias } | Select-Object -First 1).InterfaceAlias } catch {}
+        if (-not $saida -and $rotas.Count) { $saida = [string]$rotas[0].InterfaceAlias }
+        if ($saida -and $r.Vpn -contains $saida) { $r.VpnRota = $true }
+        foreach ($pre in @('0.0.0.0/1', '128.0.0.0/1')) {
+            foreach ($x in @(Get-NetRoute -DestinationPrefix $pre -ErrorAction SilentlyContinue)) { if ($r.Vpn -contains [string]$x.InterfaceAlias) { $r.VpnRota = $true } }
+        }
+        $r.Saida = $saida
+        # Roteador: o gateway da placa física (não o da VPN)
+        foreach ($ro in $rotas) {
+            if ($r.Vpn -contains [string]$ro.InterfaceAlias) { continue }
+            if ($ro.NextHop -and $ro.NextHop -ne '0.0.0.0') { $r.Gw = [string]$ro.NextHop; break }
+        }
+        # Wi-Fi: sinal, banda, canal e velocidade do link (netsh funciona em qualquer idioma com estes padrões)
+        $S.Fase = 'Lendo o Wi-Fi...'; $S.Pct = 10
+        try {
+            $txt = (& netsh wlan show interfaces) 2>$null
+            if ($txt -and ($txt -join "`n") -match '(?m)^\s*(Estado|State)\s*:\s*(conectado|connected)') {
+                $w = @{}
+                foreach ($l in $txt) {
+                    if ($l -match '^\s*SSID\s*:\s*(.+)$') { $w.Ssid = $Matches[1].Trim() }
+                    elseif ($l -match '^\s*(Sinal|Signal)\s*:\s*(\d+)\s*%') { $w.Sinal = [int]$Matches[2] }
+                    elseif ($l -match '^\s*(Canal|Channel)\s*:\s*(\d+)') { $w.Canal = [int]$Matches[2] }
+                    elseif ($l -match '^\s*(Banda|Band)\s*:\s*(.+)$') { $w.Banda = $Matches[2].Trim() }
+                    elseif ($l -match '^\s*(Tipo de r.dio|Radio type)\s*:\s*(.+)$') { $w.Radio = $Matches[2].Trim() }
+                    elseif ($l -match '(recep|Receive rate).*:\s*([\d\.,]+)') { $w.Recebe = [double]($Matches[2] -replace ',', '.') }
+                }
+                if (-not $w.Banda -and $w.Canal) { $w.Banda = $(if ($w.Canal -gt 14) { '5 GHz' } else { '2,4 GHz' }) }
+                $r.Wifi = $w
+            }
+        } catch {}
+        if ($r.Gw) { $S.Fase = 'Testando o roteador...'; $S.Pct = 18; $r.GwPing = Ping-Varias $r.Gw 25 }
+        $S.Fase = 'Testando a internet (Cloudflare)...'; $S.Pct = 42; $r.Net['1.1.1.1'] = Ping-Varias '1.1.1.1' 25
+        $S.Fase = 'Testando a internet (Google)...'; $S.Pct = 66; $r.Net['8.8.8.8'] = Ping-Varias '8.8.8.8' 25
+        # DNS: tempo para descobrir o endereço de sites conhecidos (sem o cache do PC)
+        $S.Fase = 'Testando o DNS...'; $S.Pct = 88
+        $nomes = @('www.google.com', 'www.youtube.com', 'www.microsoft.com', 'www.whatsapp.com', 'www.instagram.com')
+        # Qual DNS a placa de saída usa agora (para medir todos do mesmo jeito: direto no servidor)
+        $atual = $null
+        try { if ($saida) { $atual = @((Get-DnsClientServerAddress -InterfaceAlias $saida -AddressFamily IPv4 -ErrorAction Stop).ServerAddresses)[0] } } catch {}
+        $r.DnsAtualIp = $atual
+        $r.DnsAtualNome = $(if ($atual -in @('1.1.1.1', '1.0.0.1')) { 'Cloudflare' } elseif ($atual -in @('8.8.8.8', '8.8.4.4')) { 'Google' } else { 'do roteador' })
+        $tempos = @()
+        foreach ($nome in $nomes) {
+            try {
+                $sw = [Diagnostics.Stopwatch]::StartNew()
+                if ($atual) { [void](Resolve-DnsName -Name $nome -Type A -Server $atual -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop) }
+                else { [void](Resolve-DnsName -Name $nome -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop) }
+                $tempos += $sw.Elapsed.TotalMilliseconds
+            } catch { $r.DnsErros++ }
+        }
+        if ($tempos.Count) { $r.Dns = ($tempos | Measure-Object -Average).Average }
+        # Compara com Cloudflare e Google na mesma hora, sem trocar nada: só sugere troca se for mais rápido de verdade
+        $r.DnsAlt = @{}
+        if (-not $r.VpnRota) {
+            foreach ($alt in @(@('Cloudflare', '1.1.1.1'), @('Google', '8.8.8.8'))) {
+                if ($alt[0] -eq $r.DnsAtualNome) { continue }
+                $tt = @()
+                foreach ($nome in $nomes) {
+                    try { $sw = [Diagnostics.Stopwatch]::StartNew(); [void](Resolve-DnsName -Name $nome -Type A -Server $alt[1] -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop); $tt += $sw.Elapsed.TotalMilliseconds } catch {}
+                }
+                if ($tt.Count -ge 3) { $r.DnsAlt[$alt[0]] = ($tt | Measure-Object -Average).Average }
+            }
+        }
+        $S.Pct = 100; $S.Fase = 'Pronto'
+    } catch { $r.Erro = $_.Exception.Message }
+    return $r
+}
+
+function Start-RedeDiag {
+    $o = $script:UI
+    if ($script:RedeDiagRodando) { return }
+    $script:RedeDiagRodando = $true
+    $o.BtnRedeDiag.IsEnabled = $false
+    $o.RedeDiagGrade.Visibility = 'Collapsed'; $o.RedeDiagVeredito.Visibility = 'Collapsed'
+    $o.RedeDiagBarra.Value = 0; $o.RedeDiagBarraLinha.Visibility = 'Visible'
+    $script:RedeSync.Pct = 0; $script:RedeSync.Fase = 'Começando...'
+    $script:TimerRedeDiag.Start()
+    Start-Async -Work $script:WorkRedeDiag -Arg @{ Sync = $script:RedeSync } -Done {
+        param($r)
+        $script:RedeDiagRodando = $false
+        $script:TimerRedeDiag.Stop()
+        $o = $script:UI
+        $o.BtnRedeDiag.IsEnabled = $true; $o.BtnRedeDiag.Content = 'Diagnosticar de novo'
+        $o.RedeDiagBarraLinha.Visibility = 'Collapsed'
+        if (-not $r -or $r.Erro) {
+            $e = 'o teste parou no meio'; if ($r -and $r.Erro) { $e = $r.Erro }
+            $o.TxtRedeDiag.Text = 'O diagnóstico não terminou: ' + $e
+            Write-ErroLog ('Diagnóstico de rede: ' + $e)
+            return
+        }
+        Show-RedeDiag $r
+    }
+}
+$script:TimerRedeDiag = New-Object Windows.Threading.DispatcherTimer
+$script:TimerRedeDiag.Interval = [TimeSpan]::FromMilliseconds(300)
+$script:TimerRedeDiag.Add_Tick({
+    $o = $script:UI
+    $o.RedeDiagBarra.BeginAnimation([Windows.Controls.Primitives.RangeBase]::ValueProperty, (New-Anim $o.RedeDiagBarra.Value ([double]$script:RedeSync.Pct) 280))
+    $o.RedeDiagFase.Text = [string]$script:RedeSync.Fase
+})
+
+# Cartão de uma camada: título, número grande, detalhe e cor do estado
+function New-CartaoRede([string]$Titulo, [string]$Valor, [string]$Detalhe, [string]$Estado) {
+    $cores = @{ ok = '#3DD68C'; atencao = '#F0B429'; ruim = '#F0616D'; info = '#8B93A1' }
+    $c = New-Card; $c.Margin = '0,0,0,10'
+    $sp = New-Object Windows.Controls.StackPanel; $sp.HorizontalAlignment = 'Center'
+    $t1 = New-Tb $Titulo.ToUpper() 11 'SemiBold' $cores[$Estado]; $t1.HorizontalAlignment = 'Center'
+    $t2 = New-Tb $Valor 22 'Bold'; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,6,0,0'
+    $t3 = New-Tb $Detalhe 11.5 'Normal' '#8B93A1'; $t3.HorizontalAlignment = 'Center'; $t3.TextAlignment = 'Center'; $t3.TextWrapping = 'Wrap'; $t3.Margin = '0,3,0,0'
+    [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t2); [void]$sp.Children.Add($t3)
+    $c.Child = $sp
+    return $c
+}
+function Get-EstadoPing($p, [double]$Bom, [double]$Ruim) {
+    if (-not $p -or $null -eq $p.Media) { return 'ruim' }
+    $perda = 100 * $p.Perdidos / $p.N
+    if ($perda -gt 2 -or $p.Media -gt $Ruim) { return 'ruim' }
+    if ($perda -gt 0 -or $p.Media -gt $Bom -or $p.Jitter -gt 15) { return 'atencao' }
+    return 'ok'
+}
+function Format-Ping($p) {
+    if (-not $p -or $null -eq $p.Media) { return @('sem resposta', 'nenhum pacote voltou') }
+    $perda = 100 * $p.Perdidos / $p.N
+    return @(('{0:N0} ms' -f $p.Media), ('variação {0:N0} ms · perda {1:N0}%' -f $p.Jitter, $perda))
+}
+function Show-RedeDiag($r) {
+    $o = $script:UI
+    $g = $o.RedeDiagGrade; $g.Children.Clear()
+    # 1) Conexão local
+    if ($r.Wifi) {
+        $w = $r.Wifi
+        $est = 'ok'; if ($w.Sinal -lt 40) { $est = 'ruim' } elseif ($w.Sinal -lt 65) { $est = 'atencao' }
+        $det = @(); if ($w.Banda) { $det += $w.Banda }; if ($w.Recebe) { $det += ('{0:N0} Mbps' -f $w.Recebe) }
+        [void]$g.Children.Add((New-CartaoRede 'Wi-Fi' ('{0}% de sinal' -f $w.Sinal) ($det -join ' · ') $est))
+    } elseif ($r.Cabo) {
+        [void]$g.Children.Add((New-CartaoRede 'Conexão' 'Cabo' 'a mais estável' 'ok'))
+    } else {
+        [void]$g.Children.Add((New-CartaoRede 'Conexão' '—' 'não identifiquei Wi-Fi nem cabo' 'info'))
+    }
+    # 2) Roteador
+    $estGw = 'info'
+    if ($r.Gw) { $estGw = Get-EstadoPing $r.GwPing 8 30; $f = Format-Ping $r.GwPing; [void]$g.Children.Add((New-CartaoRede 'Roteador' $f[0] $f[1] $estGw)) }
+    else { [void]$g.Children.Add((New-CartaoRede 'Roteador' '—' 'não encontrei o roteador' 'info')) }
+    # 3) Internet: o melhor dos dois destinos
+    $net = @($r.Net.Values | Where-Object { $null -ne $_.Media } | Sort-Object { $_.Media })
+    $melhor = $null; if ($net.Count) { $melhor = $net[0] } else { $melhor = $r.Net['1.1.1.1'] }
+    $estNet = Get-EstadoPing $melhor 60 120
+    $f = Format-Ping $melhor; [void]$g.Children.Add((New-CartaoRede 'Internet' $f[0] $f[1] $estNet))
+    # 4) DNS
+    $estDns = 'ok'
+    if ($null -eq $r.Dns) { $estDns = 'ruim'; [void]$g.Children.Add((New-CartaoRede 'DNS' 'falhou' 'não consegui descobrir os endereços' 'ruim')) }
+    else {
+        if ($r.Dns -gt 150 -or $r.DnsErros -gt 1) { $estDns = 'ruim' } elseif ($r.Dns -gt 70) { $estDns = 'atencao' }
+        $detDns = 'o seu (' + $r.DnsAtualNome + '), para achar cada site'
+        if ($r.DnsAlt -and $r.DnsAlt.Count) { $detDns = 'o seu: ' + $r.DnsAtualNome + ' · ' + (@($r.DnsAlt.GetEnumerator() | Sort-Object Name | ForEach-Object { '{0} {1:N0} ms' -f $_.Name, $_.Value }) -join ' · ') }
+        [void]$g.Children.Add((New-CartaoRede 'DNS' ('{0:N0} ms' -f $r.Dns) $detDns $estDns))
+    }
+    Set-EspacoGrade $g 12
+    $g.Visibility = 'Visible'
+
+    # DNS alternativo só conta se for bem mais rápido (20% e 15 ms)
+    $dnsMelhor = $null
+    if ($r.Dns -and $r.DnsAlt -and $r.DnsAlt.Count) {
+        $b = @($r.DnsAlt.GetEnumerator() | Sort-Object Value)[0]
+        if ($b.Value -lt $r.Dns * 0.8 -and ($r.Dns - $b.Value) -gt 15) { $dnsMelhor = $b }
+    }
+    # Veredito: da camada mais perto do PC para a mais longe
+    $msg = ''; $cor = '#3DD68C'
+    $perdaNet = 0; if ($melhor) { $perdaNet = 100 * $melhor.Perdidos / $melhor.N }
+    $vpnSuspeita = ($r.Vpn.Count -gt 0 -and $estGw -ne 'ruim' -and ($estNet -eq 'ruim' -or ($melhor -and $melhor.Media -gt 80)))
+    if (($r.VpnRota -and $melhor -and $melhor.Media -gt 80) -or $vpnSuspeita) {
+        $msg = 'A VPN (' + ($r.Vpn -join ', ') + ') está ligada e a internet passa por ela: o roteador responde rápido, mas tudo depois dele fica lento. Isso explica o atraso alto. Para jogar, chamadas e música online, desligue a VPN e rode o diagnóstico de novo.'
+        $cor = '#F0B429'
+    } elseif ($r.Wifi -and $r.Wifi.Sinal -lt 40) {
+        $msg = 'O problema está no Wi-Fi: o sinal está fraco (' + $r.Wifi.Sinal + '%). Chegue mais perto do roteador, tire obstáculos do caminho ou use cabo.'
+        $cor = '#F0616D'
+    } elseif ($estGw -eq 'ruim') {
+        $msg = 'O problema está entre o PC e o roteador (Wi-Fi ou o próprio roteador). Teste com cabo; se melhorar, é o Wi-Fi. Reiniciar o roteador também costuma ajudar.'
+        $cor = '#F0616D'
+    } elseif ($estNet -eq 'ruim') {
+        $msg = 'O roteador responde bem, mas a internet não: o problema está no provedor. Se continuar, vale ligar para a operadora com estes números.'
+        $cor = '#F0616D'
+    } elseif ($estDns -ne 'ok' -and $dnsMelhor) {
+        $msg = ('A conexão está boa, mas o DNS está devagar ({0:N0} ms). O {1} respondeu em {2:N0} ms agora há pouco: vale usar o botão dele aqui embaixo (dá para desfazer).' -f $r.Dns, $dnsMelhor.Name, $dnsMelhor.Value)
+        $cor = '#F0B429'
+    } elseif ($estDns -ne 'ok' -and $r.DnsAlt -and $r.DnsAlt.Count) {
+        $msg = ('Conexão boa. O seu DNS ({1}) leva {0:N0} ms, e os outros não foram mais rápidos agora: o atual já é a melhor opção, não precisa trocar.' -f $r.Dns, $r.DnsAtualNome)
+    } elseif ($estDns -eq 'ruim') {
+        $msg = 'A conexão está boa, mas o DNS está lento: os sites demoram para começar a abrir.'
+        $cor = '#F0B429'
+    } elseif ($estGw -eq 'atencao' -or $estNet -eq 'atencao' -or ($r.Wifi -and $r.Wifi.Sinal -lt 65)) {
+        $msg = 'Funciona, mas com oscilação. Em jogo ou chamada isso pode aparecer como pequenas travadas.'
+        if ($r.Wifi) { $msg += ' No Wi-Fi, a rede de 5 GHz e ficar mais perto do roteador ajudam.' }
+        $cor = '#F0B429'
+    } else {
+        $msg = 'Tudo certo: Wi-Fi, roteador, internet e DNS respondendo bem.'
+    }
+    if ($r.VpnRota -and -not ($melhor -and $melhor.Media -gt 80)) { $msg += ' A VPN (' + ($r.Vpn -join ', ') + ') está ligada, mas sem prejudicar o atraso agora.' }
+    $o.TxtRedeVeredito.Text = $msg
+    $o.TxtRedeVeredito.Foreground = Brush $cor
+    $o.RedeDiagVeredito.Visibility = 'Visible'
+    $o.TxtRedeDiag.Text = 'Diagnóstico de ' + (Get-Date).ToString('dd/MM HH:mm') + '. Só mede: nada foi mudado no PC.'
+    $ld = '-'; if ($melhor -and $null -ne $melhor.Media) { $ld = ('{0:N0} ms' -f $melhor.Media) }
+    Write-Log 'INFO' ('Diagnóstico de rede: wifi=' + $(if ($r.Wifi) { [string]$r.Wifi.Sinal + '%' } else { '-' }) + ' gw=' + $(if ($r.GwPing -and $r.GwPing.Media) { [math]::Round($r.GwPing.Media) } else { '-' }) + ' internet=' + $ld + ' dns=' + $(if ($r.Dns) { [math]::Round($r.Dns) } else { '-' }) + ' vpn=' + ($r.Vpn -join ',') + ' rota_vpn=' + $r.VpnRota + ' saida=' + $r.Saida + ' dns_alt=' + (@($r.DnsAlt.GetEnumerator() | ForEach-Object { $_.Name + ':' + [math]::Round($_.Value) }) -join ','))
+}
+$script:UI.BtnRedeDiag.Add_Click({ Start-RedeDiag })
+Add-Etapa '07v_redediag'
+
+# ================================================================
+#  GAMING SUITE + LATENCY LAB
+#  Perfis por jogo: aplicados quando o jogo abre, desfeitos quando fecha
+#  (o modo de antes volta; a prioridade morre junto com o jogo).
+#  Latency Lab: cada sessão medida pelo PresentMon vira um registro com
+#  FPS médio, 1% low, 0,1% low, frame time e engasgos.
+# ================================================================
+$script:ArqPerfisJogo = Join-Path $script:DataDir 'perfis_jogos.json'
+$script:ArqSessoesLab = Join-Path $script:DataDir 'sessoes_jogos.jsonl'
+$script:PerfisJogo = [ordered]@{
+    padrao       = @{ Nome = 'Padrão';       Modo = '';           Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Prioridade alta e memória limpa, sem trocar o modo. É o que o Cloud Boost sempre fez.' }
+    competitivo  = @{ Nome = 'Competitivo';  Modo = 'turbo';      Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Resposta máxima: modo Turbo, prioridade alta e memória limpa. Melhor na tomada; esquenta mais.' }
+    desempenho   = @{ Nome = 'Desempenho';   Modo = 'desempenho'; Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Modo Desempenho, prioridade alta e memória limpa. Bom equilíbrio entre FPS e temperatura.' }
+    equilibrado  = @{ Nome = 'Equilibrado';  Modo = 'equilibrio'; Prio = 'AboveNormal'; Ram = $false; Medir = $true; Desc = 'Modo Equilíbrio e um pouco mais de prioridade. Para jogos leves ou na bateria.' }
+    personalizado = @{ Nome = 'Personalizado'; Modo = '';         Prio = 'High';        Ram = $true;  Medir = $true; Desc = 'Você escolhe cada parte abaixo.' }
+}
+$script:PerfisJogoCache = $null
+
+function Read-PerfisJogo {
+    if ($null -ne $script:PerfisJogoCache) { return $script:PerfisJogoCache }
+    $h = @{}
+    try {
+        if (Test-Path $script:ArqPerfisJogo) {
+            $j = Get-Content -LiteralPath $script:ArqPerfisJogo -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($p in $j.PSObject.Properties) {
+                $v = $p.Value
+                $h[$p.Name] = @{ perfil = [string]$v.perfil; modo = [string]$v.modo; prio = [string]$v.prio; ram = [bool]$v.ram; medir = [bool]$v.medir }
+            }
+        }
+    } catch {}
+    $script:PerfisJogoCache = $h
+    return $h
+}
+function Save-PerfisJogo($h) {
+    $script:PerfisJogoCache = $h
+    try { ConvertTo-Json -InputObject $h -Depth 4 | Set-Content -LiteralPath $script:ArqPerfisJogo -Encoding UTF8 } catch {}
+}
+function Test-TemPerfisJogo { return ((Read-PerfisJogo).Count -gt 0) }
+
+# O que vale para o jogo: o perfil escolhido, ou o Padrão
+function Get-PerfilJogo([string]$Id) {
+    $h = Read-PerfisJogo
+    $chave = 'padrao'; $salvo = $null
+    if ($h.ContainsKey($Id)) { $salvo = $h[$Id]; if ($script:PerfisJogo.Contains($salvo.perfil)) { $chave = $salvo.perfil } }
+    $b = $script:PerfisJogo[$chave]
+    $r = @{ Chave = $chave; Nome = $b.Nome; Modo = $b.Modo; Prio = $b.Prio; Ram = $b.Ram; Medir = $b.Medir; Desc = $b.Desc }
+    if ($chave -eq 'personalizado' -and $salvo) { $r.Modo = $salvo.modo; $r.Prio = $salvo.prio; $r.Ram = $salvo.ram; $r.Medir = $salvo.medir }
+    return $r
+}
+function Set-PerfilJogo([string]$Id, [string]$Chave, $Extra = $null) {
+    $h = Read-PerfisJogo
+    if ($Chave -eq 'padrao') { [void]$h.Remove($Id) }
+    else {
+        $v = @{ perfil = $Chave; modo = ''; prio = 'High'; ram = $true; medir = $true }
+        if ($h.ContainsKey($Id) -and $h[$Id].perfil -eq 'personalizado') { $v = $h[$Id].Clone(); $v.perfil = $Chave }
+        if ($Extra) { foreach ($k in $Extra.Keys) { $v[$k] = $Extra[$k] } }
+        $h[$Id] = $v
+    }
+    Save-PerfisJogo $h
+}
+
+# Jogo abriu: aplica o perfil
+function Invoke-PerfilJogo($achado) {
+    $pf = Get-PerfilJogo $achado.Jogo.Id
+    $achado.Perfil = $pf.Nome
+    $achado.ModoAntes = Get-ModoAtual
+    if ($script:ModoAntesJogo -and $script:ModoAntesJogo.Id -eq $achado.Jogo.Id) { $achado.ModoAntes = $script:ModoAntesJogo.Modo }
+    $script:ModoAntesJogo = $null
+    $achado.TrocouModo = $false
+    $atual = Get-ModoAtual
+    if ($pf.Modo -and $atual -ne 'gamer') {
+        if ($atual -ne $pf.Modo) { Set-Modo $pf.Modo $true }
+        $achado.ModoAplicado = $pf.Modo
+        $achado.TrocouModo = ($achado.ModoAntes -ne $pf.Modo)
+    } elseif ($achado.ModoAntes -ne $atual) {
+        # "Jogar otimizado" já trocou para o Turbo antes de o jogo abrir
+        $achado.ModoAplicado = $atual; $achado.TrocouModo = $true
+    }
+    try { (Get-Process -Id $achado.Pid).PriorityClass = $pf.Prio } catch {}
+    if ($pf.Ram) { Start-LimparRam $false $true }
+    $partes = @()
+    if ($pf.Modo) { $partes += ('modo ' + $script:Modos[$pf.Modo].Nome) }
+    $partes += $(if ($pf.Prio -eq 'High') { 'prioridade alta' } else { 'prioridade acima do normal' })
+    if ($pf.Ram) { $partes += 'memória limpa' }
+    Show-Toast ('{0}: perfil {1} ({2}).' -f $achado.Jogo.Nome, $pf.Nome, ($partes -join ', '))
+    Write-Historico 'Jogo detectado' ($achado.Jogo.Nome + ' · perfil ' + $pf.Nome)
+    Write-Log 'INFO' ('Jogo: ' + $achado.Jogo.Nome + ' | perfil ' + $pf.Nome + ' | modo antes ' + $achado.ModoAntes + ' | ' + ($partes -join ', '))
+    # Contador na tela e/ou medição da sessão (as duas usam o PresentMon)
+    $mostrar = ((Get-Config 'fps' '0') -eq '1')
+    if (Test-Path $script:PresentMon) {
+        if ($mostrar -or $pf.Medir) {
+            $sessao = $null
+            if ($pf.Medir) {
+                $tom = $null; try { $tom = ([System.Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus.ToString() -eq 'Online') } catch {}
+                $sessao = @{ Id = $achado.Jogo.Id; Jogo = $achado.Jogo.Nome; Perfil = $pf.Nome; Modo = (Get-ModoAtual); Inicio = (Get-Date).ToString('s'); Tomada = $tom; Temp0 = $script:Sync.Temp }
+            }
+            Start-Fps $achado.Proc $mostrar $sessao
+        }
+    } elseif ($pf.Medir -and -not $script:AvisouMedir) {
+        $script:AvisouMedir = $true
+        Show-Toast 'Para o Latency Lab medir as sessões, ligue uma vez o "Contador de FPS nos jogos": ele baixa o PresentMon.' 'info'
+    }
+}
+# Jogo fechou: devolve o modo de antes (se ninguém trocou no meio)
+function Restore-ModoJogo($j) {
+    if (-not $j -or -not $j.TrocouModo -or -not $j.ModoAntes) { return }
+    if ((Get-ModoAtual) -ne $j.ModoAplicado) { return }
+    Set-Modo $j.ModoAntes $true
+    Show-Toast ('Jogo fechado: modo {0} de volta.' -f $script:Modos[$j.ModoAntes].Nome) 'info'
+    Write-Log 'INFO' ('Jogo fechado: modo ' + $j.ModoAntes + ' restaurado')
+}
+
+# ---------------- Latency Lab ----------------
+function Save-SessaoLab($Sessao, $St) {
+    if (-not $St) { Write-Log 'INFO' ('Latency Lab: sessão de ' + $Sessao.Jogo + ' curta demais para medir (menos de 30 s)'); return }
+    $reg = [ordered]@{ data = $Sessao.Inicio; id = $Sessao.Id; jogo = $Sessao.Jogo; perfil = $Sessao.Perfil; modo = $Sessao.Modo; tomada = $Sessao.Tomada
+        temp0 = $Sessao.Temp0; temp1 = $script:Sync.Temp; versao = $script:Versao }
+    foreach ($k in @('Segundos', 'Frames', 'FpsMedio', 'Low1', 'Low01', 'FrameMed', 'Frame99', 'Engasgos', 'EngMin')) { $reg[$k] = $St[$k] }
+    try { Add-Content -LiteralPath $script:ArqSessoesLab -Value ($reg | ConvertTo-Json -Compress) -Encoding UTF8 } catch {}
+    Write-Log 'INFO' ('Latency Lab: ' + $Sessao.Jogo + ' | ' + $Sessao.Perfil + ' | FPS ' + $St.FpsMedio + ' | 1% ' + $St.Low1 + ' | 0,1% ' + $St.Low01 + ' | engasgos/min ' + $St.EngMin)
+    Show-Toast ('Sessão medida: {0:N0} FPS de média, 1% low {1:N0}.' -f $St.FpsMedio, $St.Low1) 'info'
+    if ($script:PaginaAtual -eq 'PagJogos') { Render-Lab }
+}
+function Get-SessoesLab {
+    $l = @()
+    if (Test-Path $script:ArqSessoesLab) {
+        foreach ($x in @(Get-Content -LiteralPath $script:ArqSessoesLab -Encoding UTF8 -ErrorAction SilentlyContinue)) { if ($x) { try { $l += ($x | ConvertFrom-Json) } catch {} } }
+    }
+    return $l
+}
+function New-BlocoLab([string]$Rotulo, [string]$Valor, [string]$Cor = '#ECEEF2') {
+    $sp = New-Object Windows.Controls.StackPanel; $sp.HorizontalAlignment = 'Center'; $sp.Margin = '4,0,4,0'
+    $a = New-Tb $Valor 17 'Bold' $Cor; $a.HorizontalAlignment = 'Center'
+    $b = New-Tb $Rotulo 11 'Normal' '#8B93A1'; $b.HorizontalAlignment = 'Center'
+    [void]$sp.Children.Add($a); [void]$sp.Children.Add($b)
+    return $sp
+}
+function Format-DeltaLab([double]$Agora, [double]$Antes, [bool]$MaiorMelhor = $true) {
+    if ($Antes -le 0) { return $null }
+    $d = 100 * ($Agora - $Antes) / $Antes
+    if (-not $MaiorMelhor) { $d = -$d }
+    if ([math]::Abs($d) -lt 5) { return @('igual', '#8B93A1') }
+    if ($d -gt 0) { return @(('{0:+0}%' -f $d), '#3DD68C') }
+    return @(('{0:0}%' -f $d), '#F0B429')
+}
+function Render-Lab {
+    $p = $script:UI.LabLista; $p.Children.Clear()
+    $todas = @(Get-SessoesLab)
+    if ($todas.Count -eq 0) {
+        $t = New-Tb 'Nenhuma sessão medida ainda. Com o contador de FPS ligado uma vez (para baixar o PresentMon), cada jogo da lista é medido sozinho do começo ao fim, mesmo com o contador escondido.' 12.5 'Normal' '#8B93A1'
+        $t.TextWrapping = 'Wrap'; $t.TextAlignment = 'Center'
+        [void]$p.Children.Add($t); return
+    }
+    $lista = @($todas); [array]::Reverse($lista)
+    $i = 0
+    foreach ($s in ($lista | Select-Object -First 15)) {
+        if ($i -gt 0) { [void]$p.Children.Add((New-Separador)) }
+        $i++
+        $box = New-Object Windows.Controls.StackPanel; $box.Margin = '0,8,0,8'
+        $quando = ''; try { $quando = ([datetime]$s.data).ToString('dd/MM HH:mm') } catch {}
+        $min = [math]::Round([double]$s.Segundos / 60)
+        $energia = $(if ($s.tomada) { 'tomada' } elseif ($s.tomada -eq $false) { 'bateria' } else { '' })
+        $t1 = New-Tb $s.jogo 14 'SemiBold'; $t1.HorizontalAlignment = 'Center'
+        $nomeModo = $script:Modos[[string]$s.modo].Nome; if (-not $nomeModo) { $nomeModo = [string]$s.modo }
+        $info = '{0} · perfil {1} · modo {2} · {3} min{4}{5}' -f $quando, $s.perfil, $nomeModo, $min, $(if ($energia) { ' · ' + $energia } else { '' }), $(if ($s.temp1) { ' · ' + $s.temp1 + ' °C no fim' } else { '' })
+        $t2 = New-Tb $info 11.5 'Normal' '#8B93A1'; $t2.HorizontalAlignment = 'Center'; $t2.Margin = '0,2,0,8'
+        [void]$box.Children.Add($t1); [void]$box.Children.Add($t2)
+        $ug = New-Object Windows.Controls.Primitives.UniformGrid; $ug.Columns = 5
+        [void]$ug.Children.Add((New-BlocoLab 'FPS médio' ('{0:N0}' -f [double]$s.FpsMedio)))
+        [void]$ug.Children.Add((New-BlocoLab '1% low' ('{0:N0}' -f [double]$s.Low1)))
+        [void]$ug.Children.Add((New-BlocoLab '0,1% low' ('{0:N0}' -f [double]$s.Low01)))
+        [void]$ug.Children.Add((New-BlocoLab 'frame time' ('{0:N1} ms' -f [double]$s.FrameMed)))
+        $corEng = '#3DD68C'; if ([double]$s.EngMin -ge 10) { $corEng = '#F0616D' } elseif ([double]$s.EngMin -ge 2) { $corEng = '#F0B429' }
+        [void]$ug.Children.Add((New-BlocoLab 'engasgos/min' ('{0:N1}' -f [double]$s.EngMin) $corEng))
+        [void]$box.Children.Add($ug)
+        # Comparação com a sessão anterior do mesmo jogo
+        $ant = @($todas | Where-Object { $_.id -eq $s.id -and $_.data -lt $s.data } | Sort-Object data) | Select-Object -Last 1
+        if ($ant) {
+            $partes = @()
+            foreach ($c in @(@('FPS médio', 'FpsMedio', $true), @('1% low', 'Low1', $true), @('engasgos', 'EngMin', $false))) {
+                $dl = Format-DeltaLab ([double]$s.($c[1])) ([double]$ant.($c[1])) $c[2]
+                if ($dl) { $partes += ($c[0] + ' ' + $dl[0]) }
+            }
+            if ($partes.Count) {
+                $txt = 'Contra a sessão anterior (perfil ' + $ant.perfil + '): ' + ($partes -join ' · ') + '. Até 5% é variação normal.'
+                $t3 = New-Tb $txt 11.5 'Normal' '#AAB1BD'; $t3.HorizontalAlignment = 'Center'; $t3.TextAlignment = 'Center'; $t3.TextWrapping = 'Wrap'; $t3.Margin = '0,8,0,0'
+                [void]$box.Children.Add($t3)
+            }
+        }
+        [void]$p.Children.Add($box)
+    }
+}
+
+# ---------------- Escolha do perfil no cartão do jogo ----------------
+function New-PainelPerfil($j) {
+    $pf = Get-PerfilJogo $j.Id
+    $painel = New-Object Windows.Controls.StackPanel; $painel.Margin = '0,12,0,0'; $painel.Visibility = 'Collapsed'
+    $desc = New-Tb $pf.Desc 11.5 'Normal' '#8B93A1'; $desc.TextWrapping = 'Wrap'; $desc.Margin = '0,0,0,8'
+    $pilulas = New-Object Windows.Controls.WrapPanel
+    $estilo = $script:W.FindResource('Pilula')
+    foreach ($k in $script:PerfisJogo.Keys) {
+        $rb = New-Object Windows.Controls.RadioButton
+        $rb.Style = $estilo; $rb.Content = $script:PerfisJogo[$k].Nome; $rb.FontSize = 12; $rb.Margin = '0,0,6,6'
+        $rb.GroupName = 'perfil_' + $j.Id; $rb.Tag = @{ Id = $j.Id; Chave = $k }
+        $rb.IsChecked = ($k -eq $pf.Chave)
+        $rb.Add_Click({
+            $t = $this.Tag
+            Set-PerfilJogo $t.Id $t.Chave
+            if ($t.Chave -ne 'padrao' -and -not (Test-Path $script:PresentMon) -and $script:PerfisJogo[$t.Chave].Medir) {
+                Show-Toast 'Perfil salvo. Para medir as sessões, ligue o contador de FPS uma vez (baixa o PresentMon).' 'info'
+            } else { Show-Toast ('Perfil {0} salvo para este jogo.' -f $script:PerfisJogo[$t.Chave].Nome) }
+            Render-Jogos; Start-BaixarCapas
+        })
+        [void]$pilulas.Children.Add($rb)
+    }
+    [void]$painel.Children.Add($desc); [void]$painel.Children.Add($pilulas)
+    if ($pf.Chave -eq 'personalizado') {
+        $opcoes = @(
+            @{ T = 'Trocar para o modo Turbo'; K = 'modo'; Liga = 'turbo'; Desl = ''; Atual = ($pf.Modo -eq 'turbo') }
+            @{ T = 'Prioridade alta (senão, acima do normal)'; K = 'prio'; Liga = 'High'; Desl = 'AboveNormal'; Atual = ($pf.Prio -eq 'High') }
+            @{ T = 'Limpar a memória ao abrir'; K = 'ram'; Liga = $true; Desl = $false; Atual = [bool]$pf.Ram }
+            @{ T = 'Medir a sessão (Latency Lab)'; K = 'medir'; Liga = $true; Desl = $false; Atual = [bool]$pf.Medir }
+        )
+        foreach ($op in $opcoes) {
+            $dp = New-Object Windows.Controls.DockPanel; $dp.Margin = '0,6,0,0'
+            $cb = New-Object Windows.Controls.CheckBox; $cb.Style = $script:W.FindResource('Toggle'); $cb.IsChecked = $op.Atual
+            $cb.Tag = @{ Id = $j.Id; Op = $op }; $cb.VerticalAlignment = 'Center'
+            [Windows.Controls.DockPanel]::SetDock($cb, 'Right')
+            $cb.Add_Click({
+                $t = $this.Tag; $v = $t.Op.Desl; if ($this.IsChecked) { $v = $t.Op.Liga }
+                Set-PerfilJogo $t.Id 'personalizado' @{ ($t.Op.K) = $v }
+            })
+            $lb = New-Tb $op.T 12 'Normal'; $lb.VerticalAlignment = 'Center'; $lb.TextWrapping = 'Wrap'; $lb.Margin = '0,0,8,0'
+            [void]$dp.Children.Add($cb); [void]$dp.Children.Add($lb)
+            [void]$painel.Children.Add($dp)
+        }
+        $painel.Visibility = 'Visible'
+    }
+    return $painel
+}
+Add-Etapa '07w_gamesuite'
+
+# ================================================================
+#  BOTÃO DE TEMA CLARO / ESCURO
+#  Sol e lua que giram ao trocar, e o tema novo se espalha numa onda
+#  circular a partir do botão. Atalho: T. O app lembra a escolha.
+# ================================================================
+function Set-IconesTema([bool]$Animar) {
+    $o = $script:UI
+    $claro = ($script:Tema -eq 'claro')
+    $o.BtnTema.ToolTip = $(if ($claro) { 'Tema claro ligado. Clique para o escuro (atalho: T)' } else { 'Tema escuro ligado. Clique para o claro (atalho: T)' })
+    # No escuro aparece a lua; no claro, o sol
+    $mostrar = $o.IcoLua; $esconder = $o.IcoSol
+    if ($claro) { $mostrar = $o.IcoSol; $esconder = $o.IcoLua }
+    $dur = 450; if (-not $Animar) { $dur = 1 }
+    foreach ($par in @(@($mostrar, 1.0, 0.0, -90.0), @($esconder, 0.0, 1.0, 90.0))) {
+        $el = $par[0]; $paraOpac = $par[1]
+        $tg = $el.RenderTransform
+        if ($tg.IsFrozen) { $tg = $tg.Clone(); $el.RenderTransform = $tg }
+        $esc = $tg.Children[0]; $rot = $tg.Children[1]
+        $vis = ($paraOpac -gt 0.5)
+        $ease = New-Object Windows.Media.Animation.BackEase; $ease.EasingMode = 'EaseOut'; $ease.Amplitude = 0.45
+        $aOp = New-Anim $el.Opacity $paraOpac $dur
+        $el.BeginAnimation([Windows.UIElement]::OpacityProperty, $aOp)
+        $alvoEsc = $(if ($vis) { 1.0 } else { 0.5 })
+        $alvoRot = $(if ($vis) { 0.0 } else { $par[3] })
+        $deRot = $(if ($vis) { -$par[3] } else { 0.0 }); if (-not $Animar) { $deRot = $alvoRot }
+        $aE = New-Anim $(if ($vis) { 0.5 } else { 1.0 }) $alvoEsc $dur; $aE.EasingFunction = $ease
+        $aR = New-Anim $deRot $alvoRot $dur; $aR.EasingFunction = $ease
+        $esc.BeginAnimation([Windows.Media.ScaleTransform]::ScaleXProperty, $aE)
+        $esc.BeginAnimation([Windows.Media.ScaleTransform]::ScaleYProperty, $aE)
+        $rot.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $aR)
+    }
+}
+
+function Switch-TemaClaroEscuro {
+    $o = $script:UI
+    if ($script:TrocandoTema) { return }
+    $novo = $(if ($script:Tema -eq 'claro') { 'escuro' } else { 'claro' })
+    if ((Get-ModoAtual) -eq 'gamer') { Set-Aparencia 'tema' $novo; Set-IconesTema $true; return }
+    $animar = ((Get-Config 'efeitos' '1') -eq '1') -and $script:W.IsVisible
+    if (-not $animar) { Set-Aparencia 'tema' $novo; Set-IconesTema $false; return }
+    $script:TrocandoTema = $true
+    try {
+        # 1) Foto da tela atual (com o fundo da janela), do tamanho real em pixels
+        $raiz = $o.Raiz
+        $w = $raiz.ActualWidth; $h = $raiz.ActualHeight
+        $dpi = [Windows.Media.VisualTreeHelper]::GetDpi($script:W)
+        $dv = New-Object Windows.Media.DrawingVisual
+        $dc = $dv.RenderOpen()
+        $dc.DrawRectangle($script:W.Background, $null, (New-Object Windows.Rect 0, 0, $w, $h))
+        $vb = New-Object Windows.Media.VisualBrush $raiz
+        $dc.DrawRectangle($vb, $null, (New-Object Windows.Rect 0, 0, $w, $h))
+        $dc.Close()
+        $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap ([int]($w * $dpi.DpiScaleX)), ([int]($h * $dpi.DpiScaleY)), (96 * $dpi.DpiScaleX), (96 * $dpi.DpiScaleY), ([Windows.Media.PixelFormats]::Pbgra32)
+        $bmp.Render($dv); $bmp.Freeze()
+        $fx = $o.FxTema
+        $fx.Source = $bmp
+        # 2) Buraco circular na foto, no centro do botão, que cresce até cobrir a tela
+        $c = $o.BtnTema.TranslatePoint((New-Object Windows.Point ($o.BtnTema.ActualWidth / 2), ($o.BtnTema.ActualHeight / 2)), $raiz)
+        $raio = [math]::Sqrt([math]::Pow([math]::Max($c.X, $w - $c.X), 2) + [math]::Pow([math]::Max($c.Y, $h - $c.Y), 2)) + 4
+        $circ = New-Object Windows.Media.EllipseGeometry $c, 0, 0
+        $clip = New-Object Windows.Media.CombinedGeometry ([Windows.Media.GeometryCombineMode]::Exclude), (New-Object Windows.Media.RectangleGeometry (New-Object Windows.Rect 0, 0, $w, $h)), $circ
+        $fx.Clip = $clip
+        $fx.Visibility = 'Visible'
+        # 3) Troca o tema por baixo da foto, de uma vez (a onda é a animação; duas juntas engasgam)
+        $script:TemaSemAnim = $true
+        try { Set-Aparencia 'tema' $novo } finally { $script:TemaSemAnim = $false }
+        Set-IconesTema $true
+        $ease = New-Object Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseInOut'
+        $an = New-Anim 0 $raio 950; $an.EasingFunction = $ease
+        $an.Add_Completed({
+            $script:UI.FxTema.Visibility = 'Collapsed'; $script:UI.FxTema.Source = $null; $script:UI.FxTema.Clip = $null
+            $script:TrocandoTema = $false
+        })
+        $circ.BeginAnimation([Windows.Media.EllipseGeometry]::RadiusXProperty, $an)
+        $circ.BeginAnimation([Windows.Media.EllipseGeometry]::RadiusYProperty, $an)
+    } catch {
+        Write-ErroLog ('Troca de tema: ' + $_.Exception.Message)
+        $o.FxTema.Visibility = 'Collapsed'; $o.FxTema.Source = $null
+        $script:TrocandoTema = $false
+        if ($script:Tema -ne $novo) { Set-Aparencia 'tema' $novo }
+        Set-IconesTema $false
+    }
+    # Os botões de tema em Meu perfil acompanham
+    $o.TemaEscuro.IsChecked = ($script:Tema -eq 'escuro'); $o.TemaClaro.IsChecked = ($script:Tema -eq 'claro')
+}
+$script:UI.BtnTema.Add_Click({ Switch-TemaClaroEscuro })
+$script:UI.TemaPill.Add_MouseEnter({ $this.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty, 'C_3A404C') })
+$script:UI.TemaPill.Add_MouseLeave({ $this.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty, 'C_2E333D') })
+
+# ---------- Menu que recolhe (fica só com os ícones) ----------
+function Set-MenuRecolhido([bool]$Recolher, [bool]$Animar = $true) {
+    $o = $script:UI
+    $script:MenuRecolhido = $Recolher
+    Set-Config 'menu_recolhido' $(if ($Recolher) { '1' } else { '0' })
+    $alvo = $(if ($Recolher) { 78.0 } else { 256.0 })
+    $o.IcoMenu.Text = $(if ($Recolher) { [string][char]0xE76C } else { [string][char]0xE76B })
+    $o.BtnMenu.ToolTip = $(if ($Recolher) { 'Abrir o menu' } else { 'Recolher o menu' })
+    if ($Recolher) {
+        # Some o texto antes de fechar: nada fica cortado no meio do caminho
+        $script:W.Resources['MenuTextoVis'] = [Windows.Visibility]::Collapsed
+        $o.LogoTextos.Visibility = 'Collapsed'; $o.ModoAtualCard.Visibility = 'Collapsed'
+    }
+    # Fluidez: durante a animação a área das páginas não se remonta a cada quadro (só desliza)
+    $cont = $o.Conteudo
+    if ($Animar -and $cont.ActualWidth -gt 0) { $cont.Width = $cont.ActualWidth; $cont.HorizontalAlignment = 'Left' }
+    $ms = $(if ($Animar) { 220 } else { 1 })
+    $de = $o.Menu.ActualWidth; if ($de -le 0) { $de = $alvo }
+    $an = New-Anim $de $alvo $ms
+    $ease = New-Object Windows.Media.Animation.CubicEase; $ease.EasingMode = 'EaseInOut'; $an.EasingFunction = $ease
+    $an.Add_Completed({
+        $o2 = $script:UI
+        $o2.Conteudo.Width = [double]::NaN; $o2.Conteudo.HorizontalAlignment = 'Stretch'
+        if (-not $script:MenuRecolhido) {
+            $script:W.Resources['MenuTextoVis'] = [Windows.Visibility]::Visible
+            $o2.LogoTextos.Visibility = 'Visible'; $o2.ModoAtualCard.Visibility = 'Visible'
+        }
+    })
+    $o.Menu.BeginAnimation([Windows.FrameworkElement]::WidthProperty, $an)
+    # Recolhido: o nome de cada item aparece ao passar o mouse
+    foreach ($k in @($o.Keys)) {
+        $c = $o[$k]
+        if ($k -like 'Nav*' -and $c -is [Windows.Controls.RadioButton]) {
+            $c.ToolTip = $(if ($Recolher) { [string]$c.Content } else { $null })
+            [Windows.Controls.ToolTipService]::SetInitialShowDelay($c, 250)
+        }
+    }
+}
+$script:UI.BtnMenu.Add_Click({ Set-MenuRecolhido (-not $script:MenuRecolhido) })
+$script:UI.MenuPill.Add_MouseEnter({ $this.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, 'C_1A1D23') })
+$script:UI.MenuPill.Add_MouseLeave({ $this.Background = [Windows.Media.Brushes]::Transparent })
+if ((Get-Config 'menu_recolhido' '0') -eq '1') { Set-MenuRecolhido $true $false }
+# Atalho T (fora de campos de texto)
+$script:W.Add_PreviewKeyDown({
+    if (-not $script:TemaClaroLigado) { return }
+    if ($_.Key -ne 'T' -or [Windows.Input.Keyboard]::Modifiers -ne 'None') { return }
+    $f = [Windows.Input.Keyboard]::FocusedElement
+    if ($f -is [Windows.Controls.Primitives.TextBoxBase] -or $f -is [Windows.Controls.PasswordBox] -or $f -is [Windows.Controls.ComboBox]) { return }
+    $_.Handled = $true
+    Switch-TemaClaroEscuro
+})
+# Os botões de Meu perfil também atualizam o botão do menu
+foreach ($n in @('TemaEscuro', 'TemaClaro')) { $script:UI[$n].Add_Click({ Set-IconesTema $true }) }
+Set-IconesTema $false
+Add-Etapa '07x_tema'
 
 # ================================================================
 #  INICIALIZAÇÃO DO APP
@@ -10988,30 +13046,35 @@ $script:W.Add_SourceInitialized({
 })
 
 # Ícone da janela
-$ico = Join-Path $script:AppDir 'misa.ico'
+$ico = $script:IcoMarca
+if (-not (Test-Path $ico)) { $ico = Join-Path $script:AppDir 'misa.ico' }
 if (Test-Path $ico) { try { $script:W.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $ico)) } catch {} }
-$script:UI.TxtVersao.Text = "versão $($script:Versao)" + $(if ($script:Beta) { ' beta' } else { '' })
-if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) · MODO TESTE"; $script:W.Title = 'Misa Control (modo teste)' }
+Update-MarcaInstalada
+Update-TarefasSemJanela
+$script:UI.TxtVersao.Text = "versão $($script:VersaoNome)" + $(if ($script:Beta) { ' beta' } else { '' })
+if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) · MODO TESTE"; $script:W.Title = 'Cloud Boost (modo teste)' }
 
 # ---------------- Visual RGB do Modo Gamer ----------------
 Set-VisualGamer ($script:TemaAtivo -eq 'gamer')
 
+Add-Etapa 'modulos'
 # ---------------- Estado inicial ----------------
 Set-Splash 'Lendo o estado do Windows...'
 $velho = Join-Path $script:BackupDir 'plano_energia.xml'
 if (Test-Path $velho) { Remove-Item -LiteralPath $velho -Force -ErrorAction SilentlyContinue }
 Write-Log 'INFO' ('Abrindo v' + $script:Versao + $(if (Test-Admin) { ' (administrador)' } else { ' (sem administrador)' }))
-[void](Test-DefinicoesTweaks)
-Save-PlanoOriginal
 Update-EstadoTweaks
+Add-Etapa 'estado_otimizacoes'
+Start-PerfilPc
 try { Repair-Grades $script:W } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
+Add-Etapa 'grades'
 try { Set-LarguraAuto $script:UI.ManutPanel 300 14 } catch {}
 Initialize-RamPente
 Update-Saudacao
 Show-Modo (Get-ModoAtual)
 Show-AutoRam
+Add-Etapa 'estado_tweaks_score'
 Update-Score | Out-Null
-Load-VelHist
 
 Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction Stop).Count } } catch { return @{ N = 0 } } } -Done {
     param($r)
@@ -11021,15 +13084,50 @@ Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction 
 $script:Visitado['PagLimpeza'] = $true
 Start-ScanLimpeza
 
-# Inicialização em cache para as dicas da Misa IA
-try {
-    $script:StartupItens = @{}
-    $i = 0
-    foreach ($it in @(Get-StartupItems)) { $script:StartupItens["s$i"] = $it; $i++ }
-} catch {}
-Start-AnaliseIa
-try { if (Test-Semanal) { [void](Write-ScriptRevisao) } } catch {}
-try { Update-Ganhos; Start-MedirBoot } catch { Write-ErroLog ('Ganhos: ' + $_.Exception.Message) }
+Add-Etapa 'estado'
+# O que não precisa estar pronto antes da janela aparecer fica para logo depois (abre mais rápido e sem engasgo)
+$script:TimerDepoisAbrir = New-Object Windows.Threading.DispatcherTimer
+$script:TimerDepoisAbrir.Interval = [TimeSpan]::FromMilliseconds(1200)
+$script:TimerDepoisAbrir.Add_Tick({
+    $this.Stop()
+    $rel = [Diagnostics.Stopwatch]::StartNew()
+    # Cópias antigas do app que ficaram rodando escondidas (versões antes da 5.4 não terminavam
+    # o processo ao se reiniciar pela bandeja): este é o dono da trava, então qualquer outro é sobra
+    if ($script:Mutex -and -not $script:ModoTeste) {
+        try {
+            $sobras = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction Stop | Where-Object {
+                $_.ProcessId -ne $PID -and [string]$_.CommandLine -match 'MisaControl\.ps1' -and [string]$_.CommandLine -notmatch '-Teste' })
+            foreach ($p in $sobras) { try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop } catch {} }
+            if ($sobras.Count) { Write-Log 'INFO' ('Cópias antigas encerradas: ' + $sobras.Count) }
+        } catch {}
+    }
+    # Coisas que não mudam o que aparece na primeira tela
+    try { [void](Test-DefinicoesTweaks) } catch {}
+    try { Save-PlanoOriginal } catch {}
+    try { Load-VelHist } catch {}
+    # Inicialização em cache para as dicas da Cloud IA
+    try {
+        $script:StartupItens = @{}
+        $i = 0
+        foreach ($it in @(Get-StartupItems)) { $script:StartupItens["s$i"] = $it; $i++ }
+    } catch {}
+    # Windows Update: registra o estado e avisa se as automáticas estão desligadas há muito tempo
+    try {
+        $ultima = $null
+        try { $ultima = (New-Object -ComObject Microsoft.Update.AutoUpdate).Results.LastInstallationSuccessDate } catch {}
+        $pend = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+        $twWu = $script:Tweaks | Where-Object { $_.Id -eq 'wu_desligado' } | Select-Object -First 1
+        $desl = ($twWu -and (Test-Tweak $twWu))
+        $dias = -1
+        if ($ultima -and ([datetime]$ultima).Year -gt 2000) { $dias = [int]((Get-Date) - ([datetime]$ultima).ToLocalTime()).TotalDays }
+        Write-Log 'INFO' ('Windows Update: automáticas ' + $(if ($desl) { 'DESLIGADAS' } else { 'ligadas' }) + ' | última instalação há ' + $dias + ' dias | reinício pendente=' + $pend)
+        if ($desl -and $dias -ge 30) { Show-Toast ('O Windows está há ' + $dias + ' dias sem atualizar. Abra Configurações > Windows Update e clique em Verificar quando puder.') 'aviso' }
+    } catch {}
+    Start-AnaliseIa
+    try { if (Test-Semanal) { [void](Write-ScriptRevisao) } } catch {}
+    try { Update-Ganhos; Start-MedirBoot } catch { Write-ErroLog ('Ganhos: ' + $_.Exception.Message) }
+    Write-Log 'INFO' ('Abertura (depois da janela): {0:N0} ms' -f $rel.Elapsed.TotalMilliseconds)
+})
 
 # Monitor contínuo
 $script:PsMonitor = [powershell]::Create()
@@ -11045,6 +13143,17 @@ $script:TimerJogos.Start()
 # Entrada suave quando a janela aparece; a abertura animada some
 $script:W.Add_ContentRendered({
     $script:SplashSync.Fechar = $true
+    Add-Etapa 'janela_na_tela'
+    $total = ''; try { $total = (' | total desde o processo {0:N0}' -f ((Get-Date) - (Get-Process -Id $PID).StartTime).TotalMilliseconds) } catch {}
+    # Só as partes que demoraram (60 ms ou mais), com quanto cada uma levou
+    $ant = 0.0; $lent = @()
+    foreach ($e in $script:EtapasAbertura) {
+        $pp = $e -split ' '; $ms = [double](($pp[-1]) -replace '[^\d]', '')
+        if (($ms - $ant) -ge 60) { $lent += ('{0} {1:N0}' -f $pp[0], ($ms - $ant)) }
+        $ant = $ms
+    }
+    Write-Log 'INFO' ('Abertura: janela em {0:N0} ms{1} | partes lentas: {2}' -f $ant, $total, ($lent -join ', '))
+    $script:TimerDepoisAbrir.Start()
     $script:UI.Raiz.Opacity = 1
     $tt = New-Object Windows.Media.TranslateTransform
     $script:UI.Raiz.RenderTransform = $tt
@@ -11117,6 +13226,7 @@ $script:W.Add_Closing({
 $script:W.Add_Closed({
     $script:Sync.Run = $false
     try { Save-Ganhos } catch {}
+    try { Save-AmostraHist } catch {}
     $script:TimerUI.Stop()
     try { [void](Stop-Fps) } catch {}
     try { if ($script:Overlay) { $script:Overlay.Close() } } catch {}
@@ -11130,6 +13240,7 @@ if ($script:IniciarNaBandeja) {
     Set-PausaVisual $true
     $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(3000)
     $script:TimerAlivio.Start()
+    $script:TimerDepoisAbrir.Start()
 } else {
     $script:W.Show()
 }

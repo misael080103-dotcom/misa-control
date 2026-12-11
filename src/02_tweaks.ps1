@@ -92,6 +92,7 @@ $script:Tweaks = @(
     @{ Id = 'compressao_mem'; Cat = 'Memória'; Ganho = 'Baixo'; Rec = $false
        Nome = 'Desligar a compressão de memória'
        Desc = 'Com bastante RAM (16 GB ou mais), o Windows não precisa gastar processador comprimindo memória. Com pouca RAM, deixe ligada.'
+       Lento = $true
        Check = { try { -not (Get-MMAgent).MemoryCompression } catch { $false } }
        Apply = { Disable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue }
        Revert = { param($x) Enable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue }
@@ -302,9 +303,11 @@ function Test-TweakReal($t) {
         foreach ($s in @($t.Svc)) {
             if (-not $s) { continue }
             if ($script:SvcIgnorar -contains $s.N) { continue }
-            $svc = Get-Service -Name $s.N -ErrorAction SilentlyContinue
-            if (-not $svc) { continue }
-            if ($svc.StartType.ToString() -ne $s.Start) { return $false }
+            # Lido direto do registro: muito mais rápido que Get-Service, que consulta o gerenciador de serviços
+            $ini = Get-RegValue ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $s.N) 'Start'
+            if ($null -eq $ini) { continue }
+            $tipo = switch ([int]$ini) { 2 { 'Automatic' } 3 { 'Manual' } 4 { 'Disabled' } default { 'Outro' } }
+            if ($tipo -ne $s.Start) { return $false }
             $conferidos++
         }
         return ($conferidos -gt 0)
@@ -314,7 +317,28 @@ function Test-Tweak($t) {
     if (-not $script:Estado.ContainsKey($t.Id)) { $script:Estado[$t.Id] = Test-TweakReal $t }
     return [bool]$script:Estado[$t.Id]
 }
-function Update-EstadoTweaks { $script:Estado = @{}; foreach ($t in $script:Tweaks) { $script:Estado[$t.Id] = Test-TweakReal $t } }
+function Update-EstadoTweaks {
+    $script:Estado = @{}
+    foreach ($t in $script:Tweaks) {
+        # Conferências lentas (CIM): na abertura usa o último valor conhecido e confere de verdade em segundo plano
+        if ($t.Lento -and -not $script:LentosConferidos) {
+            $c = [string](Get-Config ('estado_' + $t.Id) '')
+            if ($c -ne '') { $script:Estado[$t.Id] = ($c -eq '1'); continue }
+        }
+        $script:Estado[$t.Id] = Test-TweakReal $t
+        if ($t.Lento) { Set-Config ('estado_' + $t.Id) $(if ($script:Estado[$t.Id]) { '1' } else { '0' }) }
+    }
+    if (-not $script:LentosConferidos) {
+        $script:LentosConferidos = $true
+        Start-Async -Work { try { return @{ Ok = $true; Comp = [bool](Get-MMAgent).MemoryCompression } } catch { return @{ Ok = $false } } } -Done {
+            param($r)
+            if (-not ($r -and $r.Ok)) { return }
+            $v = -not $r.Comp
+            Set-Config 'estado_compressao_mem' $(if ($v) { '1' } else { '0' })
+            if ($script:Estado['compressao_mem'] -ne $v) { $script:Estado['compressao_mem'] = $v; try { Update-Score | Out-Null } catch {} }
+        }
+    }
+}
 
 # Fotografia do que a otimização mexe (para o diário: antes e depois)
 function Get-EstadoTweak($t) {

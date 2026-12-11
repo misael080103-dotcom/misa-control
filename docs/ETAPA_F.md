@@ -59,3 +59,13 @@ Pedido do usuário: opção para desligar o Windows Update (a regra do roteiro f
 - `wu_drivers`: política `ExcludeWUDriversInQualityUpdate = 1`. Fora do recomendado, reversível.
 - Abertura registra no log: automáticas ligadas/desligadas, dias desde a última instalação e reinício pendente. Com as automáticas desligadas há 30 dias ou mais, aparece um aviso.
 - Não testado no Windows ainda.
+
+## Lançamento: Cloud Boost 1.0 (interno 5.4.3)
+
+Aprovado pelo usuário em 11/12/2026, depois de testar a 5.4.2.
+
+- Nome mostrado: 1.0 (`$script:VersaoNome`). Número interno: 5.4.3, para as atualizações automáticas compararem certo com quem está na 5.x.
+- Pacote de otimização: estado dos serviços lido direto do registro (antes era um Get-Service por serviço); a conferência da compressão de memória (Get-MMAgent, CIM) usa o último valor guardado e confere em segundo plano.
+- Raio do modo Desempenho com amarelo próprio (#F8D24E). O dourado antigo era trocado pela cor de destaque e ficava azul.
+- Publicado na main (versao.json + MisaControl.ps1), no beta com a mesma versão, tag v1.0 e zip `instalador/Cloud-Boost-1.0.zip`.
+- Não testado no Windows: a leitura dos serviços pelo registro e a conferência em segundo plano.

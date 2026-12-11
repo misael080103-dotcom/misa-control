@@ -12,8 +12,10 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.4.2'
-$script:Beta = $true
+$script:Versao = '5.4.3'
+# Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
+$script:VersaoNome = '1.0'
+$script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -1040,6 +1042,7 @@ $script:Tweaks = @(
     @{ Id = 'compressao_mem'; Cat = 'Memória'; Ganho = 'Baixo'; Rec = $false
        Nome = 'Desligar a compressão de memória'
        Desc = 'Com bastante RAM (16 GB ou mais), o Windows não precisa gastar processador comprimindo memória. Com pouca RAM, deixe ligada.'
+       Lento = $true
        Check = { try { -not (Get-MMAgent).MemoryCompression } catch { $false } }
        Apply = { Disable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue }
        Revert = { param($x) Enable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue }
@@ -1250,9 +1253,11 @@ function Test-TweakReal($t) {
         foreach ($s in @($t.Svc)) {
             if (-not $s) { continue }
             if ($script:SvcIgnorar -contains $s.N) { continue }
-            $svc = Get-Service -Name $s.N -ErrorAction SilentlyContinue
-            if (-not $svc) { continue }
-            if ($svc.StartType.ToString() -ne $s.Start) { return $false }
+            # Lido direto do registro: muito mais rápido que Get-Service, que consulta o gerenciador de serviços
+            $ini = Get-RegValue ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $s.N) 'Start'
+            if ($null -eq $ini) { continue }
+            $tipo = switch ([int]$ini) { 2 { 'Automatic' } 3 { 'Manual' } 4 { 'Disabled' } default { 'Outro' } }
+            if ($tipo -ne $s.Start) { return $false }
             $conferidos++
         }
         return ($conferidos -gt 0)
@@ -1262,7 +1267,28 @@ function Test-Tweak($t) {
     if (-not $script:Estado.ContainsKey($t.Id)) { $script:Estado[$t.Id] = Test-TweakReal $t }
     return [bool]$script:Estado[$t.Id]
 }
-function Update-EstadoTweaks { $script:Estado = @{}; foreach ($t in $script:Tweaks) { $script:Estado[$t.Id] = Test-TweakReal $t } }
+function Update-EstadoTweaks {
+    $script:Estado = @{}
+    foreach ($t in $script:Tweaks) {
+        # Conferências lentas (CIM): na abertura usa o último valor conhecido e confere de verdade em segundo plano
+        if ($t.Lento -and -not $script:LentosConferidos) {
+            $c = [string](Get-Config ('estado_' + $t.Id) '')
+            if ($c -ne '') { $script:Estado[$t.Id] = ($c -eq '1'); continue }
+        }
+        $script:Estado[$t.Id] = Test-TweakReal $t
+        if ($t.Lento) { Set-Config ('estado_' + $t.Id) $(if ($script:Estado[$t.Id]) { '1' } else { '0' }) }
+    }
+    if (-not $script:LentosConferidos) {
+        $script:LentosConferidos = $true
+        Start-Async -Work { try { return @{ Ok = $true; Comp = [bool](Get-MMAgent).MemoryCompression } } catch { return @{ Ok = $false } } } -Done {
+            param($r)
+            if (-not ($r -and $r.Ok)) { return }
+            $v = -not $r.Comp
+            Set-Config 'estado_compressao_mem' $(if ($v) { '1' } else { '0' })
+            if ($script:Estado['compressao_mem'] -ne $v) { $script:Estado['compressao_mem'] = $v; try { Update-Score | Out-Null } catch {} }
+        }
+    }
+}
 
 # Fotografia do que a otimização mexe (para o diário: antes e depois)
 function Get-EstadoTweak($t) {
@@ -2391,7 +2417,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               </RadioButton>
               <RadioButton x:Name="ModoDesempenho" Style="{StaticResource Modo}" Tag="desempenho">
                 <StackPanel>
-                  <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#E5B256"/>
+                  <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#F8D24E"/>
                   <TextBlock Text="Desempenho" FontSize="15" FontWeight="SemiBold" Margin="0,9,0,3"/>
                   <TextBlock Text="Processador sempre pronto. Ideal na tomada." FontSize="11.5" Foreground="#8B93A1" TextWrapping="Wrap"/>
                 </StackPanel>
@@ -10238,7 +10264,7 @@ $script:WorkAtualizar = {
 
 function Update-TextoAtualizacao([string]$Extra = '') {
     $o = $script:UI
-    $o.TxtAtuTitulo.Text = "Cloud Boost $($script:Versao)"
+    $o.TxtAtuTitulo.Text = "Cloud Boost $($script:VersaoNome)"
     $canal = Get-CanalAtualizacao
     if (-not $canal) {
         $o.TxtAtuInfo.Text = 'A atualização automática chega na próxima versão. Até lá, as versões novas vêm pelo instalador.'
@@ -10280,7 +10306,7 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
         }
         if (-not $r.Nova) {
             Update-TextoAtualizacao
-            if ($script:AtuManual) { Show-Toast "Você já está na versão mais nova ($($script:Versao))." }
+            if ($script:AtuManual) { Show-Toast "Você já está na versão mais nova ($($script:VersaoNome))." }
             return
         }
         if (-not $r.Aplicada) {
@@ -10350,7 +10376,7 @@ if ($feita) {
     $pp = $feita.Split('|', 2)
     if ($pp[0] -eq $script:Versao) {
         $nt = ''; if ($pp.Count -gt 1) { $nt = $pp[1].Trim() }
-        Show-CartaoAtu 'ATUALIZADO' ("Agora você está no Cloud Boost $($script:Versao)") $(if ($nt) { 'O que mudou: ' + $nt } else { 'Tudo pronto.' }) $false
+        Show-CartaoAtu 'ATUALIZADO' ("Agora você está no Cloud Boost $($script:VersaoNome)") $(if ($nt) { 'O que mudou: ' + $nt } else { 'Tudo pronto.' }) $false
         Write-Log 'INFO' ('Atualizado para ' + $script:Versao)
     }
 }
@@ -13025,7 +13051,7 @@ if (-not (Test-Path $ico)) { $ico = Join-Path $script:AppDir 'misa.ico' }
 if (Test-Path $ico) { try { $script:W.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $ico)) } catch {} }
 Update-MarcaInstalada
 Update-TarefasSemJanela
-$script:UI.TxtVersao.Text = "versão $($script:Versao)" + $(if ($script:Beta) { ' beta' } else { '' })
+$script:UI.TxtVersao.Text = "versão $($script:VersaoNome)" + $(if ($script:Beta) { ' beta' } else { '' })
 if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) · MODO TESTE"; $script:W.Title = 'Cloud Boost (modo teste)' }
 
 # ---------------- Visual RGB do Modo Gamer ----------------

@@ -53,7 +53,7 @@ $script:WorkAtualizar = {
 
 function Update-TextoAtualizacao([string]$Extra = '') {
     $o = $script:UI
-    $o.TxtAtuTitulo.Text = "Cloud Boost $($script:Versao)"
+    $o.TxtAtuTitulo.Text = "Cloud Boost $($script:VersaoNome)"
     $canal = Get-CanalAtualizacao
     if (-not $canal) {
         $o.TxtAtuInfo.Text = 'A atualização automática chega na próxima versão. Até lá, as versões novas vêm pelo instalador.'
@@ -95,7 +95,7 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
         }
         if (-not $r.Nova) {
             Update-TextoAtualizacao
-            if ($script:AtuManual) { Show-Toast "Você já está na versão mais nova ($($script:Versao))." }
+            if ($script:AtuManual) { Show-Toast "Você já está na versão mais nova ($($script:VersaoNome))." }
             return
         }
         if (-not $r.Aplicada) {
@@ -165,7 +165,7 @@ if ($feita) {
     $pp = $feita.Split('|', 2)
     if ($pp[0] -eq $script:Versao) {
         $nt = ''; if ($pp.Count -gt 1) { $nt = $pp[1].Trim() }
-        Show-CartaoAtu 'ATUALIZADO' ("Agora você está no Cloud Boost $($script:Versao)") $(if ($nt) { 'O que mudou: ' + $nt } else { 'Tudo pronto.' }) $false
+        Show-CartaoAtu 'ATUALIZADO' ("Agora você está no Cloud Boost $($script:VersaoNome)") $(if ($nt) { 'O que mudou: ' + $nt } else { 'Tudo pronto.' }) $false
         Write-Log 'INFO' ('Atualizado para ' + $script:Versao)
     }
 }
