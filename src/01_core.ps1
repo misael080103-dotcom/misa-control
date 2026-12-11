@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.5.0'
+$script:Versao = '5.5.1'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
 $script:VersaoNome = '1.1'
 $script:Beta = $true
@@ -103,8 +103,10 @@ function Get-VisualDoModo([string]$Modo) {
 $v0 = Get-VisualDoModo $script:Modo
 $script:TemaAtivo = $v0[0]; $script:DestaqueAtivo = $v0[1]
 
+# Estilo do app: 'apple' (Liquid Glass, cinzas do macOS e cores do sistema) ou 'classico' (o visual até a 1.0)
+$script:Estilo = [string](Get-Config 'estilo' 'apple'); if ($script:Estilo -notin @('apple', 'classico')) { $script:Estilo = 'apple' }
 $script:Destaques = @{
-    cloud     = @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF')
+    cloud     = $(if ($script:Estilo -eq 'apple') { @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF') } else { @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F') })
     ouro      = @('D9A441', 'E5B256', 'F2C46A', 'C98E2C', '17140E')
     ciano     = @('22C3DD', '4FD4EA', '6FE3F5', '1495AE', '04161A')
     esmeralda = @('2FC97D', '52D894', '74E6AB', '1F9A5E', '04170D')
@@ -152,7 +154,8 @@ function Mix-Cor([string]$A, [string]$B, [double]$t) {
 }
 function Initialize-Tema {
     $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['cloud'] }
-    $card = '2C2C2E'; $base = $script:MapaApple
+    $card = '16191E'; $base = @{}
+    if ($script:Estilo -eq 'apple') { $card = '2C2C2E'; $base = $script:MapaApple }
     if ($script:TemaAtivo -eq 'claro') { $card = 'FFFFFF'; $base = $script:MapaClaro }
     if ($script:TemaAtivo -eq 'gamer') { $card = '12101F'; $base = $script:MapaGamer }
     $k = 1.0; if ($script:TemaAtivo -eq 'claro') { $k = 1.25 }
@@ -170,7 +173,7 @@ function Initialize-Tema {
     $m['5A4A26'] = Mix-Cor $d[0] $card (0.42 * $k)
     # Fundo levemente tingido com a cor do modo (a interface inteira "veste" a cor)
     if ($script:TemaAtivo -ne 'gamer') {
-        $tinta = 0.0; if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
+        $tinta = $(if ($script:Estilo -eq 'apple') { 0.0 } else { 0.045 }); if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
         foreach ($chave in $script:MapaGamer.Keys) {
             $alvo = $chave; if ($m.ContainsKey($chave)) { $alvo = $m[$chave] }
             $m[$chave] = Mix-Cor $d[0] $alvo $tinta
@@ -507,6 +510,18 @@ namespace Misa {
       }
       Ultimo = sb.ToString();
       return ok;
+    }
+  }
+  // Janela no estilo Apple: barra de título escura e material translúcido do Windows 11 (Mica)
+  public static class Vidro {
+    [StructLayout(LayoutKind.Sequential)] public struct Margens { public int L, R, T, B; }
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);
+    [DllImport("dwmapi.dll")] static extern int DwmExtendFrameIntoClientArea(IntPtr h, ref Margens m);
+    public static bool TituloEscuro(IntPtr h) { int v = 1; return DwmSetWindowAttribute(h, 20, ref v, 4) == 0; }
+    public static bool Mica(IntPtr h, int tipo) {
+      Margens m = new Margens(); m.L = -1; m.R = -1; m.T = -1; m.B = -1;
+      if (DwmExtendFrameIntoClientArea(h, ref m) != 0) return false;
+      int v = tipo; return DwmSetWindowAttribute(h, 38, ref v, 4) == 0;
     }
   }
 }

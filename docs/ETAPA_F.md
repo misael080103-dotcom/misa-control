@@ -77,3 +77,14 @@ Aprovado pelo usuário em 11/12/2026, depois de testar a 5.4.2.
 - Rede > Perda de pacotes: 150 pacotes a 15/s sem esperar resposta (ritmo de jogo); perda, atrasados (> máx(100 ms, 2,5× mediana)), ping médio, jitter e uma barra por pacote. "Onde está a perda?": descobre os saltos por TTL e testa todos juntos em 20 rodadas; perda real = começa num salto e continua (≥ 5%) até o fim.
 - Otimização: transição de página mais curta (14 px, 280 ms; cascata de 30 ms), conteúdo carrega 300 ms depois (antes 460); Restauração só remonta a lista se o diário mudou.
 - Não testado no Windows.
+
+## 1.1 beta (interno 5.5.1): Liquid Glass
+
+Base: o novo visual da Apple de 2025 (Liquid Glass, macOS Tahoe 26): barra lateral de vidro flutuando sobre o conteúdo, controles em cápsula, cantos concêntricos, efeito de borda na rolagem.
+
+- Estilo escolhível (config `estilo`: `apple` padrão, `classico`), chave em Meu perfil > "Visual Apple (Liquid Glass)"; o app reabre para trocar.
+- Apple: barra lateral solta (margem 10, cantos 18, filete de luz, sombra); janela com Mica (DWMWA_SYSTEMBACKDROP_TYPE = 2, só build 22621+) e fundo do tema a 84%; barra de título escura (DWMWA_USE_IMMERSIVE_DARK_MODE) nos dois estilos. Se o Windows recusar o Mica, fica o fundo sólido (registrado no log).
+- Botões em cápsula (cantos 18, Boost 24), cartões com cantos 20, título 34, rótulos em "Primeira maiúscula" e semibold 12, faixa de borda no topo da rolagem.
+- Nome da versão no manifesto (`nome`): o aviso no Painel mostra "1.1 beta", não o número interno.
+- Otimização: tirados 6 efeitos de brilho borrado (Boost, pontuação, anéis do Monitor, velocímetro), que redesenhavam a cada quadro.
+- Não testado no Windows.

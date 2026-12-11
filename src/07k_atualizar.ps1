@@ -34,6 +34,8 @@ $script:WorkAtualizar = {
         $nova = [string]$m.versao
         if (-not $nova -or ([version]$nova -le [version]$a.Versao)) { return $r }
         $r.Nova = $nova; $r.Notas = [string]$m.notas
+        # Nome mostrado para as pessoas (o número interno serve só para comparar versões)
+        $r.Nome = $(if ($m.nome) { [string]$m.nome } else { $nova })
         if ($a.SoVer) { return $r }
         # Baixa para um arquivo temporário e confere antes de trocar
         $tmp = Join-Path $env:TEMP ('MisaControl_' + $nova + '.ps1')
@@ -87,10 +89,10 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
         $script:UI.BtnAtualizar.IsEnabled = $true
         if (-not $r -or $r.Erro) {
             $msg = 'Não consegui verificar agora (sem internet?).'
-            if ($r -and $r.Erro) { Write-ErroLog ('Atualização: ' + $r.Erro); if ($r.Nova) { $msg = "Achei a versão $($r.Nova), mas $($r.Erro). Nada foi trocado." } }
+            if ($r -and $r.Erro) { Write-ErroLog ('Atualização: ' + $r.Erro); if ($r.Nova) { $msg = "Achei a versão $($r.Nome), mas $($r.Erro). Nada foi trocado." } }
             Update-TextoAtualizacao $msg
             if ($script:AtuManual) { Show-Toast $msg 'aviso' }
-            if ($script:AtuDisponivel) { Show-AtuDisponivel $script:AtuDisponivel $script:AtuNotas; $script:UI.AtuTexto.Text = $msg }
+            if ($script:AtuDisponivel) { Show-AtuDisponivel $(if ($script:AtuNome) { $script:AtuNome } else { $script:AtuDisponivel }) $script:AtuNotas; $script:UI.AtuTexto.Text = $msg }
             return
         }
         if (-not $r.Nova) {
@@ -100,15 +102,15 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
         }
         if (-not $r.Aplicada) {
             # Só procurou: avisa no Painel com o botão de instalar
-            $script:AtuDisponivel = $r.Nova; $script:AtuNotas = $r.Notas
-            Update-TextoAtualizacao "Versão $($r.Nova) disponível. Instale pelo aviso no Painel."
-            Show-AtuDisponivel $r.Nova $r.Notas
+            $script:AtuDisponivel = $r.Nova; $script:AtuNotas = $r.Notas; $script:AtuNome = $r.Nome
+            Update-TextoAtualizacao "Versão $($r.Nome) disponível. Instale pelo aviso no Painel."
+            Show-AtuDisponivel $r.Nome $r.Notas
             if ($script:AtuManual -and $script:PaginaAtual -ne 'PagPainel') { $script:UI.NavPainel.IsChecked = $true }
             return
         }
         Write-Historico 'Atualização instalada' ("{0} -> {1}" -f $script:Versao, $r.Nova)
         Write-Log 'INFO' ('Atualização baixada e conferida: ' + $script:Versao + ' -> ' + $r.Nova)
-        Update-TextoAtualizacao "Versão $($r.Nova) instalada. Ela começa a valer quando o Cloud Boost reiniciar."
+        Update-TextoAtualizacao "Versão $($r.Nome) instalada. Ela começa a valer quando o Cloud Boost reiniciar."
         # Depois de reiniciar, o Painel mostra o que mudou
         Set-Config 'atu_feita' ($r.Nova + '|' + ([string]$r.Notas -replace '[\r\n|]+', ' '))
         $script:AtuPendente = $r.Nova
@@ -141,7 +143,7 @@ function Show-CartaoAtu([string]$Rotulo, [string]$Titulo, [string]$Texto, [bool]
 function Show-AtuDisponivel([string]$Nova, [string]$Notas) {
     $txt = 'Instala em poucos segundos e o app reabre sozinho. Seus ajustes continuam iguais.'
     if ($Notas) { $txt = 'O que muda: ' + $Notas }
-    Show-CartaoAtu 'NOVA ATUALIZAÇÃO' ("Cloud Boost $Nova disponível") $txt $true
+    Show-CartaoAtu 'Nova atualização' ("Cloud Boost $Nova disponível") $txt $true
     $script:UI.BtnAtuAgora.Content = 'Atualizar agora'; $script:UI.BtnAtuAgora.IsEnabled = $true
 }
 $script:UI.BtnAtuAgora.Add_Click({
@@ -165,7 +167,7 @@ if ($feita) {
     $pp = $feita.Split('|', 2)
     if ($pp[0] -eq $script:Versao) {
         $nt = ''; if ($pp.Count -gt 1) { $nt = $pp[1].Trim() }
-        Show-CartaoAtu 'ATUALIZADO' ("Agora você está no Cloud Boost $($script:VersaoNome)") $(if ($nt) { 'O que mudou: ' + $nt } else { 'Tudo pronto.' }) $false
+        Show-CartaoAtu 'Atualizado' ("Agora você está no Cloud Boost $($script:VersaoNome)") $(if ($nt) { 'O que mudou: ' + $nt } else { 'Tudo pronto.' }) $false
         Write-Log 'INFO' ('Atualizado para ' + $script:Versao)
     }
 }

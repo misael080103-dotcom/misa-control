@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.5.0'
+$script:Versao = '5.5.1'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
 $script:VersaoNome = '1.1'
 $script:Beta = $true
@@ -103,8 +103,10 @@ function Get-VisualDoModo([string]$Modo) {
 $v0 = Get-VisualDoModo $script:Modo
 $script:TemaAtivo = $v0[0]; $script:DestaqueAtivo = $v0[1]
 
+# Estilo do app: 'apple' (Liquid Glass, cinzas do macOS e cores do sistema) ou 'classico' (o visual até a 1.0)
+$script:Estilo = [string](Get-Config 'estilo' 'apple'); if ($script:Estilo -notin @('apple', 'classico')) { $script:Estilo = 'apple' }
 $script:Destaques = @{
-    cloud     = @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF')
+    cloud     = $(if ($script:Estilo -eq 'apple') { @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF') } else { @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F') })
     ouro      = @('D9A441', 'E5B256', 'F2C46A', 'C98E2C', '17140E')
     ciano     = @('22C3DD', '4FD4EA', '6FE3F5', '1495AE', '04161A')
     esmeralda = @('2FC97D', '52D894', '74E6AB', '1F9A5E', '04170D')
@@ -152,7 +154,8 @@ function Mix-Cor([string]$A, [string]$B, [double]$t) {
 }
 function Initialize-Tema {
     $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['cloud'] }
-    $card = '2C2C2E'; $base = $script:MapaApple
+    $card = '16191E'; $base = @{}
+    if ($script:Estilo -eq 'apple') { $card = '2C2C2E'; $base = $script:MapaApple }
     if ($script:TemaAtivo -eq 'claro') { $card = 'FFFFFF'; $base = $script:MapaClaro }
     if ($script:TemaAtivo -eq 'gamer') { $card = '12101F'; $base = $script:MapaGamer }
     $k = 1.0; if ($script:TemaAtivo -eq 'claro') { $k = 1.25 }
@@ -170,7 +173,7 @@ function Initialize-Tema {
     $m['5A4A26'] = Mix-Cor $d[0] $card (0.42 * $k)
     # Fundo levemente tingido com a cor do modo (a interface inteira "veste" a cor)
     if ($script:TemaAtivo -ne 'gamer') {
-        $tinta = 0.0; if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
+        $tinta = $(if ($script:Estilo -eq 'apple') { 0.0 } else { 0.045 }); if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
         foreach ($chave in $script:MapaGamer.Keys) {
             $alvo = $chave; if ($m.ContainsKey($chave)) { $alvo = $m[$chave] }
             $m[$chave] = Mix-Cor $d[0] $alvo $tinta
@@ -507,6 +510,18 @@ namespace Misa {
       }
       Ultimo = sb.ToString();
       return ok;
+    }
+  }
+  // Janela no estilo Apple: barra de título escura e material translúcido do Windows 11 (Mica)
+  public static class Vidro {
+    [StructLayout(LayoutKind.Sequential)] public struct Margens { public int L, R, T, B; }
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);
+    [DllImport("dwmapi.dll")] static extern int DwmExtendFrameIntoClientArea(IntPtr h, ref Margens m);
+    public static bool TituloEscuro(IntPtr h) { int v = 1; return DwmSetWindowAttribute(h, 20, ref v, 4) == 0; }
+    public static bool Mica(IntPtr h, int tipo) {
+      Margens m = new Margens(); m.L = -1; m.R = -1; m.T = -1; m.B = -1;
+      if (DwmExtendFrameIntoClientArea(h, ref m) != 0) return false;
+      int v = tipo; return DwmSetWindowAttribute(h, 38, ref v, 4) == 0;
     }
   }
 }
@@ -1822,13 +1837,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
       <Setter Property="Background" Value="#16191E"/>
       <Setter Property="BorderBrush" Value="#23272F"/>
       <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="CornerRadius" Value="16"/>
+      <Setter Property="CornerRadius" Value="20"/>
       <Setter Property="Padding" Value="22"/>
       <Setter Property="Margin" Value="0,0,0,14"/>
     </Style>
     <Style x:Key="Titulo" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI"/>
-      <Setter Property="FontSize" Value="32"/>
+      <Setter Property="FontSize" Value="34"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="#F6F7F9"/>
     </Style>
@@ -1841,8 +1856,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
       <Setter Property="HorizontalAlignment" Value="Left"/>
     </Style>
     <Style x:Key="Rotulo" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="11"/>
-      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Foreground" Value="#7D8594"/>
     </Style>
     <Style x:Key="Secao" TargetType="TextBlock">
@@ -1865,7 +1880,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="0" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                    BorderThickness="0" CornerRadius="18" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -1889,7 +1904,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="b" Background="{StaticResource Ouro}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+            <Border x:Name="b" Background="{StaticResource Ouro}" CornerRadius="18" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -1911,24 +1926,18 @@ $script:XamlTexto = Convert-XamlDinamico @'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Grid>
-              <Border x:Name="brilho" CornerRadius="16" Background="{StaticResource Ouro}" Opacity="0" Margin="4,8,4,-4">
-                <Border.Effect><BlurEffect Radius="18"/></Border.Effect>
-              </Border>
-              <Border x:Name="b" Background="{StaticResource Ouro}" CornerRadius="16" Padding="{TemplateBinding Padding}" BorderBrush="#5AFFFFFF" BorderThickness="0">
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
-            </Grid>
+            <Border x:Name="b" Background="{StaticResource Ouro}" CornerRadius="24" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="brilho" Property="Opacity" Value="0.12"/>
+                <Setter TargetName="b" Property="Opacity" Value="0.9"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="b" Property="Opacity" Value="0.85"/>
+                <Setter TargetName="b" Property="Opacity" Value="0.78"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="b" Property="Opacity" Value="0.45"/>
-                <Setter TargetName="brilho" Property="Opacity" Value="0"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2222,9 +2231,12 @@ $script:XamlTexto = Convert-XamlDinamico @'
       <ColumnDefinition Width="Auto"/>
       <ColumnDefinition Width="*"/>
     </Grid.ColumnDefinitions>
+    <Rectangle x:Name="FundoJanela" Grid.ColumnSpan="2" Fill="#0E1013" IsHitTestVisible="False"/>
 
     <!-- ================= MENU LATERAL ================= -->
-    <Border x:Name="Menu" Width="256" Background="#121418" BorderBrush="#1D2026" BorderThickness="0,0,1,0">
+    <Border x:Name="Menu" Width="256" Background="Transparent" BorderBrush="#1D2026" BorderThickness="0,0,1,0">
+      <Grid>
+      <Border x:Name="MenuFundo" Background="#121418" IsHitTestVisible="False"/>
       <DockPanel>
         <Grid x:Name="LogoArea" DockPanel.Dock="Top" Margin="17,24,17,20" Background="Transparent" Cursor="Hand" ToolTip="Voltar ao Painel">
           <Grid.ColumnDefinitions>
@@ -2261,7 +2273,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <StackPanel>
-              <TextBlock Text="MODO ATUAL" Style="{StaticResource Rotulo}"/>
+              <TextBlock Text="Modo atual" Style="{StaticResource Rotulo}"/>
               <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                 <Grid Width="9" Height="9" VerticalAlignment="Center" Margin="0,0,8,0">
                   <Ellipse x:Name="DotHalo" Width="9" Height="9" Fill="{Binding Fill, ElementName=DotModo}" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
@@ -2287,19 +2299,19 @@ $script:XamlTexto = Convert-XamlDinamico @'
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel>
-            <TextBlock Text="PRINCIPAL" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,2,0,6"/>
+            <TextBlock Text="Principal" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,2,0,6"/>
             <RadioButton x:Name="NavPainel" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Painel" IsChecked="True"/>
             <RadioButton x:Name="NavPC" Style="{StaticResource Nav}" Tag="&#xE7F4;" Content="Meu PC e Check-up"/>
             <RadioButton x:Name="NavRaioX" Style="{StaticResource Nav}" Tag="&#xE721;" Content="Raio-X do PC"/>
             <RadioButton x:Name="NavIA" Visibility="Collapsed" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Cloud IA"/>
             <RadioButton x:Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Monitor em tempo real"/>
-            <TextBlock Text="OTIMIZAR" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
+            <TextBlock Text="Otimizar" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Otimizações"/>
             <RadioButton x:Name="NavStartup" Style="{StaticResource Nav}" Tag="&#xE7E8;" Content="Inicialização"/>
             <RadioButton x:Name="NavBloat" Style="{StaticResource Nav}" Tag="&#xE74D;" Content="Apps desnecessários"/>
             <RadioButton x:Name="NavPrio" Style="{StaticResource Nav}" Tag="&#xE8CB;" Content="Prioridade de programas"/>
             <RadioButton x:Name="NavJogos" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="Jogos"/>
-            <TextBlock Text="FERRAMENTAS" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
+            <TextBlock Text="Ferramentas" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavLimpeza" Style="{StaticResource Nav}" Tag="&#xEA99;" Content="Limpeza"/>
             <RadioButton x:Name="NavManut" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Manutenção"/>
             <RadioButton x:Name="NavDrivers" Style="{StaticResource Nav}" Tag="&#xE964;" Content="Drivers"/>
@@ -2308,13 +2320,14 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavHistDes" Style="{StaticResource Nav}" Tag="&#xE9D2;" Content="Histórico de desempenho"/>
             <RadioButton x:Name="NavVelocidade" Style="{StaticResource Nav}" Tag="&#xEC4A;" Content="Teste de velocidade"/>
             <RadioButton x:Name="NavRede" Style="{StaticResource Nav}" Tag="&#xE774;" Content="Rede e ping"/>
-            <TextBlock Text="SISTEMA" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
+            <TextBlock Text="Sistema" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavPerfis" Style="{StaticResource Nav}" Tag="&#xE77B;" Content="Meu perfil"/>
             <RadioButton x:Name="NavFormatacao" Style="{StaticResource Nav}" Tag="&#xE7B8;" Content="Formatação guiada"/>
             <RadioButton x:Name="NavRestaurar" Style="{StaticResource Nav}" Tag="&#xE81C;" Content="Restauração"/>
           </StackPanel>
         </ScrollViewer>
       </DockPanel>
+      </Grid>
     </Border>
 
     <!-- ================= CONTEÚDO ================= -->
@@ -2324,6 +2337,14 @@ $script:XamlTexto = Convert-XamlDinamico @'
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
+      <Rectangle x:Name="BordaRolagem" Panel.ZIndex="5" Height="26" VerticalAlignment="Top" Margin="0,0,14,0" Fill="#0E1013" IsHitTestVisible="False" Visibility="Collapsed">
+        <Rectangle.OpacityMask>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FF000000" Offset="0"/>
+            <GradientStop Color="#00000000" Offset="1"/>
+          </LinearGradientBrush>
+        </Rectangle.OpacityMask>
+      </Rectangle>
       <ScrollViewer x:Name="Rolagem" VerticalScrollBarVisibility="Auto">
         <Grid Margin="40,32,40,12">
 
@@ -2361,7 +2382,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="22" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,20,0" VerticalAlignment="Center">
-                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="Cloud IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="IaTexto" Text="" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -2380,7 +2401,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock x:Name="AtuIcone" Text="&#xE896;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#FEFEFE" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock x:Name="AtuRotulo" Text="ATUALIZAÇÃO" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
+                  <TextBlock x:Name="AtuRotulo" Text="Atualização" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
                   <TextBlock x:Name="AtuTitulo" Text="" FontSize="14.5" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="AtuTexto" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
                 </StackPanel>
@@ -2398,7 +2419,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock x:Name="SugIcone" Text="&#xE945;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#5AA9F0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Text="SUGESTÃO DA CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
+                  <TextBlock Text="Sugestão da Cloud IA" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
                   <TextBlock x:Name="SugTitulo" Text="" FontSize="14.5" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/>
                   <TextBlock x:Name="SugTexto" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
                 </StackPanel>
@@ -2410,7 +2431,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               </Grid>
             </Border>
 
-            <TextBlock Text="MODO DE DESEMPENHO" Style="{StaticResource Rotulo}" Margin="2,0,0,10"/>
+            <TextBlock Text="Modo de desempenho" Style="{StaticResource Rotulo}" Margin="2,0,0,10"/>
             <UniformGrid Columns="5" Margin="0,0,-12,18">
               <RadioButton x:Name="ModoEconomia" Style="{StaticResource Modo}" Tag="economia">
                 <StackPanel>
@@ -2464,7 +2485,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <Grid Width="200" Height="200">
                     <Ellipse Stroke="#20242B" StrokeThickness="14"/>
                     <Path x:Name="ArcoScore" Stroke="#D9A441" StrokeThickness="14" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
-                      <Path.Effect><DropShadowEffect x:Name="BrilhoScore" BlurRadius="18" ShadowDepth="0" Opacity="0.45" Color="#D9A441"/></Path.Effect>
+                      
                     </Path>
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                       <TextBlock x:Name="TxtScore" Text="0" FontSize="54" FontWeight="Bold" HorizontalAlignment="Center"/>
@@ -2472,7 +2493,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     </StackPanel>
                   </Grid>
                   <StackPanel Grid.Column="1" Margin="30,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="PONTUAÇÃO DO PC" Style="{StaticResource Rotulo}" Cursor="Help" ToolTip="Como funciona: de 0 a 100, é a parte das otimizações recomendadas para ESTE PC que está ligada. Ex.: 21 de 21 ligadas = 100. As que não servem para o seu hardware, as opcionais e as que o Windows bloqueia não contam. Não mede velocidade: para medir, use o Benchmark."/>
+                    <TextBlock Text="Pontuação do PC" Style="{StaticResource Rotulo}" Cursor="Help" ToolTip="Como funciona: de 0 a 100, é a parte das otimizações recomendadas para ESTE PC que está ligada. Ex.: 21 de 21 ligadas = 100. As que não servem para o seu hardware, as opcionais e as que o Windows bloqueia não contam. Não mede velocidade: para medir, use o Benchmark."/>
                     <TextBlock x:Name="TxtScoreTitulo" Text="" FontSize="22" FontWeight="SemiBold" Margin="0,6,0,4" TextWrapping="Wrap"/>
                     <TextBlock x:Name="TxtScoreInfo" Text="" Foreground="#8B93A1" FontSize="13" TextWrapping="Wrap"/>
                     <Button x:Name="BtnBoost" Style="{StaticResource BtnBoost}" FontSize="15.5" Padding="30,13" Margin="0,20,0,0" HorizontalAlignment="Left">
@@ -2489,7 +2510,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <StackPanel>
                   <DockPanel>
                     <CheckBox x:Name="ChkAutoRam" DockPanel.Dock="Right" Style="{StaticResource Toggle}" ToolTip="Liberar memória sozinho quando passar de 85%"/>
-                    <TextBlock Text="MEMÓRIA RAM" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+                    <TextBlock Text="Memória RAM" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
                   </DockPanel>
                   <Grid Margin="0,6,0,0">
                     <TextBlock x:Name="TxtRam" Text="..." FontSize="34" FontWeight="Bold" VerticalAlignment="Center"/>
@@ -2508,7 +2529,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <DockPanel>
                   <Button x:Name="BtnIrLimpeza" DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Limpar ›" VerticalAlignment="Center"/>
                   <StackPanel>
-                    <TextBlock Text="PARA LIMPAR" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Text="Para limpar" Style="{StaticResource Rotulo}"/>
                     <TextBlock x:Name="TxtLixo" Text="..." FontSize="22" FontWeight="Bold" Margin="0,5,0,0"/>
                   </StackPanel>
                 </DockPanel>
@@ -2517,7 +2538,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <DockPanel>
                   <Button x:Name="BtnCriarPonto" DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Criar ponto ›" VerticalAlignment="Center"/>
                   <StackPanel>
-                    <TextBlock Text="RESTAURAÇÃO" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Text="Restauração" Style="{StaticResource Rotulo}"/>
                     <TextBlock x:Name="TxtPontos" Text="..." FontSize="22" FontWeight="Bold" Margin="0,5,0,0"/>
                   </StackPanel>
                 </DockPanel>
@@ -2526,7 +2547,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <DockPanel>
                   <Button x:Name="BtnIrVelocidade" DockPanel.Dock="Right" Style="{StaticResource BtnLink}" Content="Testar ›" VerticalAlignment="Center"/>
                   <StackPanel>
-                    <TextBlock Text="INTERNET" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Text="Internet" Style="{StaticResource Rotulo}"/>
                     <TextBlock x:Name="TxtNet" Text="Ainda não testada" FontSize="15" FontWeight="SemiBold" Margin="0,7,0,0" TextTrimming="CharacterEllipsis"/>
                   </StackPanel>
                 </DockPanel>
@@ -2536,27 +2557,27 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <Border Style="{StaticResource Card}" Padding="24,18">
               <UniformGrid Columns="6">
                 <StackPanel>
-                  <TextBlock Text="PROCESSADOR" Style="{StaticResource Rotulo}"/>
+                  <TextBlock Text="Processador" Style="{StaticResource Rotulo}"/>
                   <TextBlock x:Name="PnCpu" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 </StackPanel>
                 <StackPanel>
-                  <TextBlock Text="FREQUÊNCIA" Style="{StaticResource Rotulo}"/>
+                  <TextBlock Text="Frequência" Style="{StaticResource Rotulo}"/>
                   <TextBlock x:Name="PnClock" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 </StackPanel>
                 <StackPanel>
-                  <TextBlock Text="DISCO" Style="{StaticResource Rotulo}"/>
+                  <TextBlock Text="Disco" Style="{StaticResource Rotulo}"/>
                   <TextBlock x:Name="PnDisco" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 </StackPanel>
                 <StackPanel>
-                  <TextBlock Text="VÍDEO" Style="{StaticResource Rotulo}"/>
+                  <TextBlock Text="Vídeo" Style="{StaticResource Rotulo}"/>
                   <TextBlock x:Name="PnGpu" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 </StackPanel>
                 <StackPanel>
-                  <TextBlock Text="ENERGIA" Style="{StaticResource Rotulo}"/>
+                  <TextBlock Text="Energia" Style="{StaticResource Rotulo}"/>
                   <TextBlock x:Name="PnEnergia" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
                 <StackPanel>
-                  <TextBlock Text="LIGADO HÁ" Style="{StaticResource Rotulo}"/>
+                  <TextBlock Text="Ligado há" Style="{StaticResource Rotulo}"/>
                   <TextBlock x:Name="PnUptime" Text="-" FontSize="21" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 </StackPanel>
               </UniformGrid>
@@ -2577,22 +2598,22 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </DockPanel>
                 <UniformGrid Columns="4">
                   <StackPanel HorizontalAlignment="Center">
-                    <TextBlock Text="LIGAR O WINDOWS" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Ligar o Windows" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="GnBoot" Text="-" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,5,0,2"/>
                     <TextBlock x:Name="GnBootInfo" Text="" FontSize="11.5" Foreground="#8B93A1" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="190"/>
                   </StackPanel>
                   <StackPanel HorizontalAlignment="Center">
-                    <TextBlock Text="MEMÓRIA LIBERADA" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Memória liberada" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="GnRam" Text="-" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,5,0,2"/>
                     <TextBlock x:Name="GnRamInfo" Text="" FontSize="11.5" Foreground="#8B93A1" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="190"/>
                   </StackPanel>
                   <StackPanel HorizontalAlignment="Center">
-                    <TextBlock Text="ESPAÇO LIMPO" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Espaço limpo" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="GnLimpo" Text="-" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,5,0,2"/>
                     <TextBlock x:Name="GnLimpoInfo" Text="" FontSize="11.5" Foreground="#8B93A1" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="190"/>
                   </StackPanel>
                   <StackPanel HorizontalAlignment="Center">
-                    <TextBlock Text="FORA DA INICIALIZAÇÃO" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Fora da inicialização" Style="{StaticResource Rotulo}" HorizontalAlignment="Center"/>
                     <TextBlock x:Name="GnStartup" Text="-" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,5,0,2"/>
                     <TextBlock x:Name="GnStartupInfo" Text="" FontSize="11.5" Foreground="#8B93A1" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="190"/>
                   </StackPanel>
@@ -2621,7 +2642,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </Ellipse>
                 <Border x:Name="Pc3DHost" Background="Transparent" ToolTip="Arraste para girar"/>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,30,0">
-                  <TextBlock Text="SEU COMPUTADOR" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="Seu computador" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="Pc3DNome" Text="Lendo..." FontSize="26" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0"/>
                   <TextBlock x:Name="Pc3DSub" Text="" Foreground="#8B93A1" FontSize="13" TextWrapping="Wrap" LineHeight="20" Margin="0,8,0,0"/>
                   <TextBlock Text="Arraste o modelo para girar" Foreground="#6E7684" FontSize="11.5" Margin="0,14,0,0"/>
@@ -2658,7 +2679,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                       <Path x:Name="PotArco" Stroke="#3DD68C" StrokeThickness="10" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                       <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                         <TextBlock x:Name="PotPct" Text="-" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center"/>
-                        <TextBlock Text="DO POTENCIAL" Style="{StaticResource Rotulo}" FontSize="9" HorizontalAlignment="Center"/>
+                        <TextBlock Text="Do potencial" Style="{StaticResource Rotulo}" FontSize="9" HorizontalAlignment="Center"/>
                       </StackPanel>
                     </Grid>
                     <StackPanel x:Name="PotLista" Grid.Column="1" Margin="20,0,0,0"/>
@@ -2715,12 +2736,11 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <Ellipse Stroke="#23272F" StrokeThickness="1" Margin="20" StrokeDashArray="2 4"/>
                     <Ellipse x:Name="AnelCpu" Stroke="#E5B256" StrokeThickness="10" StrokeDashCap="Round" StrokeDashArray="53.407 53.407" StrokeDashOffset="53.407" RenderTransformOrigin="0.5,0.5">
                       <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                      <Ellipse.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="0" Opacity="0.55" Color="#E5B256"/></Ellipse.Effect>
                     </Ellipse>
                     <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                       <TextBlock x:Name="MonCpu" Text="-" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center"/>
-                      <TextBlock Grid.Row="1" Text="PROCESSADOR" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0"/>
+                      <TextBlock Grid.Row="1" Text="Processador" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0"/>
                     </Grid>
                   </Grid>
                   <TextBlock x:Name="MonCpuInfo" Text="" Foreground="#8B93A1" FontSize="12.5" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,12,0,8" FontFamily="Cascadia Mono, Consolas"/>
@@ -2734,12 +2754,11 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <Ellipse Stroke="#23272F" StrokeThickness="1" Margin="20" StrokeDashArray="2 4"/>
                     <Ellipse x:Name="AnelRam" Stroke="#5AA9F0" StrokeThickness="10" StrokeDashCap="Round" StrokeDashArray="53.407 53.407" StrokeDashOffset="53.407" RenderTransformOrigin="0.5,0.5">
                       <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                      <Ellipse.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="0" Opacity="0.55" Color="#5AA9F0"/></Ellipse.Effect>
                     </Ellipse>
                     <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                       <TextBlock x:Name="MonRam" Text="-" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center"/>
-                      <TextBlock Grid.Row="1" Text="MEMÓRIA" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0"/>
+                      <TextBlock Grid.Row="1" Text="Memória" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0"/>
                     </Grid>
                   </Grid>
                   <TextBlock x:Name="MonRamInfo" Text="" Foreground="#8B93A1" FontSize="12.5" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,12,0,8" FontFamily="Cascadia Mono, Consolas"/>
@@ -2753,12 +2772,11 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <Ellipse Stroke="#23272F" StrokeThickness="1" Margin="20" StrokeDashArray="2 4"/>
                     <Ellipse x:Name="AnelGpu" Stroke="#3DD68C" StrokeThickness="10" StrokeDashCap="Round" StrokeDashArray="53.407 53.407" StrokeDashOffset="53.407" RenderTransformOrigin="0.5,0.5">
                       <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
-                      <Ellipse.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="0" Opacity="0.55" Color="#3DD68C"/></Ellipse.Effect>
                     </Ellipse>
                     <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                       <TextBlock x:Name="MonGpu" Text="-" FontSize="38" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center"/>
-                      <TextBlock Grid.Row="1" Text="VÍDEO (GPU)" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0"/>
+                      <TextBlock Grid.Row="1" Text="Vídeo (GPU)" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,-2,0,0"/>
                     </Grid>
                   </Grid>
                   <TextBlock x:Name="MonGpuInfo" Text="motor 3D" Foreground="#8B93A1" FontSize="12.5" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,12,0,8" FontFamily="Cascadia Mono, Consolas"/>
@@ -2773,7 +2791,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <StackPanel HorizontalAlignment="Center">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <TextBlock Text="&#xE9CA;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#7D8594" Margin="0,1,7,0"/>
-                    <TextBlock Text="TEMPERATURA" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Text="Temperatura" Style="{StaticResource Rotulo}"/>
                   </StackPanel>
                   <TextBlock x:Name="MonTemp" Text="-" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,10"/>
                   <Border Width="150" Height="6" CornerRadius="3" ClipToBounds="True">
@@ -2795,7 +2813,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <StackPanel HorizontalAlignment="Center">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <TextBlock Text="&#xEDA2;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#7D8594" Margin="0,1,7,0"/>
-                    <TextBlock Text="DISCO" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Text="Disco" Style="{StaticResource Rotulo}"/>
                   </StackPanel>
                   <TextBlock x:Name="MonDisco" Text="-" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,6"/>
                   <TextBlock x:Name="MonDiscoInfo" Text="" Foreground="#8B93A1" FontSize="12" FontFamily="Cascadia Mono, Consolas" TextAlignment="Center" TextWrapping="Wrap"/>
@@ -2805,7 +2823,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <StackPanel HorizontalAlignment="Center">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <TextBlock Text="&#xE774;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#7D8594" Margin="0,1,7,0"/>
-                    <TextBlock Text="REDE" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Text="Rede" Style="{StaticResource Rotulo}"/>
                   </StackPanel>
                   <TextBlock x:Name="MonRede" Text="-" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,12,0,6"/>
                   <TextBlock x:Name="MonRedeInfo" Text="" Foreground="#8B93A1" FontSize="13" FontFamily="Cascadia Mono, Consolas" HorizontalAlignment="Center"/>
@@ -2815,7 +2833,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <StackPanel HorizontalAlignment="Center">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <TextBlock Text="&#xE83F;" FontFamily="{StaticResource Icones}" FontSize="12" Foreground="#7D8594" Margin="0,1,7,0"/>
-                    <TextBlock Text="ENERGIA" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Text="Energia" Style="{StaticResource Rotulo}"/>
                   </StackPanel>
                   <TextBlock x:Name="MonEnergia" Text="-" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,10,0,10"/>
                   <Grid Width="150" Height="14" HorizontalAlignment="Center">
@@ -2869,7 +2887,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,16,0">
-                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="Cloud IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="TwIaTexto" Text="Analisando o seu uso..." FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,10" LineHeight="20"/>
                   <WrapPanel>
                     <RadioButton x:Name="TwFiltroTodos" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="todos" Content="Todas" IsChecked="True"/>
@@ -2899,7 +2917,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,16,0">
-                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="Cloud IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="IaStartupTexto" Text="" FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
                 <Button x:Name="BtnIaStartup" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Desligar sugeridos" VerticalAlignment="Center"/>
@@ -2944,7 +2962,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                   <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                    <TextBlock Text="Cloud IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                     <TextBlock Text="Programas do seu PC que ganham com prioridade" FontSize="14.5" FontWeight="SemiBold"/>
                   </StackPanel>
                 </StackPanel>
@@ -2981,7 +2999,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <TextBlock Text="Não existe opção &quot;Tempo real&quot; de propósito: ela pode travar até o mouse e o teclado." Foreground="#6E7684" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0"/>
               </StackPanel>
             </Border>
-            <TextBlock Text="COM PRIORIDADE DEFINIDA" Style="{StaticResource Rotulo}" Margin="2,4,0,10"/>
+            <TextBlock Text="Com prioridade definida" Style="{StaticResource Rotulo}" Margin="2,4,0,10"/>
             <Border Style="{StaticResource Card}">
               <StackPanel x:Name="PrioPanel"/>
             </Border>
@@ -3043,9 +3061,9 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <TextBlock x:Name="SemanalIa" Grid.Column="1" Text="" Foreground="#E5B256" FontSize="12.5" TextWrapping="Wrap" LineHeight="18"/>
                   </Grid>
                 </Border>
-                <TextBlock Text="DIA" Style="{StaticResource Rotulo}" Margin="0,14,0,8"/>
+                <TextBlock Text="Dia" Style="{StaticResource Rotulo}" Margin="0,14,0,8"/>
                 <WrapPanel x:Name="SemanalDias"/>
-                <TextBlock Text="HORÁRIO" Style="{StaticResource Rotulo}" Margin="0,12,0,8"/>
+                <TextBlock Text="Horário" Style="{StaticResource Rotulo}" Margin="0,12,0,8"/>
                 <WrapPanel x:Name="SemanalHoras"/>
                 <TextBlock x:Name="SemanalUltima" Text="" Foreground="#8B93A1" FontSize="12.5" Margin="0,12,0,0"/>
               </StackPanel>
@@ -3117,7 +3135,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     </Border>
                   </Grid>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                    <TextBlock Text="Cloud IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                     <TextBlock x:Name="RxTitulo" Text="Pronto para examinar o seu PC" FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0"/>
                     <TextBlock x:Name="RxResumo" Text="Deixe os programas que você usa abertos, como no dia a dia, para a medição ser real." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                   </StackPanel>
@@ -3145,7 +3163,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   </TextBlock>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="Cloud IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="TxtDrvIa" Text="Lendo os drivers do seu PC..." FontSize="13.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
@@ -3359,7 +3377,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <StackPanel>
                 <TextBlock Text="Aparência" Style="{StaticResource Secao}"/>
                 <TextBlock Text="Escolha o tema e a cor do app. Troca na hora." Foreground="#8B93A1" FontSize="12.5" Margin="0,4,0,14"/>
-                <TextBlock Text="TEMA" Style="{StaticResource Rotulo}" Margin="0,0,0,8" Visibility="Collapsed"/>
+                <TextBlock Text="Tema" Style="{StaticResource Rotulo}" Margin="0,0,0,8" Visibility="Collapsed"/>
                 <WrapPanel Margin="0,0,0,16" Visibility="Collapsed">
                   <RadioButton x:Name="TemaEscuro" Style="{StaticResource Pilula}" GroupName="Tema" Content="Escuro" Tag="escuro"/>
                   <RadioButton x:Name="TemaClaro" Style="{StaticResource Pilula}" GroupName="Tema" Content="Claro" Tag="claro"/>
@@ -3371,7 +3389,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <TextBlock Text="Economia verde, Equilíbrio azul Cloud, Desempenho amarelo, Turbo vermelho e Gamer RGB." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
-                <TextBlock Text="COR FIXA (quando a cor não acompanha o modo)" Style="{StaticResource Rotulo}" Margin="0,0,0,8"/>
+                <TextBlock Text="Cor fixa (quando a cor não acompanha o modo)" Style="{StaticResource Rotulo}" Margin="0,0,0,8"/>
                 <WrapPanel>
                   <RadioButton x:Name="CorCloud" Style="{StaticResource Amostra}" Tag="#2F8CFE" ToolTip="Cloud (padrão)"/>
                   <RadioButton x:Name="CorOuro" Style="{StaticResource Amostra}" Tag="#D9A442" ToolTip="Ouro"/>
@@ -3381,6 +3399,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <RadioButton x:Name="CorRoxo" Style="{StaticResource Amostra}" Tag="#9B6BFF" ToolTip="Roxo"/>
                 </WrapPanel>
                 <TextBlock Text="O Modo Gamer usa sempre o visual RGB próprio." Foreground="#6E7684" FontSize="11.5" Margin="0,12,0,0"/>
+                <DockPanel Margin="0,16,0,0">
+                  <CheckBox x:Name="ChkEstiloApple" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Visual Apple (Liquid Glass)" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock Text="Barra lateral de vidro flutuando sobre o conteúdo, cinzas do macOS, cores do sistema da Apple e botões em cápsula. Desligado, volta o visual clássico do Cloud Boost. O app reabre para trocar." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
                 <DockPanel Margin="0,16,0,0">
                   <CheckBox x:Name="ChkEfeitos" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
@@ -3404,7 +3429,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </DockPanel>
               </StackPanel>
             </Border>
-            <TextBlock Text="ATUALIZAÇÕES" Style="{StaticResource Rotulo}" Margin="2,10,0,10"/>
+            <TextBlock Text="Atualizações" Style="{StaticResource Rotulo}" Margin="2,10,0,10"/>
             <Border Style="{StaticResource Card}">
               <DockPanel>
                 <Button x:Name="BtnAtualizar" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Procurar atualização" Margin="0" VerticalAlignment="Center"/>
@@ -3414,7 +3439,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </StackPanel>
               </DockPanel>
             </Border>
-            <TextBlock Text="RELATÓRIO DO PC" Style="{StaticResource Rotulo}" Margin="2,10,0,10"/>
+            <TextBlock Text="Relatório do PC" Style="{StaticResource Rotulo}" Margin="2,10,0,10"/>
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <DockPanel>
@@ -3433,7 +3458,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </DockPanel>
               </StackPanel>
             </Border>
-            <TextBlock Text="PERFIS DE OTIMIZAÇÃO" Style="{StaticResource Rotulo}" Margin="2,10,0,10"/>
+            <TextBlock Text="Perfis de otimização" Style="{StaticResource Rotulo}" Margin="2,10,0,10"/>
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <TextBlock Text="Prontos" Style="{StaticResource Secao}" Margin="0,0,0,12"/>
@@ -3477,7 +3502,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <RadioButton x:Name="RestFiltroTudo" Style="{StaticResource Pilula}" Content="Tudo" IsChecked="True" GroupName="RestFiltro"/>
                 <RadioButton x:Name="RestFiltroVolta" Style="{StaticResource Pilula}" Content="Dá para desfazer" GroupName="RestFiltro"/>
               </StackPanel>
-              <TextBlock Text="ALTERAÇÕES REGISTRADAS" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
+              <TextBlock Text="Alterações registradas" Style="{StaticResource Rotulo}" VerticalAlignment="Center"/>
             </DockPanel>
             <StackPanel x:Name="DiarioPanel"/>
             <Border x:Name="HistAntigoCard" Style="{StaticResource Card}" Visibility="Collapsed">
@@ -3577,7 +3602,6 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <Canvas x:Name="VelCanvas" Width="380" Height="320"/>
                   <Path x:Name="VelTrilho" Stroke="#20242B" StrokeThickness="18" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                   <Path x:Name="VelArco" Stroke="#D9A441" StrokeThickness="18" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
-                    <Path.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="0" Opacity="0.55" Color="#D9A441"/></Path.Effect>
                   </Path>
                   <Canvas Width="380" Height="320" IsHitTestVisible="False">
                     <Polygon x:Name="VelPonteiro" Points="190,184 190,176 300,180" Fill="#ECEEF2" RenderTransformOrigin="0,0">
@@ -3587,7 +3611,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   </Canvas>
                   <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,6">
                     <TextBlock x:Name="VelNumero" Text="0" FontSize="50" FontWeight="Bold" FontFamily="Cascadia Mono, Consolas" HorizontalAlignment="Center"/>
-                    <TextBlock x:Name="VelFase" Text="PRONTO PARA TESTAR" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" Foreground="#E5B256"/>
+                    <TextBlock x:Name="VelFase" Text="Pronto para testar" Style="{StaticResource Rotulo}" HorizontalAlignment="Center" Foreground="#E5B256"/>
                   </StackPanel>
                   <Button x:Name="BtnVelIniciar" Width="112" Height="112" Cursor="Hand" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,40,0,0">
                     <Button.Template>
@@ -3622,7 +3646,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                   <UniformGrid Columns="2">
                     <StackPanel Margin="0,0,0,18">
-                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="DOWNLOAD" Style="{StaticResource Rotulo}"/></StackPanel>
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="Download" Style="{StaticResource Rotulo}"/></StackPanel>
                       <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="VelDown" Text="-" FontSize="30" FontWeight="Bold"/>
                         <TextBlock Text="Mbps" Foreground="#8B93A1" FontSize="12" VerticalAlignment="Bottom" Margin="5,0,0,6"/>
@@ -3630,7 +3654,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                       <TextBlock Text="Receber: sites, vídeos e downloads." Foreground="#6E7684" FontSize="11" TextWrapping="Wrap" Margin="0,0,10,0"/>
                     </StackPanel>
                     <StackPanel Margin="0,0,0,18">
-                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE898;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="UPLOAD" Style="{StaticResource Rotulo}"/></StackPanel>
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE898;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="Upload" Style="{StaticResource Rotulo}"/></StackPanel>
                       <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="VelUp" Text="-" FontSize="30" FontWeight="Bold"/>
                         <TextBlock Text="Mbps" Foreground="#8B93A1" FontSize="12" VerticalAlignment="Bottom" Margin="5,0,0,6"/>
@@ -3638,7 +3662,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                       <TextBlock Text="Enviar: lives, chamadas e arquivos para a nuvem." Foreground="#6E7684" FontSize="11" TextWrapping="Wrap" Margin="0,0,10,0"/>
                     </StackPanel>
                     <StackPanel Margin="0">
-                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE916;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="PING" Style="{StaticResource Rotulo}"/></StackPanel>
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE916;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="Ping" Style="{StaticResource Rotulo}"/></StackPanel>
                       <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="VelPing" Text="-" FontSize="24" FontWeight="Bold"/>
                         <TextBlock Text="ms" Foreground="#8B93A1" FontSize="12" VerticalAlignment="Bottom" Margin="5,0,0,6"/>
@@ -3646,7 +3670,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                       <TextBlock Text="Tempo de resposta. Menor é melhor (jogos)." Foreground="#6E7684" FontSize="11" TextWrapping="Wrap" Margin="0,0,10,0"/>
                     </StackPanel>
                     <StackPanel Margin="0">
-                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="JITTER" Style="{StaticResource Rotulo}"/></StackPanel>
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icones}" FontSize="11" Foreground="#7D8594" Margin="0,1,6,0"/><TextBlock Text="Jitter" Style="{StaticResource Rotulo}"/></StackPanel>
                       <StackPanel Orientation="Horizontal">
                         <TextBlock x:Name="VelJitter" Text="-" FontSize="24" FontWeight="Bold"/>
                         <TextBlock Text="ms" Foreground="#8B93A1" FontSize="12" VerticalAlignment="Bottom" Margin="5,0,0,6"/>
@@ -3762,14 +3786,14 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBlock Text="&#xE99A;" FontFamily="{StaticResource Icones}" FontSize="20" Foreground="#17140E" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="16,0,0,0">
-                  <TextBlock Text="CLOUD IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
+                  <TextBlock Text="Cloud IA" Style="{StaticResource Rotulo}" Foreground="#E5B256"/>
                   <TextBlock x:Name="FormIa" Text="Analisando o seu PC..." FontSize="13.5" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
                 </StackPanel>
               </Grid>
             </Border>
             <DockPanel Margin="2,4,0,12">
               <TextBlock x:Name="FormProgresso" DockPanel.Dock="Right" Text="" Foreground="#E5B256" FontWeight="SemiBold"/>
-              <TextBlock Text="ETAPAS" Style="{StaticResource Rotulo}"/>
+              <TextBlock Text="Etapas" Style="{StaticResource Rotulo}"/>
             </DockPanel>
             <StackPanel x:Name="FormPanel"/>
           </StackPanel>
@@ -3860,15 +3884,15 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <StackPanel>
-              <TextBlock Text="ANTES" Style="{StaticResource Rotulo}"/>
+              <TextBlock Text="Antes" Style="{StaticResource Rotulo}"/>
               <TextBlock x:Name="BoostAntes" Text="0" FontSize="34" FontWeight="Bold" Foreground="#8B93A1"/>
             </StackPanel>
             <StackPanel Grid.Column="1">
-              <TextBlock Text="DEPOIS" Style="{StaticResource Rotulo}"/>
+              <TextBlock Text="Depois" Style="{StaticResource Rotulo}"/>
               <TextBlock x:Name="BoostDepois" Text="0" FontSize="34" FontWeight="Bold" Foreground="#3DD68C"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
-              <TextBlock Text="AJUSTES" Style="{StaticResource Rotulo}"/>
+              <TextBlock Text="Ajustes" Style="{StaticResource Rotulo}"/>
               <TextBlock x:Name="BoostQtd" Text="0" FontSize="34" FontWeight="Bold" Foreground="#E5B256"/>
             </StackPanel>
           </Grid>
@@ -10262,6 +10286,8 @@ $script:WorkAtualizar = {
         $nova = [string]$m.versao
         if (-not $nova -or ([version]$nova -le [version]$a.Versao)) { return $r }
         $r.Nova = $nova; $r.Notas = [string]$m.notas
+        # Nome mostrado para as pessoas (o número interno serve só para comparar versões)
+        $r.Nome = $(if ($m.nome) { [string]$m.nome } else { $nova })
         if ($a.SoVer) { return $r }
         # Baixa para um arquivo temporário e confere antes de trocar
         $tmp = Join-Path $env:TEMP ('MisaControl_' + $nova + '.ps1')
@@ -10315,10 +10341,10 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
         $script:UI.BtnAtualizar.IsEnabled = $true
         if (-not $r -or $r.Erro) {
             $msg = 'Não consegui verificar agora (sem internet?).'
-            if ($r -and $r.Erro) { Write-ErroLog ('Atualização: ' + $r.Erro); if ($r.Nova) { $msg = "Achei a versão $($r.Nova), mas $($r.Erro). Nada foi trocado." } }
+            if ($r -and $r.Erro) { Write-ErroLog ('Atualização: ' + $r.Erro); if ($r.Nova) { $msg = "Achei a versão $($r.Nome), mas $($r.Erro). Nada foi trocado." } }
             Update-TextoAtualizacao $msg
             if ($script:AtuManual) { Show-Toast $msg 'aviso' }
-            if ($script:AtuDisponivel) { Show-AtuDisponivel $script:AtuDisponivel $script:AtuNotas; $script:UI.AtuTexto.Text = $msg }
+            if ($script:AtuDisponivel) { Show-AtuDisponivel $(if ($script:AtuNome) { $script:AtuNome } else { $script:AtuDisponivel }) $script:AtuNotas; $script:UI.AtuTexto.Text = $msg }
             return
         }
         if (-not $r.Nova) {
@@ -10328,15 +10354,15 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
         }
         if (-not $r.Aplicada) {
             # Só procurou: avisa no Painel com o botão de instalar
-            $script:AtuDisponivel = $r.Nova; $script:AtuNotas = $r.Notas
-            Update-TextoAtualizacao "Versão $($r.Nova) disponível. Instale pelo aviso no Painel."
-            Show-AtuDisponivel $r.Nova $r.Notas
+            $script:AtuDisponivel = $r.Nova; $script:AtuNotas = $r.Notas; $script:AtuNome = $r.Nome
+            Update-TextoAtualizacao "Versão $($r.Nome) disponível. Instale pelo aviso no Painel."
+            Show-AtuDisponivel $r.Nome $r.Notas
             if ($script:AtuManual -and $script:PaginaAtual -ne 'PagPainel') { $script:UI.NavPainel.IsChecked = $true }
             return
         }
         Write-Historico 'Atualização instalada' ("{0} -> {1}" -f $script:Versao, $r.Nova)
         Write-Log 'INFO' ('Atualização baixada e conferida: ' + $script:Versao + ' -> ' + $r.Nova)
-        Update-TextoAtualizacao "Versão $($r.Nova) instalada. Ela começa a valer quando o Cloud Boost reiniciar."
+        Update-TextoAtualizacao "Versão $($r.Nome) instalada. Ela começa a valer quando o Cloud Boost reiniciar."
         # Depois de reiniciar, o Painel mostra o que mudou
         Set-Config 'atu_feita' ($r.Nova + '|' + ([string]$r.Notas -replace '[\r\n|]+', ' '))
         $script:AtuPendente = $r.Nova
@@ -10369,7 +10395,7 @@ function Show-CartaoAtu([string]$Rotulo, [string]$Titulo, [string]$Texto, [bool]
 function Show-AtuDisponivel([string]$Nova, [string]$Notas) {
     $txt = 'Instala em poucos segundos e o app reabre sozinho. Seus ajustes continuam iguais.'
     if ($Notas) { $txt = 'O que muda: ' + $Notas }
-    Show-CartaoAtu 'NOVA ATUALIZAÇÃO' ("Cloud Boost $Nova disponível") $txt $true
+    Show-CartaoAtu 'Nova atualização' ("Cloud Boost $Nova disponível") $txt $true
     $script:UI.BtnAtuAgora.Content = 'Atualizar agora'; $script:UI.BtnAtuAgora.IsEnabled = $true
 }
 $script:UI.BtnAtuAgora.Add_Click({
@@ -10393,7 +10419,7 @@ if ($feita) {
     $pp = $feita.Split('|', 2)
     if ($pp[0] -eq $script:Versao) {
         $nt = ''; if ($pp.Count -gt 1) { $nt = $pp[1].Trim() }
-        Show-CartaoAtu 'ATUALIZADO' ("Agora você está no Cloud Boost $($script:VersaoNome)") $(if ($nt) { 'O que mudou: ' + $nt } else { 'Tudo pronto.' }) $false
+        Show-CartaoAtu 'Atualizado' ("Agora você está no Cloud Boost $($script:VersaoNome)") $(if ($nt) { 'O que mudou: ' + $nt } else { 'Tudo pronto.' }) $false
         Write-Log 'INFO' ('Atualizado para ' + $script:Versao)
     }
 }
@@ -13334,6 +13360,71 @@ function Show-RotaPerda($r) {
 $script:UI.BtnPing.Add_Click({ Start-PerdaPacotes })
 $script:UI.BtnRota.Add_Click({ Start-RotaPerda })
 Add-Etapa '07y_perda'
+
+# ================================================================
+#  VISUAL APPLE (LIQUID GLASS)
+#  Barra lateral de vidro flutuando sobre o conteúdo, janela com o material translúcido
+#  do Windows 11 (Mica) e barra de título escura. Desligado, fica o visual clássico.
+# ================================================================
+$script:MicaLigada = $false
+
+function Set-VisualApple {
+    $o = $script:UI
+    if ($script:Estilo -ne 'apple') { return }
+    # Barra lateral solta das bordas, com cantos redondos, filete de luz e sombra suave
+    $o.Menu.Margin = '10,10,2,10'
+    $o.Menu.CornerRadius = 18
+    $o.MenuFundo.CornerRadius = 18
+    $o.Menu.BorderThickness = 1
+    $o.Menu.BorderBrush = $script:BC.ConvertFromString('#24FFFFFF')
+    $sombra = New-Object Windows.Media.Effects.DropShadowEffect
+    $sombra.BlurRadius = 26; $sombra.ShadowDepth = 4; $sombra.Direction = 270; $sombra.Opacity = 0.32; $sombra.Color = [Windows.Media.Colors]::Black
+    $sombra.RenderingBias = 'Performance'
+    $o.Menu.Effect = $sombra
+    $o.BordaRolagem.Visibility = 'Visible'
+}
+
+# Chamado quando a janela ganha o identificador do Windows (antes de aparecer)
+function Set-VidroJanela {
+    try {
+        $h = (New-Object Windows.Interop.WindowInteropHelper $script:W).Handle
+        if ($h -eq [IntPtr]::Zero) { return }
+        [void][Misa.Vidro]::TituloEscuro($h)
+        if ($script:Estilo -ne 'apple' -or (Get-Config 'mica' '1') -ne '1') { return }
+        $build = 0; try { $build = [int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop).CurrentBuildNumber } catch {}
+        if ($build -lt 22621) { return }
+        $fonte = [Windows.Interop.HwndSource]::FromHwnd($h)
+        $fonte.CompositionTarget.BackgroundColor = [Windows.Media.Colors]::Transparent
+        if ([Misa.Vidro]::Mica($h, 2)) {
+            $script:MicaLigada = $true
+            $script:W.Background = [Windows.Media.Brushes]::Transparent
+            # O fundo continua com a cor do tema, só um pouco transparente: o vidro aparece por trás
+            $script:UI.FundoJanela.Opacity = 0.84
+            $script:UI.MenuFundo.Opacity = 0.7
+            Write-Log 'INFO' ('Visual Apple: vidro (Mica) ligado, build ' + $build)
+        } else {
+            $fonte.CompositionTarget.BackgroundColor = [Windows.Media.Colors]::Black
+            Write-Log 'AVISO' 'Visual Apple: o Windows não aceitou o vidro (Mica); seguindo com fundo sólido'
+        }
+    } catch { Write-Log 'AVISO' ('Visual Apple: ' + $_.Exception.Message) }
+}
+
+Set-VisualApple
+$script:W.Add_SourceInitialized({ Set-VidroJanela })
+
+$script:UI.ChkEstiloApple.IsChecked = ($script:Estilo -eq 'apple')
+$script:UI.ChkEstiloApple.Add_Click({
+    $novo = $(if ($this.IsChecked) { 'apple' } else { 'classico' })
+    if ($novo -eq $script:Estilo) { return }
+    Set-Config 'estilo' $novo
+    Write-Log 'INFO' ('Estilo do app trocado para ' + $novo)
+    Show-Toast 'Trocando o visual: o Cloud Boost vai reabrir.'
+    $t = New-Object Windows.Threading.DispatcherTimer
+    $t.Interval = [TimeSpan]::FromMilliseconds(900)
+    $t.Add_Tick({ $this.Stop(); Restart-App $false })
+    $t.Start()
+})
+Add-Etapa '07z_apple'
 
 # ================================================================
 #  INICIALIZAÇÃO DO APP

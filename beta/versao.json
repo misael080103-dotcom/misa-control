@@ -1,6 +1,7 @@
 {
-  "versao": "5.5.0",
+  "versao": "5.5.1",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "28DFA3537FC94BECA986AF63D3D7C1B1EA189599D3147C61F2D0C1775EA50244",
-  "notas": "Cloud Boost 1.1 (teste): visual no padrão Apple (cinzas do macOS, azul do sistema, fonte Segoe UI Variable, menu com o item ativo em destaque, botões e cartões sem bordas nem brilho) e o novo teste de Perda de pacotes na página Rede, com análise de onde a perda começa. Otimização: páginas entram mais rápido e a Restauração não remonta a lista se nada mudou."
+  "sha256": "4719FFA0161F77437555445A03D4B67161705C0AACDD6AA219D8CFD6E37DA62D",
+  "notas": "Visual Apple (Liquid Glass): barra lateral de vidro flutuando, janela com o vidro translúcido do Windows 11 (Mica) e barra de título escura, botões em cápsula, títulos grandes, rótulos no estilo da Apple e o conteúdo sumindo suave embaixo do topo. Dá para voltar ao visual clássico em Meu perfil. Novo teste de Perda de pacotes na página Rede. Otimização: tirados os brilhos borrados que pesavam na placa de vídeo, páginas mais rápidas e Restauração sem remontar a lista.",
+  "nome": "1.1 beta"
 }
