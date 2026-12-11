@@ -1,6 +1,6 @@
 {
-  "versao": "4.6.3",
+  "versao": "4.6.4",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "4B55E167D3E8668BA1DAFB14152DE49F9D2CC756A0117322074AD324EA6E985B",
-  "notas": "Beta 4.6.3: teste de memória com 3 rodadas (vale a melhor, menos ruído), cartões do Benchmark centralizados e textos mais curtos."
+  "sha256": "A419944E2FE4DA20A17E71ABDF70A8F0403927E6A53B6CEA4C1E0E6125F7A0A8",
+  "notas": "Beta 4.6.4: o Benchmark avisa quando o PC está ocupado ou o app acabou de abrir, e guarda o uso do processador no início do teste. Inclui a memória em 3 rodadas da 4.6.3."
 }

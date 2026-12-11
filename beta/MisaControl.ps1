@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.6.3'
+$script:Versao = '4.6.4'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -11516,6 +11516,7 @@ namespace Misa {
   }
 }
 '@
+$script:BenchAppAberto = Get-Date
 $script:ArqBench = Join-Path $script:DataDir 'benchmark.jsonl'
 $script:BenchSync = [hashtable]::Synchronized(@{ Pct = 0; Fase = '' })
 
@@ -11584,12 +11585,16 @@ function Start-Bench([bool]$Cpu, [bool]$Ram, [bool]$Disco) {
     foreach ($b in @($o.BtnBenchTudo, $o.BtnBenchCpu, $o.BtnBenchRam, $o.BtnBenchDisco)) { $b.IsEnabled = $false }
     $o.BenchTitulo.Text = 'Testando... não mexa no PC até terminar'
     $o.BenchSub.Text = 'Abrir programas durante o teste deixa o resultado menor do que o real.'
+    if ($ocupado) { $o.BenchSub.Text = 'Atenção: o PC está ocupado agora (ou o app acabou de abrir). O resultado deve sair menor que o real; para comparar, repita daqui a pouco.' }
     $o.BenchBarra.Value = 0; $o.BenchBarraLinha.Visibility = 'Visible'
     $script:BenchSync.Pct = 0; $script:BenchSync.Fase = 'Começando...'
     $script:BenchCond = @{
         modo = (Get-ModoAtual); tomada = $null; temp0 = $script:Sync.Temp; pontuacao = (Get-Pontuacao)
-        resfriando = (Test-Resfriando)
+        resfriando = (Test-Resfriando); cpu0 = $null
     }
+    if ($null -ne $script:Sync.Cpu) { $script:BenchCond.cpu0 = [int][math]::Round([double]$script:Sync.Cpu) }
+    # Recém-aberto ou ocupado: o teste roda, mas avisa que vai dar menos que o real
+    $ocupado = ($script:BenchCond.cpu0 -ge 25) -or (((Get-Date) - $script:BenchAppAberto).TotalSeconds -lt 90)
     try { $script:BenchCond.tomada = ([System.Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus.ToString() -eq 'Online') } catch {}
     $script:TimerBench.Start()
     Start-Async -Work $script:WorkBench -Arg @{ Sync = $script:BenchSync; Cpu = $Cpu; Ram = $Ram; Disco = $Disco } -Done {
@@ -11609,7 +11614,7 @@ function Start-Bench([bool]$Cpu, [bool]$Ram, [bool]$Disco) {
         }
         $c = $script:BenchCond
         $reg = [ordered]@{ id = ([guid]::NewGuid().ToString('N')).Substring(0, 8); data = (Get-Date).ToString('s'); versao = $script:Versao
-            modo = $c.modo; tomada = $c.tomada; resfriando = $c.resfriando; temp0 = $c.temp0; temp1 = $script:Sync.Temp; pontuacao = $c.pontuacao }
+            modo = $c.modo; tomada = $c.tomada; resfriando = $c.resfriando; cpu0 = $c.cpu0; temp0 = $c.temp0; temp1 = $script:Sync.Temp; pontuacao = $c.pontuacao }
         foreach ($i in $script:ItensBench) { if ($null -ne $r[$i.K]) { $reg[$i.K] = $r[$i.K] } }
         try { Add-Content -LiteralPath $script:ArqBench -Value ($reg | ConvertTo-Json -Compress) -Encoding UTF8 } catch {}
         Write-Log 'INFO' ('Benchmark: ' + (($script:ItensBench | Where-Object { $null -ne $r[$_.K] } | ForEach-Object { '{0}={1} {2}' -f $_.K, $r[$_.K], $_.U }) -join ', ') + " | modo $($c.modo)")
@@ -11675,6 +11680,7 @@ function Load-Bench {
         $quando = ''; try { $quando = ([datetime]$x.data).ToString('dd/MM/yyyy HH:mm') } catch {}
         $nomeModo = $script:Modos[[string]$x.modo].Nome; if (-not $nomeModo) { $nomeModo = [string]$x.modo }
         $cond = '{0} · modo {1} · {2}{3}{4}' -f $quando, $nomeModo, $(if ($x.tomada) { 'na tomada' } elseif ($x.tomada -eq $false) { 'na bateria' } else { '' }), $(if ($x.temp0) { (' · ' + $x.temp0 + ' → ' + $x.temp1 + ' °C') } else { '' }), $(if ($x.resfriando) { ' · resfriando' } else { '' })
+        if ($x.cpu0 -ge 25) { $cond += ' · PC ocupado (' + $x.cpu0 + '%)' }
         $tt = New-Tb $cond 12.5 'SemiBold' '#ECEEF2'
         if ($x.id -eq $refId -or (-not $refId -and $x.id -eq $h[0].id)) { $tt.Text += '   (referência)'; $tt.Foreground = Brush '#E5B256' }
         [void]$sp.Children.Add($tt)
