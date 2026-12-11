@@ -121,3 +121,7 @@ Aprovado pelo usuário em 11/12/2026 depois de testar a 1.1 beta 3. Publicado na
 
 - Pixel: o recorte redondo do ícone do Raio-X não é mais zerado (só retângulos perdem o arredondado); janela com EdgeMode e texto Aliased (degraus); logo e vassoura redesenhados em pixel (grade de 2 e 4 px, cor de destaque do tema); segunda paleta PICO-8 (config `pixel_paleta`), troca na hora.
 - Não testado no Windows.
+
+## Lançamento: Cloud Boost 1.2 (interno 5.6.2)
+
+Aprovado pelo usuário em 11/12/2026. Publicado na main e no beta; zip `instalador/Cloud-Boost-1.2.zip` (com a licença OFL das fontes).

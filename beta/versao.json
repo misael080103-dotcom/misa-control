@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.1",
+  "versao": "5.6.2",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "78CDCDAD7DB2637BA55C1E373DAEA5406BBC3D52C7C3253FDE9DEC4AF5ACBBF0",
-  "notas": "Pixel art mais completo: logo e vassoura desenhados em pixel, linhas, ícones e textos sem suavização (em degraus, como videogame), o ícone do Raio-X de volta e uma segunda paleta de cores para escolher (PICO-8), em Meu perfil.",
-  "nome": "1.2 beta 2"
+  "sha256": "FCCDEB638F12401D20A03BEABC0B5BD8E3363232F462AFC9AA23EC2F14A22448",
+  "notas": "Cloud Boost 1.2: escolha o estilo do app em Meu perfil (Apple, Clássico ou Pixel art, com duas paletas de cores), Assistente no menu que responde com os dados do seu PC, e os modos num seletor no estilo da Apple.",
+  "nome": "1.2"
 }

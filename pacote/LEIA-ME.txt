@@ -1,4 +1,4 @@
-﻿CLOUD BOOST 1.1
+﻿CLOUD BOOST 1.2
 Otimizador do Windows 10 e 11. Gratuito, sem assinatura, sem login e tudo que ele muda pode ser desfeito.
 Criado por Misael Rodrigues.
 
@@ -22,6 +22,16 @@ Clique no ícone para abrir; botão direito > "Sair do Cloud Boost" para encerra
 (Dá para desligar isso em Meu perfil > "Continuar na bandeja ao fechar".)
 
 ======================================================================================================================================
+NOVIDADES DA 1.2
+======================================================================
+- Estilo do app em Meu perfil: Apple (Liquid Glass), Clássico ou Pixel art.
+- Pixel art: fonte pixelada, logo e vassoura desenhados em pixel, bordas em degraus e duas paletas
+  de cores (Sweetie 16 e PICO-8).
+- Visual Apple com os modos num seletor segmentado.
+- Assistente no menu: responde sobre peças, upgrade, lentidão, jogos, áudio, temperatura e internet
+  com os dados deste PC, sem internet e sem custo.
+
+======================================================================
 NOVIDADES DA 1.1
 ======================================================================
 - Visual Apple (Liquid Glass): barra lateral de vidro flutuando, janela com o vidro do
