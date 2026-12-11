@@ -53,6 +53,7 @@ function Set-VidroJanela {
 }
 
 Set-VisualApple
+if ($script:Estilo -eq 'pixel') { Set-DesenhosPixel }
 $script:W.Add_SourceInitialized({ Set-VidroJanela })
 
 # Volta a barra lateral e a janela para o visual clássico (sem reabrir o app)
@@ -122,3 +123,17 @@ function Set-PilulaEstilo {
 
 Set-PilulaEstilo
 foreach ($n in @('EstApple', 'EstClassico', 'EstPixel')) { $script:UI[$n].Add_Click({ Switch-Estilo ([string]$this.Tag) }) }
+
+# Paleta do pixel art: troca na hora (só cores)
+function Set-PaletaPixel([string]$Nova) {
+    if ($Nova -eq $script:PaletaPixel) { return }
+    $script:PaletaPixel = $Nova; Set-Config 'pixel_paleta' $Nova
+    $script:Destaques['cloud'] = $(if ($Nova -eq 'pico8') { @('29ADFF', '83DDFF', '29ADFF', '1D7FD0', '000000') } else { @('41A6F6', '73EFF7', '41A6F6', '3B5DC9', '1A1C2C') })
+    Switch-Tema $script:TemaAtivo $script:DestaqueAtivo
+    Write-Log 'INFO' ('Paleta do pixel art: ' + $Nova)
+}
+if ($script:Estilo -eq 'pixel') {
+    $script:UI.PaletaPixelLinha.Visibility = 'Visible'
+    $script:UI.PalSweetie.IsChecked = ($script:PaletaPixel -ne 'pico8'); $script:UI.PalPico.IsChecked = ($script:PaletaPixel -eq 'pico8')
+}
+foreach ($n in @('PalSweetie', 'PalPico')) { $script:UI[$n].Add_Click({ Set-PaletaPixel ([string]$this.Tag) }) }

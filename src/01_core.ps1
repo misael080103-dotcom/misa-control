@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.0'
+$script:Versao = '5.6.1'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
 $script:VersaoNome = '1.2'
 $script:Beta = $true
@@ -121,7 +121,7 @@ function Test-FontesPixel {
 }
 if ($script:Estilo -eq 'pixel' -and -not (Test-FontesPixel)) { $script:Estilo = 'apple' }
 $script:Destaques = @{
-    cloud     = $(if ($script:Estilo -eq 'pixel') { @('41A6F6', '73EFF7', '41A6F6', '3B5DC9', '1A1C2C') } elseif ($script:Estilo -eq 'apple') { @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF') } else { @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F') })
+    cloud     = $(if ($script:Estilo -eq 'pixel' -and (Get-Config 'pixel_paleta' 'sweetie') -eq 'pico8') { @('29ADFF', '83DDFF', '29ADFF', '1D7FD0', '000000') } elseif ($script:Estilo -eq 'pixel') { @('41A6F6', '73EFF7', '41A6F6', '3B5DC9', '1A1C2C') } elseif ($script:Estilo -eq 'apple') { @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF') } else { @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F') })
     ouro      = @('D9A441', 'E5B256', 'F2C46A', 'C98E2C', '17140E')
     ciano     = @('22C3DD', '4FD4EA', '6FE3F5', '1495AE', '04161A')
     esmeralda = @('2FC97D', '52D894', '74E6AB', '1F9A5E', '04170D')
@@ -167,6 +167,18 @@ $script:MapaPixel = @{
     '3DD68C' = 'A7F070'; 'F0616D' = 'EF7D57'; '5AA9F0' = '73EFF7'; 'F0B429' = 'FFCD75'; 'C08CF0' = 'C27BC2'
     '16291F' = '1E3B2C'; '1B2836' = '1E3550'; '2E1A1D' = '4A2030'
 }
+# Paleta PICO-8 (a do videogame de fantasia): fundo preto, azul-marinho e cores vivas
+$script:MapaPico = @{
+    '0E1013' = '000000'; '0F1114' = '000000'; '0B0C0F' = '000000'; '101216' = '0B1226'; '101217' = '0B1226'
+    '121418' = '111D35'; '12141A' = '111D35'; '14161B' = '162443'; '15181D' = '1D2B53'; '16191E' = '1D2B53'
+    '181B21' = '25366A'; '1A1D23' = '25366A'; '1C2027' = '1D2B53'; '1D2026' = '5F574F'; '20242B' = '2B3C6E'
+    '20242C' = '2B3C6E'; '22262E' = '2B3C6E'; '23272F' = '83769C'; '262B34' = '34477F'; '2E333D' = '5F574F'; '3A404C' = '83769C'
+    'ECEEF2' = 'FFF1E8'; 'F6F7F9' = 'FFF1E8'; 'F0F2F5' = 'FFF1E8'; 'DADDE3' = 'F2E6DE'; 'C9CED8' = 'C2C3C7'; 'B4BAC5' = 'C2C3C7'
+    'AAB1BD' = 'B4B5BA'; '9AA2AF' = 'A7A8AE'; '8B93A1' = 'A3A0B4'; '7D8594' = '948DAA'; '6E7684' = '83769C'
+    '3DD68C' = '00E436'; 'F0616D' = 'FF004D'; '5AA9F0' = '29ADFF'; 'F0B429' = 'FFA300'; 'C08CF0' = 'FF77A8'
+    '16291F' = '0B3A1E'; '1B2836' = '0E2A4A'; '2E1A1D' = '3A0A1E'
+}
+$script:PaletaPixel = [string](Get-Config 'pixel_paleta' 'sweetie')
 $script:MapaGamer = @{
     '0E1013' = '08070E'; '121418' = '0C0A15'; '14161B' = '0D0B16'; '16191E' = '12101F'; '181B21' = '151227'
     '1A1D23' = '18152B'; '1D2026' = '1D1933'; '20242B' = '1E1A36'; '20242C' = '1E1A36'; '22262E' = '221D3D'
@@ -182,6 +194,7 @@ function Initialize-Tema {
     $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['cloud'] }
     $card = '16191E'; $base = @{}
     if ($script:Estilo -eq 'apple') { $card = '2C2C2E'; $base = $script:MapaApple }
+    elseif ($script:Estilo -eq 'pixel' -and $script:PaletaPixel -eq 'pico8') { $card = '1D2B53'; $base = $script:MapaPico }
     elseif ($script:Estilo -eq 'pixel') { $card = '333C57'; $base = $script:MapaPixel }
     if ($script:TemaAtivo -eq 'claro') { $card = 'FFFFFF'; $base = $script:MapaClaro }
     if ($script:TemaAtivo -eq 'gamer') { $card = '12101F'; $base = $script:MapaGamer }

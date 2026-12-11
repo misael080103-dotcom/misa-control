@@ -1647,6 +1647,11 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <RadioButton x:Name="EstClassico" Style="{StaticResource Pilula}" GroupName="Estilo" Tag="classico" Content="Clássico"/>
                     <RadioButton x:Name="EstPixel" Style="{StaticResource Pilula}" GroupName="Estilo" Tag="pixel" Content="Pixel art"/>
                   </WrapPanel>
+                  <WrapPanel x:Name="PaletaPixelLinha" Margin="0,10,0,0" Visibility="Collapsed">
+                    <TextBlock Text="Cores do pixel art:" Foreground="#8B93A1" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <RadioButton x:Name="PalSweetie" Style="{StaticResource Pilula}" GroupName="PaletaPixel" Tag="sweetie" Content="Sweetie 16"/>
+                    <RadioButton x:Name="PalPico" Style="{StaticResource Pilula}" GroupName="PaletaPixel" Tag="pico8" Content="PICO-8"/>
+                  </WrapPanel>
                   <TextBlock x:Name="TxtEstiloInfo" Text="" Foreground="#7D8594" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0"/>
                 </StackPanel>
                 <DockPanel Margin="0,16,0,0">

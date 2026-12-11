@@ -116,3 +116,8 @@ Aprovado pelo usuário em 11/12/2026 depois de testar a 1.1 beta 3. Publicado na
 - Pixel art: paleta Sweetie 16 (MapaPixel), fonte Pixelify Sans nos textos e Silkscreen nos títulos (licença OFL, em assets/fontes, baixadas e conferidas por SHA-256 na primeira escolha), cantos retos, cartões com borda de 2 px e sombra dura. Conversão aplicada ao XAML antes de montar a janela (Convert-XamlPixel); testada em lxml.
 - Assistente (07pb_assistente): substitui a conversa pela API paga. Responde por intenção (upgrade, lentidão, jogos/input lag, áudio, temperatura, internet, espaço, bateria, drivers, Windows Update, meu PC) com os dados reais (peças lidas pelo WorkPC, último Raio-X, temperatura, disco) e botões de ação (abrir a página certa, ligar o modo, buscar a memória compatível no Google pelo tipo/formato/frequência).
 - Não testado no Windows.
+
+## 1.2 beta 2 (interno 5.6.1)
+
+- Pixel: o recorte redondo do ícone do Raio-X não é mais zerado (só retângulos perdem o arredondado); janela com EdgeMode e texto Aliased (degraus); logo e vassoura redesenhados em pixel (grade de 2 e 4 px, cor de destaque do tema); segunda paleta PICO-8 (config `pixel_paleta`), troca na hora.
+- Não testado no Windows.
