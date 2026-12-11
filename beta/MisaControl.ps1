@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.8'
+$script:Versao = '4.8.1'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -11970,10 +11970,10 @@ function Render-HistDes {
     if ($tv.Count) { $tMed = ($tv | ForEach-Object { $_.Temp } | Measure-Object -Average).Average; $tMax = ($tv | ForEach-Object { $_.TempMax } | Measure-Object -Maximum).Maximum }
     $horas = $pts.Count * 5 / 60
     $cards = @(
-        @('PROCESSADOR', ('{0:0}%' -f $cpu), ('pico de {0:0}%' -f $cpuMax), '#5AA9F0')
-        @('MEMÓRIA', ('{0:0}%' -f $ram), 'média em uso', '#C08CF0')
-        @('TEMPERATURA', $(if ($null -ne $tMed) { '{0:0} °C' -f $tMed } else { '—' }), $(if ($null -ne $tMax) { 'máxima de {0:0} °C' -f $tMax } else { 'sensor não informa' }), '#F0B429')
-        @('TEMPO MEDIDO', $(if ($horas -lt 1) { '{0:0} min' -f ($horas * 60) } else { '{0:0.#} h' -f $horas }), 'com o app aberto', '#8B93A1')
+        ,@('PROCESSADOR', ('{0:0}%' -f $cpu), ('pico de {0:0}%' -f $cpuMax), '#5AA9F0')
+        ,@('MEMÓRIA', ('{0:0}%' -f $ram), 'média em uso', '#C08CF0')
+        ,@('TEMPERATURA', $(if ($null -ne $tMed) { '{0:0} °C' -f $tMed } else { '—' }), $(if ($null -ne $tMax) { 'máxima de {0:0} °C' -f $tMax } else { 'sensor não informa' }), '#F0B429')
+        ,@('TEMPO MEDIDO', $(if ($horas -lt 1) { '{0:0} min' -f ($horas * 60) } else { '{0:0.#} h' -f $horas }), 'com o app aberto', '#8B93A1')
     )
     foreach ($c in $cards) {
         $b = New-Card; $b.Margin = '0,0,0,12'

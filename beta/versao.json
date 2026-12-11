@@ -1,6 +1,6 @@
 {
-  "versao": "4.8",
+  "versao": "4.8.1",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "9C6DA9355EE142FC1B23A1E08EDB9DBDEB684415B6E0449AB0544149AF52FA5F",
-  "notas": "Beta 4.8 (Etapa D2, parte 2): perfis por jogo que voltam ao modo de antes quando o jogo fecha, Latency Lab (FPS médio, 1% low, 0,1% low, engasgos por sessão) e o diagnóstico de rede comparando o seu DNS com Cloudflare e Google."
+  "sha256": "F4B1D73051890CA8A92BD6B776FD0C5BC10C2BBF0F10A9D4C257EE6307DE3800",
+  "notas": "Beta 4.8.1: corrige o erro de cor (\"O token não é válido\") nos cartões de resumo do Histórico de desempenho."
 }
