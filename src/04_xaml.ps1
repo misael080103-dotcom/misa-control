@@ -426,7 +426,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FEFEFE"/>
               <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FEFEFE"/>
               <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FEFEFE"/>
-              <Path Data="M 25.3,19.4 L 21.5,24.7 L 25.5,24.7 L 21.7,29.6" Stroke="#1F6FE5" StrokeThickness="2.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              <Path Data="M 24.3,18.6 L 27.3,18.6 L 25,23 L 27.4,23 L 21.8,30.6 L 23,25.3 L 20.5,25.3 Z" Fill="#1F6FE5" Stroke="#1F6FE5" StrokeThickness="0.7" StrokeLineJoin="Round"/>
             </Grid>
           </Border>
           <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
@@ -458,6 +458,22 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <Button x:Name="BtnModoLateral" Grid.Column="1" Style="{StaticResource BtnLink}" Content="Trocar" VerticalAlignment="Center"/>
           </Grid>
         </Border>
+        <Button x:Name="BtnTema" DockPanel.Dock="Bottom" Margin="16,0,16,0" Cursor="Hand" ToolTip="Tema claro ou escuro (atalho: T)" Focusable="False">
+          <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Button.Template>
+          <Border x:Name="TemaPill" CornerRadius="12" Background="#181B21" BorderBrush="#23272F" BorderThickness="1" Padding="14,9">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <Grid Width="18" Height="18" Margin="0,0,10,0">
+                <TextBlock x:Name="IcoSol" Text="&#xE706;" FontFamily="{StaticResource Icones}" FontSize="16" Foreground="#F5B83D" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                  <TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="1" ScaleY="1"/><RotateTransform Angle="0"/></TransformGroup></TextBlock.RenderTransform>
+                </TextBlock>
+                <TextBlock x:Name="IcoLua" Text="&#xE708;" FontFamily="{StaticResource Icones}" FontSize="15" Foreground="#9DB7FE" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                  <TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="1" ScaleY="1"/><RotateTransform Angle="0"/></TransformGroup></TextBlock.RenderTransform>
+                </TextBlock>
+              </Grid>
+              <TextBlock x:Name="TxtTemaBtn" Text="Tema escuro" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Border>
+        </Button>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel>
@@ -542,6 +558,25 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <Button x:Name="BtnIaPerfil" Style="{StaticResource BtnOuro}" Content="Montar meu perfil"/>
                   <Button x:Name="BtnIaVer" Style="{StaticResource Btn}" Content="Ver análise"/>
                   <Button x:Name="BtnIaFechar" Style="{StaticResource BtnLink}" Content="Agora não" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border x:Name="AtuCard" Style="{StaticResource Card}" BorderBrush="#2E4A66" Background="#141C26" Visibility="Collapsed" Margin="0,0,0,18">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Border Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,16,0">
+                  <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#5BD8FE" Offset="0"/><GradientStop Color="#1F6FE5" Offset="1"/></LinearGradientBrush></Border.Background>
+                  <TextBlock x:Name="AtuIcone" Text="&#xE896;" FontFamily="{StaticResource Icones}" FontSize="18" Foreground="#FEFEFE" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock x:Name="AtuRotulo" Text="ATUALIZAÇÃO" Style="{StaticResource Rotulo}" Foreground="#5AA9F0"/>
+                  <TextBlock x:Name="AtuTitulo" Text="" FontSize="14.5" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                  <TextBlock x:Name="AtuTexto" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                  <Button x:Name="BtnAtuAgora" Style="{StaticResource BtnOuro}" Content="Reiniciar agora"/>
+                  <Button x:Name="BtnAtuDepois" Style="{StaticResource Btn}" Content="Depois" Margin="0"/>
                 </StackPanel>
               </Grid>
             </Border>
@@ -2005,6 +2040,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
     </Grid>
     <Image x:Name="Transicao" Grid.ColumnSpan="2" Visibility="Collapsed" IsHitTestVisible="False" Stretch="Fill" RenderTransformOrigin="0.5,0.5"/>
     <Canvas x:Name="FxTela" Grid.Column="1" IsHitTestVisible="False" ClipToBounds="True"/>
+    <Image x:Name="FxTema" Grid.ColumnSpan="2" Panel.ZIndex="999" IsHitTestVisible="False" Stretch="Fill" Visibility="Collapsed"/>
   </Grid>
 </Window>
 '@

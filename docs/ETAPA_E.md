@@ -29,3 +29,11 @@ Nada rodou num Windows ainda. Pontos de atenção: renomear os atalhos, ícone d
 3. Trocar de modo: o logo continua azul; a interface muda de cor como antes.
 4. Testar o tema claro.
 5. Instalar pelo zip "Cloud Boost 5.0 beta" num PC sem nada (opcional).
+
+---
+
+## 5.1: ajustes pedidos depois da 5.0
+- **Logo:** nuvem original com um raio azul preenchido (formato clássico de raio), um pouco menor, no lugar onde ficava a seta.
+- **Botão de tema** (`src/07x_tema.ps1`): no menu, acima do "Modo atual". Sol e lua giram e trocam; o tema novo se espalha numa onda circular a partir do botão (foto da tela + recorte circular animado em 950 ms). Atalho T fora de campos de texto. Sem animação quando os efeitos estão desligados. A escolha fica salva (`tema`).
+- **Atualização automática** (`src/07k_atualizar.ps1`): verifica 40 s depois de abrir e de hora em hora. Achou versão nova: baixa, confere o SHA-256, troca o arquivo e mostra um cartão no Painel com contagem de 15 s ("Reiniciar agora" ou "Depois"). Não reinicia durante jogo ou tarefa em andamento. "Depois" reinicia quando a janela for para a bandeja. Na bandeja, reinicia em silêncio. Depois de reiniciar, o Painel mostra "Agora você está no Cloud Boost X" com o que mudou.
+- **Sem janela do PowerShell:** o reinício cria o processo sem console (`CreateNoWindow`); as tarefas `\Misa\Misa Control` e `...Iniciar com o Windows` passam a abrir por um `iniciar.vbs` (wscript, janela oculta desde o início). Instalações existentes são migradas uma vez pelo próprio app; instalações novas já saem assim (`Permissoes.ps1`).

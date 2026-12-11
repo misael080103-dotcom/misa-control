@@ -1,6 +1,6 @@
 {
-  "versao": "5.0.2",
+  "versao": "5.1",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "DEA6BFDF09F748E0554955111DFB1FDFEC13DA5F3B07FFF682F3EA61375AFB2D",
-  "notas": "Beta 5.0.2: logo do Cloud Boost volta ao desenho da nuvem, agora com um raio no lugar da seta."
+  "sha256": "89C849F9BD79FEF409F4CC17E0B2A6FEA6387199876E6E0CA4CBD65F128C1704",
+  "notas": "Raio novo no logo; botão de tema claro e escuro com sol e lua e a troca em onda (atalho T); atualização automática com aviso no Painel; abrir e reiniciar sem piscar janela do PowerShell."
 }

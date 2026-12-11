@@ -22,6 +22,7 @@ $ico = $script:IcoMarca
 if (-not (Test-Path $ico)) { $ico = Join-Path $script:AppDir 'misa.ico' }
 if (Test-Path $ico) { try { $script:W.Icon = [Windows.Media.Imaging.BitmapFrame]::Create((New-Object Uri $ico)) } catch {} }
 Update-MarcaInstalada
+Update-TarefasSemJanela
 $script:UI.TxtVersao.Text = "versão $($script:Versao)" + $(if ($script:Beta) { ' beta' } else { '' })
 if ($script:ModoTeste) { $script:UI.TxtVersao.Text = "versão $($script:Versao) · MODO TESTE"; $script:W.Title = 'Cloud Boost (modo teste)' }
 

@@ -61,7 +61,7 @@ function Update-TextoAtualizacao([string]$Extra = '') {
     }
     $o.BtnAtualizar.IsEnabled = $true
     $ult = Get-Config 'atu_verificado' ''
-    $t = 'Atualização automática ligada: confere uma vez por dia e instala sozinha.'
+    $t = 'Atualização automática ligada: confere de hora em hora, instala sozinha e avisa no Painel.'
     if ($ult) { $t += " Última verificação: $ult." }
     if ($Extra) { $t = $Extra }
     $o.TxtAtuInfo.Text = $t
@@ -94,22 +94,77 @@ function Start-VerificarAtualizacao([bool]$Manual = $false) {
             return
         }
         Write-Historico 'Atualização instalada' ("{0} -> {1}" -f $script:Versao, $r.Nova)
+        Write-Log 'INFO' ('Atualização baixada e conferida: ' + $script:Versao + ' -> ' + $r.Nova)
         Update-TextoAtualizacao "Versão $($r.Nova) instalada. Ela começa a valer quando o Cloud Boost reiniciar."
-        # Escondido na bandeja: reinicia sozinho. Em uso: pergunta.
+        # Depois de reiniciar, o Painel mostra o que mudou
+        Set-Config 'atu_feita' ($r.Nova + '|' + ([string]$r.Notas -replace '[\r\n|]+', ' '))
+        $script:AtuPendente = $r.Nova
+        # Escondido na bandeja: reinicia sozinho. Em uso: aviso no Painel com contagem
         if (-not $script:W.IsVisible) { Restart-App $true; return }
-        $notas = ''; if ($r.Notas) { $notas = "`n`nO que mudou:`n" + $r.Notas }
-        if (Confirmar ("A versão $($r.Nova) já foi baixada, conferida e instalada." + $notas) 'Reiniciar o Cloud Boost para atualizar?' 'Reiniciar agora' 'Depois') { Restart-App $false }
+        Show-AtuPronta $r.Nova $r.Notas
     }
 }
 $script:UI.BtnAtualizar.Add_Click({ Start-VerificarAtualizacao $true })
 
-# Confere uma vez por dia (2 minutos depois de abrir, para não pesar a abertura)
+# Confere 40 segundos depois de abrir e depois de hora em hora (o arquivo do canal é minúsculo)
 $script:TimerAtualizar = New-Object Windows.Threading.DispatcherTimer
-$script:TimerAtualizar.Interval = [TimeSpan]::FromMinutes(2)
+$script:TimerAtualizar.Interval = [TimeSpan]::FromSeconds(40)
 $script:TimerAtualizar.Add_Tick({
-    $this.Interval = [TimeSpan]::FromHours(6)
-    $ult = $null
-    try { $ult = [datetime]::ParseExact((Get-Config 'atu_verificado' ''), 'dd/MM/yyyy HH:mm', $null) } catch {}
-    if (-not $ult -or ((Get-Date) - $ult).TotalHours -ge 20) { Start-VerificarAtualizacao $false }
+    $this.Interval = [TimeSpan]::FromHours(1)
+    if (-not $script:AtuPendente) { Start-VerificarAtualizacao $false }
 })
+
+# ---------- Aviso no Painel ----------
+function Show-CartaoAtu([string]$Rotulo, [string]$Titulo, [string]$Texto, [bool]$Botoes) {
+    $o = $script:UI
+    $o.AtuRotulo.Text = $Rotulo; $o.AtuTitulo.Text = $Titulo; $o.AtuTexto.Text = $Texto
+    $v = $(if ($Botoes) { 'Visible' } else { 'Collapsed' })
+    $o.BtnAtuAgora.Visibility = $v; $o.BtnAtuDepois.Content = $(if ($Botoes) { 'Depois' } else { 'Ok' }); $o.BtnAtuDepois.Visibility = 'Visible'
+    if ($o.AtuCard.Visibility -ne 'Visible') {
+        $o.AtuCard.Opacity = 0; $o.AtuCard.Visibility = 'Visible'
+        $o.AtuCard.BeginAnimation([Windows.UIElement]::OpacityProperty, (New-Anim 0 1 350))
+    }
+}
+function Show-AtuPronta([string]$Nova, [string]$Notas) {
+    $script:AtuContagem = 15
+    $txt = 'Baixada e conferida. O Cloud Boost reinicia sozinho em 15 segundos para usar a versão nova.'
+    if ($Notas) { $txt += ' O que mudou: ' + $Notas }
+    Show-CartaoAtu 'ATUALIZAÇÃO PRONTA' ("Cloud Boost $Nova") $txt $true
+    Show-Toast ("Atualização $Nova pronta. Reiniciando em 15 segundos.") 'info'
+    $script:TimerAtuContagem.Start()
+}
+$script:TimerAtuContagem = New-Object Windows.Threading.DispatcherTimer
+$script:TimerAtuContagem.Interval = [TimeSpan]::FromSeconds(1)
+$script:TimerAtuContagem.Add_Tick({
+    # Não reinicia no meio de um jogo nem de uma tarefa (Boost, limpeza, benchmark...)
+    if ($script:JogoAtivo -or $script:OperacaoAtual) {
+        $script:UI.AtuTexto.Text = 'Pronta. Espera você terminar o que está fazendo para reiniciar.'
+        return
+    }
+    $script:AtuContagem--
+    if ($script:AtuContagem -le 0) { $this.Stop(); Restart-App (-not $script:W.IsVisible); return }
+    $t = $script:UI.AtuTexto.Text -replace 'em \d+ segundos', ('em ' + $script:AtuContagem + ' segundos')
+    $script:UI.AtuTexto.Text = $t
+})
+$script:UI.BtnAtuAgora.Add_Click({ $script:TimerAtuContagem.Stop(); Restart-App $false })
+$script:UI.BtnAtuDepois.Add_Click({
+    $script:TimerAtuContagem.Stop()
+    $script:UI.AtuCard.Visibility = 'Collapsed'
+    if ($script:AtuPendente) { Show-Toast 'Tudo bem. A versão nova entra quando você fechar a janela ou abrir o Cloud Boost de novo.' 'info' }
+})
+# "Depois": reinicia escondido assim que a janela for para a bandeja
+$script:W.Add_IsVisibleChanged({
+    if (-not $this.IsVisible -and $script:AtuPendente -and -not $script:Reiniciando -and -not $script:JogoAtivo) { $script:TimerAtuContagem.Stop(); Restart-App $true }
+})
+# Logo depois de atualizar: mostra o que mudou
+$feita = Get-Config 'atu_feita' ''
+if ($feita) {
+    Set-Config 'atu_feita' ''
+    $pp = $feita.Split('|', 2)
+    if ($pp[0] -eq $script:Versao) {
+        $nt = ''; if ($pp.Count -gt 1) { $nt = $pp[1].Trim() }
+        Show-CartaoAtu 'ATUALIZADO' ("Agora você está no Cloud Boost $($script:Versao)") $(if ($nt) { 'O que mudou: ' + $nt } else { 'Tudo pronto.' }) $false
+        Write-Log 'INFO' ('Atualizado para ' + $script:Versao)
+    }
+}
 if (Get-CanalAtualizacao) { $script:TimerAtualizar.Start() }

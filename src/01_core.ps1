@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '5.0.2'
+$script:Versao = '5.1'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -20,7 +20,7 @@ $script:EhAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::A
 function Test-Admin { return [bool]$script:EhAdmin }
 if (-not $Teste -and -not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     $extra = ''; if ($Bandeja) { $extra = ' -Bandeja' }
-    Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra)
+    Start-Process -FilePath 'powershell.exe' -Verb RunAs -WindowStyle Hidden -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra)
     exit
 }
 
@@ -230,7 +230,7 @@ $script:XamlSplash = Convert-Cores @'
               <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FEFEFE"/>
               <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FEFEFE"/>
               <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FEFEFE"/>
-              <Path Data="M 25.3,19.4 L 21.5,24.7 L 25.5,24.7 L 21.7,29.6" Stroke="#1F6FE5" StrokeThickness="2.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              <Path Data="M 24.3,18.6 L 27.3,18.6 L 25,23 L 27.4,23 L 21.8,30.6 L 23,25.3 L 20.5,25.3 Z" Fill="#1F6FE5" Stroke="#1F6FE5" StrokeThickness="0.7" StrokeLineJoin="Round"/>
             </Grid>
             </Viewbox>
           </Border>
@@ -648,7 +648,14 @@ function Get-QtdPontosRestauracao {
 function Restart-App([bool]$NaBandeja = $false) {
     try { $script:Mutex.ReleaseMutex() } catch {}
     $extra = ''; if ($NaBandeja) { $extra = ' -Bandeja' }
-    Start-Process -FilePath 'powershell.exe' -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra)
+    # Sem janela nenhuma: o processo novo nem cria console (antes piscava uma janela do PowerShell)
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = (Join-Path $PSHOME 'powershell.exe')
+    $psi.Arguments = ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra)
+    $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+    $psi.WorkingDirectory = (Split-Path -Parent $PSCommandPath)
+    try { [void][System.Diagnostics.Process]::Start($psi) }
+    catch { Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra) }
     $script:Reiniciando = $true
     $script:W.Close()
 }
