@@ -104,3 +104,7 @@ Base: o novo visual da Apple de 2025 (Liquid Glass, macOS Tahoe 26): barra later
 - Meu perfil: o cabeçalho (que lê o histórico CSV inteiro) só é refeito quando o histórico, a foto, o nome ou o modo mudam.
 - Publicação agora para se qualquer conferência falhar (antes uma falha do check.py não impedia o envio).
 - Não testado no Windows.
+
+## Lançamento: Cloud Boost 1.1 (interno 5.5.4)
+
+Aprovado pelo usuário em 11/12/2026 depois de testar a 1.1 beta 3. Publicado na main e no beta com o mesmo arquivo; zip `instalador/Cloud-Boost-1.1.zip`.
