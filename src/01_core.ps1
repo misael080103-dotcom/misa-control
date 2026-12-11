@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.6.1'
+$script:Versao = '4.6.2'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -135,6 +135,10 @@ function Initialize-Tema {
     $m = @{}
     foreach ($e in $base.GetEnumerator()) { $m[$e.Key] = $e.Value }
     $m['D9A441'] = $d[0]; $m['E5B256'] = $d[1]; $m['F2C46A'] = $d[2]; $m['C98E2C'] = $d[3]; $m['17140E'] = $d[4]
+    # Botões dourados guardam o brilho original da cor em qualquer tema
+    $script:OuroCores = @(('#' + $d[2]), ('#' + $d[3]))
+    # Tema claro: os tons claros do destaque viram texto escuro o bastante para ler no branco
+    if ($script:TemaAtivo -eq 'claro') { $m['F2C46A'] = Mix-Cor $d[2] '000000' 0.6; $m['E5B256'] = Mix-Cor $d[1] '000000' 0.64 }
     $m['1E1B14'] = Mix-Cor $d[0] $card (0.08 * $k)
     $m['2E2716'] = Mix-Cor $d[0] $card (0.15 * $k)
     $m['3A3220'] = Mix-Cor $d[0] $card (0.22 * $k)

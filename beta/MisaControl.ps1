@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.6.1'
+$script:Versao = '4.6.2'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -135,6 +135,10 @@ function Initialize-Tema {
     $m = @{}
     foreach ($e in $base.GetEnumerator()) { $m[$e.Key] = $e.Value }
     $m['D9A441'] = $d[0]; $m['E5B256'] = $d[1]; $m['F2C46A'] = $d[2]; $m['C98E2C'] = $d[3]; $m['17140E'] = $d[4]
+    # Botões dourados guardam o brilho original da cor em qualquer tema
+    $script:OuroCores = @(('#' + $d[2]), ('#' + $d[3]))
+    # Tema claro: os tons claros do destaque viram texto escuro o bastante para ler no branco
+    if ($script:TemaAtivo -eq 'claro') { $m['F2C46A'] = Mix-Cor $d[2] '000000' 0.6; $m['E5B256'] = Mix-Cor $d[1] '000000' 0.64 }
     $m['1E1B14'] = Mix-Cor $d[0] $card (0.08 * $k)
     $m['2E2716'] = Mix-Cor $d[0] $card (0.15 * $k)
     $m['3A3220'] = Mix-Cor $d[0] $card (0.22 * $k)
@@ -1190,8 +1194,12 @@ function Invoke-Tweak($t) {
 function Undo-Tweak($t) {
     $antesDiario = Get-EstadoTweak $t
     $arq = Join-Path $script:BackupDir ($t.Id + '.xml')
+    $b = $null; $voltouIgual = $false
     if (Test-Path $arq) {
         $b = Import-Clixml -LiteralPath $arq
+        $origReg = @(@($b.Reg) | Where-Object { $_ })
+        $voltouIgual = ($origReg.Count -gt 0 -and -not $b.Svc -and -not $t.Revert -and @($origReg | Where-Object { -not $_.Existia }).Count -eq 0 -and
+            @(@($t.Reg) | Where-Object { $_ } | Where-Object { $x = $_; $o2 = $origReg | Where-Object { $_.P -eq $x.P -and $_.N -eq $x.N } | Select-Object -First 1; -not $o2 -or [string]$o2.V -ne [string]$x.V }).Count -eq 0)
         foreach ($r in @($b.Reg)) {
             if (-not $r) { continue }
             try { if ($r.Existia) { Set-RegValue $r.P $r.N $r.T $r.V } else { Remove-RegValue $r.P $r.N } } catch {}
@@ -1211,8 +1219,15 @@ function Undo-Tweak($t) {
     }
     $script:Estado[$t.Id] = Test-TweakReal $t
     Write-Historico 'Desfeito' $t.Nome
-    $res = 'ok'; if ($script:Estado[$t.Id]) { $res = 'parcial' }
-    [void](Add-Diario 'Otimização' $t.Nome 'Desfeita' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'reaplicar'; Id = $t.Id })
+    $res = 'ok'; $obs = ''
+    if ($script:Estado[$t.Id]) {
+        if ($b -and $voltouIgual) {
+            # O "antes do Misa" já era igual à otimização (outro programa tinha aplicado):
+            # voltou certinho para como estava; um novo clique volta ao padrão do Windows.
+            $obs = 'Voltou para como estava antes do Misa, e esses valores já eram os da otimização (outro programa tinha aplicado). Desligue de novo para voltar ao padrão do Windows.'
+        } else { $res = 'parcial' }
+    }
+    [void](Add-Diario 'Otimização' $t.Nome 'Desfeita' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'reaplicar'; Id = $t.Id } $obs)
 }
 
 # Autoteste: confere se cada otimização está bem escrita (registra no misa.log; não aplica nada)
@@ -3684,8 +3699,8 @@ function Register-CoresXaml {
     foreach ($k in $script:ChavesXaml) { [void](Brush ('#' + $k)) }
     $script:OuroBrush = New-Object Windows.Media.LinearGradientBrush
     $script:OuroBrush.StartPoint = '0,0'; $script:OuroBrush.EndPoint = '1,1'
-    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop (Get-CorWpf '#F2C46A'), 0))
-    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop (Get-CorWpf '#C98E2C'), 1))
+    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[0])), 0))
+    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[1])), 1))
     $script:OuroBrush = $script:OuroBrush.PSObject.BaseObject
     Set-Recurso 'Ouro' $script:OuroBrush
     Set-Banner
@@ -3786,7 +3801,7 @@ function Switch-Tema([string]$Tema, [string]$Destaque) {
     }
     if ($ouroVivo) {
         $gp = [Windows.Media.GradientStop]::ColorProperty
-        $cores = @((Get-CorWpf '#F2C46A'), (Get-CorWpf '#C98E2C'))
+        $cores = @(([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[0])), ([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[1])))
         for ($i = 0; $i -lt 2; $i++) {
             $an = New-Object Windows.Media.Animation.ColorAnimation; $an.To = $cores[$i]; $an.Duration = $dur; $an.EasingFunction = $ease
             $script:OuroBrush.GradientStops[$i].BeginAnimation($gp, $an)

@@ -24,8 +24,8 @@ function Register-CoresXaml {
     foreach ($k in $script:ChavesXaml) { [void](Brush ('#' + $k)) }
     $script:OuroBrush = New-Object Windows.Media.LinearGradientBrush
     $script:OuroBrush.StartPoint = '0,0'; $script:OuroBrush.EndPoint = '1,1'
-    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop (Get-CorWpf '#F2C46A'), 0))
-    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop (Get-CorWpf '#C98E2C'), 1))
+    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[0])), 0))
+    [void]$script:OuroBrush.GradientStops.Add((New-Object Windows.Media.GradientStop ([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[1])), 1))
     $script:OuroBrush = $script:OuroBrush.PSObject.BaseObject
     Set-Recurso 'Ouro' $script:OuroBrush
     Set-Banner
@@ -126,7 +126,7 @@ function Switch-Tema([string]$Tema, [string]$Destaque) {
     }
     if ($ouroVivo) {
         $gp = [Windows.Media.GradientStop]::ColorProperty
-        $cores = @((Get-CorWpf '#F2C46A'), (Get-CorWpf '#C98E2C'))
+        $cores = @(([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[0])), ([Windows.Media.ColorConverter]::ConvertFromString($script:OuroCores[1])))
         for ($i = 0; $i -lt 2; $i++) {
             $an = New-Object Windows.Media.Animation.ColorAnimation; $an.To = $cores[$i]; $an.Duration = $dur; $an.EasingFunction = $ease
             $script:OuroBrush.GradientStops[$i].BeginAnimation($gp, $an)

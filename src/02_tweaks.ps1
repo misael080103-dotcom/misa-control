@@ -391,8 +391,12 @@ function Invoke-Tweak($t) {
 function Undo-Tweak($t) {
     $antesDiario = Get-EstadoTweak $t
     $arq = Join-Path $script:BackupDir ($t.Id + '.xml')
+    $b = $null; $voltouIgual = $false
     if (Test-Path $arq) {
         $b = Import-Clixml -LiteralPath $arq
+        $origReg = @(@($b.Reg) | Where-Object { $_ })
+        $voltouIgual = ($origReg.Count -gt 0 -and -not $b.Svc -and -not $t.Revert -and @($origReg | Where-Object { -not $_.Existia }).Count -eq 0 -and
+            @(@($t.Reg) | Where-Object { $_ } | Where-Object { $x = $_; $o2 = $origReg | Where-Object { $_.P -eq $x.P -and $_.N -eq $x.N } | Select-Object -First 1; -not $o2 -or [string]$o2.V -ne [string]$x.V }).Count -eq 0)
         foreach ($r in @($b.Reg)) {
             if (-not $r) { continue }
             try { if ($r.Existia) { Set-RegValue $r.P $r.N $r.T $r.V } else { Remove-RegValue $r.P $r.N } } catch {}
@@ -412,8 +416,15 @@ function Undo-Tweak($t) {
     }
     $script:Estado[$t.Id] = Test-TweakReal $t
     Write-Historico 'Desfeito' $t.Nome
-    $res = 'ok'; if ($script:Estado[$t.Id]) { $res = 'parcial' }
-    [void](Add-Diario 'Otimização' $t.Nome 'Desfeita' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'reaplicar'; Id = $t.Id })
+    $res = 'ok'; $obs = ''
+    if ($script:Estado[$t.Id]) {
+        if ($b -and $voltouIgual) {
+            # O "antes do Misa" já era igual à otimização (outro programa tinha aplicado):
+            # voltou certinho para como estava; um novo clique volta ao padrão do Windows.
+            $obs = 'Voltou para como estava antes do Misa, e esses valores já eram os da otimização (outro programa tinha aplicado). Desligue de novo para voltar ao padrão do Windows.'
+        } else { $res = 'parcial' }
+    }
+    [void](Add-Diario 'Otimização' $t.Nome 'Desfeita' $antesDiario (Get-EstadoTweak $t) $res @{ Tipo = 'reaplicar'; Id = $t.Id } $obs)
 }
 
 # Autoteste: confere se cada otimização está bem escrita (registra no misa.log; não aplica nada)

@@ -1,6 +1,6 @@
 {
-  "versao": "4.6.1",
+  "versao": "4.6.2",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "3ECB64BE6845699426AA92C4D560AC6A0C419FC2B4D36BEE082747EEC4531597",
-  "notas": "Beta 4.6.1: corrige o erro \"DoubleCollection\" que deixava o gráfico do Histórico de desempenho vazio. Inclui o Benchmark e o Histórico da 4.6."
+  "sha256": "A73F3F8DECD319A74783EB50B99F86E9F51044B8BCB2E281348FC3A957F97414",
+  "notas": "Beta 4.6.2: gráfico do Histórico de desempenho corrigido; tema claro com o dourado legível; desfazer uma otimização que outro programa já tinha aplicado agora explica o que aconteceu."
 }
