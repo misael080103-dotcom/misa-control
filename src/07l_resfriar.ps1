@@ -61,7 +61,7 @@ $script:WorkResfriar = {
     param($a)
     $r = @{ Erro = $null; Mapa = $a.Mapa; Asus = $false }
     try {
-        Invoke-Expression $a.Fn
+        . ([scriptblock]::Create($a.Fn))
         if ($a.Ligar) {
             $r.Mapa = Disable-BoostAtivo $a.Mapa
             $r.Asus = Set-VentoinhaModo 1

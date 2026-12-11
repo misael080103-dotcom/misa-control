@@ -44,7 +44,7 @@ namespace Misa {
       }
       return melhor;
     }
-    // Disco sem o cache do Windows (FILE_FLAG_NO_BUFFERING + buffer alinhado de VirtualAlloc)
+    // Disco sem o cache do Windows (FILE_FLAG_NO_BUFFERING + buffer alinhado em 4 KB)
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     static extern IntPtr CreateFile(string n, uint acc, uint share, IntPtr sec, uint disp, uint flags, IntPtr tpl);
     [DllImport("kernel32.dll", SetLastError = true)] static extern bool ReadFile(IntPtr h, IntPtr buf, uint n, out uint lidos, IntPtr ov);
@@ -52,15 +52,14 @@ namespace Misa {
     [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetFilePointerEx(IntPtr h, long dist, IntPtr novo, uint modo);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
     [DllImport("kernel32.dll")] static extern bool FlushFileBuffers(IntPtr h);
-    [DllImport("kernel32.dll")] static extern IntPtr VirtualAlloc(IntPtr a, UIntPtr t, uint tipo, uint prot);
-    [DllImport("kernel32.dll")] static extern bool VirtualFree(IntPtr a, UIntPtr t, uint tipo);
     const uint LER = 0x80000000, GRAVAR = 0x40000000, SEM_CACHE = 0x20000000, DIRETO = 0x80000000;
     // Devolve { gravação MB/s, leitura MB/s, leitura aleatória 4K IOPS }
     public static double[] Disco(string arquivo, int mb, int msAleatorio) {
       double[] r = new double[3];
       uint bloco = 4u << 20;
-      IntPtr buf = VirtualAlloc(IntPtr.Zero, (UIntPtr)bloco, 0x3000, 0x04);
-      if (buf == IntPtr.Zero) throw new Exception("sem memória para o teste");
+      // Memória comum do .NET, alinhada à mão em 4 KB (exigência da leitura sem cache)
+      IntPtr bruto = Marshal.AllocHGlobal((int)bloco + 4096);
+      IntPtr buf = new IntPtr((bruto.ToInt64() + 4095) & ~4095L);
       try {
         byte[] lixo = new byte[bloco]; new Random(3).NextBytes(lixo); Marshal.Copy(lixo, 0, buf, (int)bloco);
         int blocos = Math.Max(1, (mb << 20) / (int)bloco);
@@ -84,7 +83,7 @@ namespace Misa {
         r[2] = ops / sw.Elapsed.TotalSeconds;
         CloseHandle(h);
       } finally {
-        VirtualFree(buf, UIntPtr.Zero, 0x8000);
+        Marshal.FreeHGlobal(bruto);
         try { System.IO.File.Delete(arquivo); } catch { }
       }
       return r;

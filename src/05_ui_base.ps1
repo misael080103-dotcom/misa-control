@@ -563,7 +563,7 @@ $script:WorkModo = {
             if ($a.Anterior -ne 'economia' -and $null -ne $brilho0) { Start-Sleep -Milliseconds 300; if ((Get-Brilho) -ne $brilho0) { [void](Set-Brilho $brilho0) } }
         }
         # Ventoinha do modo e, se o resfriamento estiver ligado, Turbo Boost pausado no plano novo
-        Invoke-Expression $a.Fn
+        . ([scriptblock]::Create($a.Fn))
         if (-not $a.Resfriar -and $a.Mapa) { Restore-Boost $a.Mapa; $r.MapaLimpo = $true }
         $r.Asus = Set-VentoinhaModo $a.Ventoinha
         if ($a.Resfriar) { $r.Mapa = Disable-BoostAtivo $a.Mapa; [void](Set-VentoinhaModo 1) }

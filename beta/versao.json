@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.2",
+  "versao": "5.6.3",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "FCCDEB638F12401D20A03BEABC0B5BD8E3363232F462AFC9AA23EC2F14A22448",
-  "notas": "Cloud Boost 1.2: escolha o estilo do app em Meu perfil (Apple, Clássico ou Pixel art, com duas paletas de cores), Assistente no menu que responde com os dados do seu PC, e os modos num seletor no estilo da Apple.",
-  "nome": "1.2"
+  "sha256": "26713BB005D5559DD66EAA0214D6726B5A25F558839225EEB66C814145538402",
+  "notas": "Correção para antivírus: tiradas do código três coisas que o Defender confundia com vírus (função de memória do teste de disco, código montado na hora e ícone embutido).",
+  "nome": "1.2.1"
 }

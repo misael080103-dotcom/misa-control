@@ -27,7 +27,8 @@ Acrescentar um caso novo sempre que aparecer.
 - **Causa:** o antivírus (Defender) analisa scripts PowerShell pelo comportamento e confunde partes do app com vírus (baixar a própria atualização, criar tarefas de inicialização, gravar arquivos a partir de código embutido, mexer na política do Windows Update).
 - **Primeiro caso:** notebook do Léo, 11/12/2026, atualizando do Misa Control 4.4.4 para o Cloud Boost 1.2.
 - **Resolver:** NÃO pedir para desligar o antivírus nem permitir a ameaça. A correção é no app. Pegar o nome da ameaça no Histórico de proteção.
-- **Estado:** em investigação. Nunca tinha sido testado com o Defender ligado (o PC de desenvolvimento estava com a proteção em tempo real desligada). Testar toda versão num PC com Defender ligado antes de lançar.
+- **Correção 1.2.1 (11/12):** tirados os trechos mais típicos de vírus: `VirtualAlloc` no teste de disco do Benchmark (trocado por memória comum do .NET alinhada à mão), `Invoke-Expression` (trocado por bloco de script) e o ícone embutido em base64 (agora vem do `misa.ico` instalado). Ainda suspeito: o `iniciar.vbs` que abre o app escondido com o Windows.
+- **Estado:** em teste no notebook do Léo. Nunca tinha sido testado com o Defender ligado (o PC de desenvolvimento estava com a proteção em tempo real desligada). Testar toda versão num PC com Defender ligado antes de lançar.
 - **Longo prazo:** assinatura digital do script e do instalador (certificado de assinatura de código), que reduz muito esse tipo de bloqueio.
 
 ## 2. A atualização não aparece
