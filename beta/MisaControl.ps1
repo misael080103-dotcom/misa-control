@@ -8348,10 +8348,10 @@ function Switch-Overlay {
 $script:AtalhoVisto = @(0, 0, 0, 0, 0, 0)
 function Set-AjusteOverlay([string]$Tipo, [double]$Passo) {
     if (-not $script:Overlay) { Show-Overlay }
-    $o = $script:Overlay
+    $ov = $script:Overlay
     if ($Tipo -eq 'opac') {
-        $v = [math]::Round([math]::Min(1.0, [math]::Max(0.3, $o.Opacity + $Passo)), 2)
-        $o.Opacity = $v; Set-Config 'fps_opac' ([string]$v)
+        $v = [math]::Round([math]::Min(1.0, [math]::Max(0.3, $ov.Opacity + $Passo)), 2)
+        $ov.Opacity = $v; Set-Config 'fps_opac' ([string]$v)
     } else {
         $v = [math]::Round([math]::Min(2.0, [math]::Max(0.6, [double](Get-Config 'fps_escala' '1') + $Passo)), 2)
         Set-Config 'fps_escala' ([string]$v); Set-EscalaOverlay
@@ -8359,11 +8359,11 @@ function Set-AjusteOverlay([string]$Tipo, [double]$Passo) {
     if (-not $script:OverlayVisivel) { Show-Overlay }
 }
 function Set-EscalaOverlay {
-    $o = $script:Overlay; if (-not $o) { return }
+    $ov = $script:Overlay; if (-not $ov) { return }
     $e = 1.0; [void][double]::TryParse((Get-Config 'fps_escala' '1'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$e)
-    try { $o.Content.LayoutTransform = New-Object Windows.Media.ScaleTransform $e, $e } catch {}
+    try { $ov.Content.LayoutTransform = New-Object Windows.Media.ScaleTransform $e, $e } catch {}
     $op = 1.0; [void][double]::TryParse((Get-Config 'fps_opac' '1'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$op)
-    $o.Opacity = $op
+    $ov.Opacity = $op
 }
 $script:TimerAtalho = New-Object Windows.Threading.DispatcherTimer
 $script:TimerAtalho.Interval = [TimeSpan]::FromMilliseconds(200)
