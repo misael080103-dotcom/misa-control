@@ -1091,7 +1091,14 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <RadioButton x:Name="TwFiltroRec" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="rec" Content="Recomendo"/>
                     <RadioButton x:Name="TwFiltroOpc" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="opc" Content="Opcionais"/>
                     <RadioButton x:Name="TwFiltroEvitar" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="evitar" Content="Melhor não mexer"/>
+                    <RadioButton x:Name="TwFiltroGamer" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="gamer" Content="Gamer e input lag"/>
+                    <RadioButton x:Name="TwFiltroLigadas" Style="{StaticResource Pilula}" GroupName="TwFiltro" Tag="ligadas" Content="Ligadas"/>
                   </WrapPanel>
+                  <Grid Margin="0,10,0,0" MaxWidth="520" HorizontalAlignment="Left">
+                    <TextBox x:Name="TwBusca" Padding="34,8,12,8" FontSize="13.5"/>
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icones}" FontSize="14" Foreground="#7D8594" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                    <TextBlock x:Name="TwBuscaDica" Text="Buscar: o que você quer resolver? (ex.: jogo travando, mouse, privacidade)" Foreground="#6E7684" FontSize="13" VerticalAlignment="Center" Margin="36,0,12,0" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
+                  </Grid>
                 </StackPanel>
                 <Button x:Name="BtnTwIa" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Aplicar o que eu recomendo" VerticalAlignment="Top"/>
               </Grid>

@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.5.2'
+$script:Versao = '5.5.3'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
 $script:VersaoNome = '1.1'
 $script:Beta = $true

@@ -302,7 +302,7 @@ function Render-Tweaks {
             $iaTx = New-Tb $vd[1] 12.5 'Normal' $ev[2]; $iaTx.MaxWidth = 720
             [void]$ia.Children.Add($iaIc); [void]$ia.Children.Add($iaTx)
             [void]$esq.Children.Add($ia)
-            $g.Tag = $vd[0]
+            $g.Tag = $vd[0]; $g.Uid = $t.Id
             $mais = New-Tb 'O que muda exatamente?' 12 'SemiBold' '#D9A441'
             $mais.Margin = '0,5,0,0'; $mais.Cursor = 'Hand'; $mais.Tag = $t.Id; $mais.HorizontalAlignment = 'Left'
             $mais.Add_MouseLeftButtonUp({ $tw = Get-Tweak $this.Tag; Avisar ((Get-FichaTweak $tw) + "`n`n— O QUE MUDA NO WINDOWS —`n" + (Get-DetalheTweak $tw)) $tw.Nome 'info' })
@@ -339,15 +339,46 @@ function Render-Tweaks {
     Update-ResumoIaTweaks
 }
 $script:UI.BtnTwRec.Add_Click({ Start-Boost })
+# Ajustes que mexem com atraso de entrada e jogos (o filtro "Gamer e input lag")
+$script:TwGamer = @('power_throttling', 'responsividade', 'prioridade_jogos', 'win32prio', 'gamedvr', 'modo_jogo', 'janela_otimizada', 'hags', 'fse', 'mouse_accel', 'mouse_fila', 'teclado_rapido', 'teclas_aderencia')
+# Busca por intenção: palavras do dia a dia levam aos ajustes certos, mesmo sem aparecer no nome
+$script:TwSinonimos = @{
+    'lag' = $script:TwGamer; 'input' = $script:TwGamer; 'atraso' = $script:TwGamer; 'jogo' = $script:TwGamer; 'jogos' = $script:TwGamer; 'fps' = $script:TwGamer; 'gamer' = $script:TwGamer
+    'trava' = @('power_throttling', 'responsividade', 'apps_fundo', 'sysmain', 'indexacao', 'compressao_mem', 'gamedvr', 'win32prio'); 'travando' = @('power_throttling', 'responsividade', 'apps_fundo', 'sysmain', 'indexacao', 'compressao_mem', 'gamedvr', 'win32prio')
+    'lento' = @('visual_leve', 'animacoes', 'transparencia', 'apps_fundo', 'inicio_rapido', 'menus_rapidos', 'sysmain', 'indexacao'); 'lerdo' = @('visual_leve', 'animacoes', 'transparencia', 'apps_fundo', 'inicio_rapido', 'menus_rapidos')
+    'bateria' = @('apps_fundo', 'power_throttling', 'transparencia', 'animacoes'); 'audio' = @('responsividade', 'power_throttling', 'wu_drivers'); 'ableton' = @('responsividade', 'power_throttling', 'wu_drivers')
+    'update' = @('sem_reinicio', 'p2p_update', 'wu_drivers', 'wu_desligado'); 'atualizacao' = @('sem_reinicio', 'p2p_update', 'wu_drivers', 'wu_desligado'); 'driver' = @('wu_drivers'); 'drivers' = @('wu_drivers')
+    'propaganda' = @('propagandas', 'bing_iniciar', 'widgets'); 'anuncio' = @('propagandas', 'bing_iniciar', 'widgets'); 'ia' = @('copilot', 'recall', 'ia_apps')
+}
+function Get-SemAcento([string]$T) {
+    $n = $T.ToLowerInvariant().Normalize([Text.NormalizationForm]::FormD)
+    return (-join ($n.ToCharArray() | Where-Object { [Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne 'NonSpacingMark' }))
+}
+function Test-TweakBusca($T, [string[]]$Palavras) {
+    if (-not $Palavras.Count) { return $true }
+    $texto = Get-SemAcento ($T.Nome + ' ' + $T.Desc + ' ' + $T.Cat)
+    foreach ($p in $Palavras) {
+        if ($texto.Contains($p)) { continue }
+        if ($script:TwSinonimos.ContainsKey($p) -and $script:TwSinonimos[$p] -contains $T.Id) { continue }
+        return $false
+    }
+    return $true
+}
 function Update-FiltroTweaks {
     $f = 'todos'
-    foreach ($n in @('TwFiltroTodos', 'TwFiltroRec', 'TwFiltroOpc', 'TwFiltroEvitar')) { if ($script:UI[$n].IsChecked) { $f = [string]$script:UI[$n].Tag } }
+    foreach ($n in @('TwFiltroTodos', 'TwFiltroRec', 'TwFiltroOpc', 'TwFiltroEvitar', 'TwFiltroGamer', 'TwFiltroLigadas')) { if ($script:UI[$n].IsChecked) { $f = [string]$script:UI[$n].Tag } }
     if (-not $script:TwGrupos) { return }
+    $busca = Get-SemAcento ([string]$script:UI.TwBusca.Text)
+    $palavras = @($busca -split '[^a-z0-9]+' | Where-Object { $_.Length -ge 2 -and $_ -notin @('de', 'do', 'da', 'no', 'na', 'meu', 'minha', 'que', 'com', 'pra', 'para', 'esta', 'ta', 'um', 'uma', 'o', 'a') })
     foreach ($gr in $script:TwGrupos) {
         $vis = 0; $ultimoVisivel = $null
         foreach ($el in $gr[2].Children) {
             if ($el -is [Windows.Controls.Grid]) {
+                $tw = Get-Tweak $el.Uid
                 $mostra = ($f -eq 'todos' -or $el.Tag -eq $f -or ($f -eq 'evitar' -and $el.Tag -eq 'incompat'))
+                if ($f -eq 'gamer') { $mostra = ($script:TwGamer -contains $el.Uid) }
+                if ($f -eq 'ligadas') { $mostra = [bool]($tw -and (Test-Tweak $tw)) }
+                if ($mostra -and $tw) { $mostra = Test-TweakBusca $tw $palavras }
                 if ($mostra) { $el.Visibility = 'Visible'; $vis++ } else { $el.Visibility = 'Collapsed' }
             }
         }
@@ -369,7 +400,15 @@ function Update-FiltroTweaks {
         $gr[0].Visibility = $v; $gr[1].Visibility = $v
     }
 }
-foreach ($n in @('TwFiltroTodos', 'TwFiltroRec', 'TwFiltroOpc', 'TwFiltroEvitar')) { $script:UI[$n].Add_Click({ Update-FiltroTweaks }) }
+foreach ($n in @('TwFiltroTodos', 'TwFiltroRec', 'TwFiltroOpc', 'TwFiltroEvitar', 'TwFiltroGamer', 'TwFiltroLigadas')) { $script:UI[$n].Add_Click({ Update-FiltroTweaks }) }
+# Busca enquanto digita (espera uma pausa curta para não refazer a lista a cada letra)
+$script:TimerBuscaTw = New-Object Windows.Threading.DispatcherTimer
+$script:TimerBuscaTw.Interval = [TimeSpan]::FromMilliseconds(220)
+$script:TimerBuscaTw.Add_Tick({ $this.Stop(); Update-FiltroTweaks })
+$script:UI.TwBusca.Add_TextChanged({
+    $script:UI.TwBuscaDica.Visibility = $(if ($this.Text) { 'Collapsed' } else { 'Visible' })
+    $script:TimerBuscaTw.Stop(); $script:TimerBuscaTw.Start()
+})
 
 function Undo-Tudo {
     $n = 0

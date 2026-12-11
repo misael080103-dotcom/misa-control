@@ -87,6 +87,11 @@ function New-Insignia([int]$Icone, [string]$Texto, [string]$Cor) {
 }
 function Load-PerfilCabecalho {
     $o = $script:UI
+    # O cabeçalho lê o histórico inteiro (CSV): só refaz quando algo mudou, e a página abre sem engasgo
+    $ass = ''
+    foreach ($f in @($script:Historico, $script:ArqAvatar)) { try { $i = [IO.FileInfo]$f; if ($i.Exists) { $ass += [string]$i.Length + ':' + [string]$i.LastWriteTimeUtc.Ticks } } catch {}; $ass += '|' }
+    $ass += [string](Get-NomeUsuario) + '|' + [string](Get-ModoAtual)
+    if ($o.PerfBadges.Children.Count -and $ass -eq $script:AssinaturaPerfil) { return }
     $nome = Get-NomeUsuario
     if ($nome) {
         $o.PerfNome.Text = $nome; $o.PerfNome.Opacity = 1
@@ -135,6 +140,7 @@ function Load-PerfilCabecalho {
     $o.ChkEfeitos.IsChecked = ((Get-Config 'efeitos' '1') -eq '1')
     $o.ChkBandeja.IsChecked = ((Get-Config 'bandeja' '1') -eq '1')
     $o.ChkSugestoes.IsChecked = ((Get-Config 'sugestoes' '1') -eq '1')
+    $script:AssinaturaPerfil = $ass
 }
 
 $script:UI.BtnPerfFoto.Add_Click({

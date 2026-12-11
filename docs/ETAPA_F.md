@@ -97,3 +97,10 @@ Base: o novo visual da Apple de 2025 (Liquid Glass, macOS Tahoe 26): barra later
 - Nitidez: UseLayoutRounding na janela (bordas e ícones alinhados aos pixels), texto ClearType, imagens em alta qualidade.
 - Visual Apple liga e desliga ao vivo (Switch-Estilo): cores com a animação da troca de modo, barra flutuante e vidro entram e saem sem reabrir o app.
 - Não testado no Windows.
+
+## 1.1 beta 3 (interno 5.5.3)
+
+- Otimizações: busca por intenção (sem acento, todas as palavras, com sinônimos do dia a dia: "lag", "travando", "lento", "bateria", "ableton", "update"...) e filtros "Gamer e input lag" (13 ajustes de mouse, teclado, jogos, prioridade e Power Throttling) e "Ligadas".
+- Meu perfil: o cabeçalho (que lê o histórico CSV inteiro) só é refeito quando o histórico, a foto, o nome ou o modo mudam.
+- Publicação agora para se qualquer conferência falhar (antes uma falha do check.py não impedia o envio).
+- Não testado no Windows.

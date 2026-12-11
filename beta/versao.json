@@ -1,7 +1,7 @@
 {
-  "versao": "5.5.2",
+  "versao": "5.5.3",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "C865D67769B98091C25A7ADDCA75C2E6DB26A48D3A0A6DE8319D340466AC6C70",
-  "notas": "Limpeza com uma vassourinha varrendo, centralizada, no lugar da lixeira. Raio-X sem a animação cortada. Menu lateral com mais espaço entre os itens. Ícones e bordas mais nítidos. O Visual Apple liga e desliga na hora, sem fechar o app.",
-  "nome": "1.1 beta 2"
+  "sha256": "C3F8AC5541FB50D69A501F55248AF9E59FC129AACF184018F11CCCEDE709DAB6",
+  "notas": "Otimizações com busca (digite o que quer resolver, como \"jogo travando\" ou \"mouse\") e filtros novos: Gamer e input lag, e Ligadas. Meu perfil abre sem engasgo. Inclui a vassourinha na Limpeza, o Raio-X sem corte, o menu mais espaçado e o Visual Apple trocando na hora.",
+  "nome": "1.1 beta 3"
 }
