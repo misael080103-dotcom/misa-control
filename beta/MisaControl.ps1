@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.4.1'
+$script:Versao = '5.4.2'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -1192,6 +1192,18 @@ $script:Tweaks = @(
        Desc = 'Desliga a Otimização de Entrega, que usa seu upload para enviar atualizações a outros PCs.'
        Reg = @(@{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization'; N = 'DODownloadMode'; T = 'DWord'; V = 0 }) }
 
+    @{ Id = 'wu_drivers'; Cat = 'Sistema e atualizações'; Ganho = 'Médio'; Rec = $false
+       Nome = 'Windows Update não troca drivers'
+       Desc = 'O Windows Update continua trazendo as correções, mas para de instalar drivers por conta própria. Bom para quem usa interface de áudio, mesa ou driver de vídeo escolhido a dedo.'
+       Reg = @(@{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; N = 'ExcludeWUDriversInQualityUpdate'; T = 'DWord'; V = 1 }) }
+
+    @{ Id = 'wu_desligado'; Cat = 'Sistema e atualizações'; Ganho = 'Alto'; Rec = $false
+       Nome = 'Desligar as atualizações automáticas do Windows'
+       Desc = 'O Windows para de baixar e instalar atualizações sozinho. Elas só entram quando você abrir Configurações > Windows Update e clicar em Verificar. Desligue esta opção de vez em quando para pôr o PC em dia.'
+       Reg = @(
+           @{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; N = 'NoAutoUpdate'; T = 'DWord'; V = 1 },
+           @{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; N = 'AUOptions'; T = 'DWord'; V = 2 }) }
+
     @{ Id = 'servicos_extras'; Cat = 'Sistema e atualizações'; Ganho = 'Baixo'; Rec = $true
        Nome = 'Serviços pouco usados em modo manual'
        Desc = 'Mapas offline, Fax, Demonstração de loja e Relatório de erros só iniciam se algum programa pedir. Nada é removido.'
@@ -1545,6 +1557,8 @@ $script:Fichas = @{
     atividades = @{ Por = 'Política PublishUserActivities = 0.'; Benef = 'O Windows não guarda nem envia a lista do que você abriu.'; Risco = 'Nenhum.' }
     sem_reinicio = @{ Por = 'Política NoAutoRebootWithLoggedOnUsers do Windows Update.'; Benef = 'Nenhum reinício surpresa no meio do trabalho, do jogo ou da gravação.'; Risco = 'Atualizações de segurança só entram quando você reiniciar.' }
     p2p_update = @{ Por = 'A Otimização de Entrega (DODownloadMode) usa o seu upload para mandar atualizações a outros PCs.'; Benef = 'Upload livre e menos uso de disco.'; Risco = 'Nenhum.' }
+    wu_drivers = @{ Por = 'Política ExcludeWUDriversInQualityUpdate do Windows Update.'; Benef = 'O driver da interface de áudio, da placa de vídeo e dos outros aparelhos só muda quando você quiser.'; Risco = 'Drivers novos precisam ser baixados à mão, pelo site do fabricante ou pelo Gerenciador de Dispositivos.' }
+    wu_desligado = @{ Por = 'Políticas NoAutoUpdate = 1 e AUOptions = 2 do Windows Update. O serviço continua existindo, então o Microsoft Store e o Defender seguem funcionando.'; Benef = 'Nenhum download ou instalação surpresa pesando no disco, na internet ou no processador durante o jogo ou a gravação.'; Risco = 'As correções de segurança do Windows param de entrar até você verificar à mão. O Cloud Boost avisa quando fizer 30 dias sem atualizar.' }
     servicos_extras = @{ Por = 'Mapas offline, Fax, Demonstração de loja e Relatório de erros passam de automático para manual.'; Benef = 'Menos serviços rodando à toa.'; Risco = 'Nenhum: eles iniciam se algum programa pedir.' }
 }
 foreach ($t in $script:Tweaks) {
@@ -13070,6 +13084,18 @@ $script:TimerDepoisAbrir.Add_Tick({
         $script:StartupItens = @{}
         $i = 0
         foreach ($it in @(Get-StartupItems)) { $script:StartupItens["s$i"] = $it; $i++ }
+    } catch {}
+    # Windows Update: registra o estado e avisa se as automáticas estão desligadas há muito tempo
+    try {
+        $ultima = $null
+        try { $ultima = (New-Object -ComObject Microsoft.Update.AutoUpdate).Results.LastInstallationSuccessDate } catch {}
+        $pend = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+        $twWu = $script:Tweaks | Where-Object { $_.Id -eq 'wu_desligado' } | Select-Object -First 1
+        $desl = ($twWu -and (Test-Tweak $twWu))
+        $dias = -1
+        if ($ultima -and ([datetime]$ultima).Year -gt 2000) { $dias = [int]((Get-Date) - ([datetime]$ultima).ToLocalTime()).TotalDays }
+        Write-Log 'INFO' ('Windows Update: automáticas ' + $(if ($desl) { 'DESLIGADAS' } else { 'ligadas' }) + ' | última instalação há ' + $dias + ' dias | reinício pendente=' + $pend)
+        if ($desl -and $dias -ge 30) { Show-Toast ('O Windows está há ' + $dias + ' dias sem atualizar. Abra Configurações > Windows Update e clique em Verificar quando puder.') 'aviso' }
     } catch {}
     Start-AnaliseIa
     try { if (Test-Semanal) { [void](Write-ScriptRevisao) } } catch {}

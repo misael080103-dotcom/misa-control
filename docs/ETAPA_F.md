@@ -50,3 +50,12 @@ Marcar no PC do Misael (Windows 11 Pro, notebook) e, se possível, no do Léo.
 - Teste de velocidade melhorado.
 - Abertura ainda mais rápida, com base nas partes lentas do novo log.
 - Engasgo ao entrar nas páginas mais pesadas (Restauração e Otimizações montam a lista inteira a cada visita).
+
+## 5.4.2 (beta)
+
+Pedido do usuário: opção para desligar o Windows Update (a regra do roteiro foi revista por ele).
+
+- `wu_desligado`: políticas `NoAutoUpdate = 1` e `AUOptions = 2`. Não desativa serviços (o Windows 11 religa o serviço sozinho pelo WaaSMedic, e o Store e o Defender dependem dele). Fora do recomendado, reversível.
+- `wu_drivers`: política `ExcludeWUDriversInQualityUpdate = 1`. Fora do recomendado, reversível.
+- Abertura registra no log: automáticas ligadas/desligadas, dias desde a última instalação e reinício pendente. Com as automáticas desligadas há 30 dias ou mais, aparece um aviso.
+- Não testado no Windows ainda.

@@ -1,6 +1,6 @@
 {
-  "versao": "5.4.1",
+  "versao": "5.4.2",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "C8FB8DEBE9AC8275B18989915C2FF2D6C3C88CB9840F1158ED6190AFF52F44BA",
-  "notas": "Candidata à versão oficial. Encerra sozinha as cópias antigas do app que ficaram rodando escondidas (vários ícones perto do relógio). Inclui tudo da 5.4."
+  "sha256": "B725ECE1AFD92277EB514B062C6538B43C437E5970D7BBD70324B83C5BFF98E8",
+  "notas": "Novas opções em Otimizações > Sistema e atualizações: desligar as atualizações automáticas do Windows e impedir que o Windows Update troque drivers. As duas ficam fora do \"recomendado\" e voltam com um clique. O registro passa a mostrar o estado do Windows Update."
 }

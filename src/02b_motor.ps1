@@ -1,4 +1,4 @@
-# ================================================================
+﻿# ================================================================
 #  MOTOR INTELIGENTE
 #  1) Perfil do PC: o hardware e o Windows medidos de verdade (em segundo
 #     plano ao abrir, guardado em perfil_pc.json para valer já na próxima vez).
@@ -117,6 +117,8 @@ $script:Fichas = @{
     atividades = @{ Por = 'Política PublishUserActivities = 0.'; Benef = 'O Windows não guarda nem envia a lista do que você abriu.'; Risco = 'Nenhum.' }
     sem_reinicio = @{ Por = 'Política NoAutoRebootWithLoggedOnUsers do Windows Update.'; Benef = 'Nenhum reinício surpresa no meio do trabalho, do jogo ou da gravação.'; Risco = 'Atualizações de segurança só entram quando você reiniciar.' }
     p2p_update = @{ Por = 'A Otimização de Entrega (DODownloadMode) usa o seu upload para mandar atualizações a outros PCs.'; Benef = 'Upload livre e menos uso de disco.'; Risco = 'Nenhum.' }
+    wu_drivers = @{ Por = 'Política ExcludeWUDriversInQualityUpdate do Windows Update.'; Benef = 'O driver da interface de áudio, da placa de vídeo e dos outros aparelhos só muda quando você quiser.'; Risco = 'Drivers novos precisam ser baixados à mão, pelo site do fabricante ou pelo Gerenciador de Dispositivos.' }
+    wu_desligado = @{ Por = 'Políticas NoAutoUpdate = 1 e AUOptions = 2 do Windows Update. O serviço continua existindo, então o Microsoft Store e o Defender seguem funcionando.'; Benef = 'Nenhum download ou instalação surpresa pesando no disco, na internet ou no processador durante o jogo ou a gravação.'; Risco = 'As correções de segurança do Windows param de entrar até você verificar à mão. O Cloud Boost avisa quando fizer 30 dias sem atualizar.' }
     servicos_extras = @{ Por = 'Mapas offline, Fax, Demonstração de loja e Relatório de erros passam de automático para manual.'; Benef = 'Menos serviços rodando à toa.'; Risco = 'Nenhum: eles iniciam se algum programa pedir.' }
 }
 foreach ($t in $script:Tweaks) {

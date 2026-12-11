@@ -244,6 +244,18 @@ $script:Tweaks = @(
        Desc = 'Desliga a Otimização de Entrega, que usa seu upload para enviar atualizações a outros PCs.'
        Reg = @(@{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization'; N = 'DODownloadMode'; T = 'DWord'; V = 0 }) }
 
+    @{ Id = 'wu_drivers'; Cat = 'Sistema e atualizações'; Ganho = 'Médio'; Rec = $false
+       Nome = 'Windows Update não troca drivers'
+       Desc = 'O Windows Update continua trazendo as correções, mas para de instalar drivers por conta própria. Bom para quem usa interface de áudio, mesa ou driver de vídeo escolhido a dedo.'
+       Reg = @(@{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; N = 'ExcludeWUDriversInQualityUpdate'; T = 'DWord'; V = 1 }) }
+
+    @{ Id = 'wu_desligado'; Cat = 'Sistema e atualizações'; Ganho = 'Alto'; Rec = $false
+       Nome = 'Desligar as atualizações automáticas do Windows'
+       Desc = 'O Windows para de baixar e instalar atualizações sozinho. Elas só entram quando você abrir Configurações > Windows Update e clicar em Verificar. Desligue esta opção de vez em quando para pôr o PC em dia.'
+       Reg = @(
+           @{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; N = 'NoAutoUpdate'; T = 'DWord'; V = 1 },
+           @{ P = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; N = 'AUOptions'; T = 'DWord'; V = 2 }) }
+
     @{ Id = 'servicos_extras'; Cat = 'Sistema e atualizações'; Ganho = 'Baixo'; Rec = $true
        Nome = 'Serviços pouco usados em modo manual'
        Desc = 'Mapas offline, Fax, Demonstração de loja e Relatório de erros só iniciam se algum programa pedir. Nada é removido.'

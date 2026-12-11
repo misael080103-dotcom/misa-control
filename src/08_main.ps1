@@ -83,6 +83,18 @@ $script:TimerDepoisAbrir.Add_Tick({
         $i = 0
         foreach ($it in @(Get-StartupItems)) { $script:StartupItens["s$i"] = $it; $i++ }
     } catch {}
+    # Windows Update: registra o estado e avisa se as automáticas estão desligadas há muito tempo
+    try {
+        $ultima = $null
+        try { $ultima = (New-Object -ComObject Microsoft.Update.AutoUpdate).Results.LastInstallationSuccessDate } catch {}
+        $pend = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
+        $twWu = $script:Tweaks | Where-Object { $_.Id -eq 'wu_desligado' } | Select-Object -First 1
+        $desl = ($twWu -and (Test-Tweak $twWu))
+        $dias = -1
+        if ($ultima -and ([datetime]$ultima).Year -gt 2000) { $dias = [int]((Get-Date) - ([datetime]$ultima).ToLocalTime()).TotalDays }
+        Write-Log 'INFO' ('Windows Update: automáticas ' + $(if ($desl) { 'DESLIGADAS' } else { 'ligadas' }) + ' | última instalação há ' + $dias + ' dias | reinício pendente=' + $pend)
+        if ($desl -and $dias -ge 30) { Show-Toast ('O Windows está há ' + $dias + ' dias sem atualizar. Abra Configurações > Windows Update e clique em Verificar quando puder.') 'aviso' }
+    } catch {}
     Start-AnaliseIa
     try { if (Test-Semanal) { [void](Write-ScriptRevisao) } } catch {}
     try { Update-Ganhos; Start-MedirBoot } catch { Write-ErroLog ('Ganhos: ' + $_.Exception.Message) }
