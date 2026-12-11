@@ -34,3 +34,39 @@ Nada desta parte rodou num Windows ainda. Pontos de atenção:
 
 ## Próximo (parte 2)
 Gaming Suite (perfis por jogo com restauração ao fechar) e Latency Lab (frame time e 1% low com o PresentMon que o app já usa).
+
+---
+
+# Etapa D2 (parte 2): Gaming Suite e Latency Lab (beta 4.8)
+
+## Perfis por jogo (`src/07w_gamesuite.ps1`, cartão de cada jogo > "Perfil")
+| Perfil | Modo | Prioridade | Memória | Mede a sessão |
+|---|---|---|---|---|
+| Padrão (sem escolha) | não troca | alta | limpa | sim |
+| Competitivo | Turbo | alta | limpa | sim |
+| Desempenho | Desempenho | alta | limpa | sim |
+| Equilibrado | Equilíbrio | acima do normal | não | sim |
+| Personalizado | Turbo ou não troca | alta ou acima do normal | escolha | escolha |
+
+- Aplicado quando o jogo da lista abre (com "Otimizar sozinho" ligado ou com algum perfil escolhido).
+- **Restauração ao fechar:** o modo de antes volta, a não ser que você tenha trocado o modo no meio do jogo. A prioridade some junto com o processo do jogo.
+- Arquivo: `perfis_jogos.json`. Linhas no `misa.log`: "Jogo: … | perfil …" e "Jogo fechado: modo … restaurado".
+
+## Latency Lab
+- Usa o PresentMon que o app já baixa para o contador de FPS. Mede mesmo com o contador escondido.
+- Por sessão (mínimo de 30 s): FPS médio, 1% low e 0,1% low (pelo percentil 99 e 99,9 do frame time), frame time mediano, engasgos por minuto (quadros acima de 2× a mediana e de mediana + 10 ms).
+- Compara com a sessão anterior do mesmo jogo (5% = variação normal).
+- Arquivo: `sessoes_jogos.jsonl`.
+
+## Rede (ajuste vindo do teste do usuário)
+O DNS do roteador (~95 ms) foi mais rápido que o Cloudflare (132 ms) e o Google (149–173 ms) no PC dele. Agora o diagnóstico mede os três na hora e só sugere trocar quando um alternativo é pelo menos 20% e 15 ms mais rápido.
+
+## Não testado
+Nada da parte 2 rodou num Windows ainda.
+
+## Roteiro de teste
+1. Jogos: escolher o perfil **Desempenho** num jogo.
+2. Deixar o PC em Equilíbrio, abrir o jogo pela Steam e jogar pelo menos 2 minutos.
+3. Fechar o jogo. Esperado: aviso "modo Equilíbrio de volta" e uma sessão nova no Latency Lab.
+4. Repetir com o perfil **Competitivo** e comparar as duas sessões.
+5. Mandar prints e o `misa.log`.

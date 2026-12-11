@@ -73,8 +73,9 @@ $script:WorkRedeDiag = {
         $S.Fase = 'Testando a internet (Google)...'; $S.Pct = 66; $r.Net['8.8.8.8'] = Ping-Varias '8.8.8.8' 25
         # DNS: tempo para descobrir o endereço de sites conhecidos (sem o cache do PC)
         $S.Fase = 'Testando o DNS...'; $S.Pct = 88
+        $nomes = @('www.google.com', 'www.youtube.com', 'www.microsoft.com', 'www.whatsapp.com', 'www.instagram.com')
         $tempos = @()
-        foreach ($nome in @('www.google.com', 'www.youtube.com', 'www.microsoft.com', 'www.whatsapp.com', 'www.instagram.com')) {
+        foreach ($nome in $nomes) {
             try {
                 $sw = [Diagnostics.Stopwatch]::StartNew()
                 [void](Resolve-DnsName -Name $nome -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop)
@@ -82,6 +83,17 @@ $script:WorkRedeDiag = {
             } catch { $r.DnsErros++ }
         }
         if ($tempos.Count) { $r.Dns = ($tempos | Measure-Object -Average).Average }
+        # Compara com Cloudflare e Google na mesma hora, sem trocar nada: só sugere troca se for mais rápido de verdade
+        $r.DnsAlt = @{}
+        if (-not $r.VpnRota) {
+            foreach ($alt in @(@('Cloudflare', '1.1.1.1'), @('Google', '8.8.8.8'))) {
+                $tt = @()
+                foreach ($nome in $nomes) {
+                    try { $sw = [Diagnostics.Stopwatch]::StartNew(); [void](Resolve-DnsName -Name $nome -Type A -Server $alt[1] -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop); $tt += $sw.Elapsed.TotalMilliseconds } catch {}
+                }
+                if ($tt.Count -ge 3) { $r.DnsAlt[$alt[0]] = ($tt | Measure-Object -Average).Average }
+            }
+        }
         $S.Pct = 100; $S.Fase = 'Pronto'
     } catch { $r.Erro = $_.Exception.Message }
     return $r
@@ -172,11 +184,19 @@ function Show-RedeDiag($r) {
     if ($null -eq $r.Dns) { $estDns = 'ruim'; [void]$g.Children.Add((New-CartaoRede 'DNS' 'falhou' 'não consegui descobrir os endereços' 'ruim')) }
     else {
         if ($r.Dns -gt 150 -or $r.DnsErros -gt 1) { $estDns = 'ruim' } elseif ($r.Dns -gt 70) { $estDns = 'atencao' }
-        [void]$g.Children.Add((New-CartaoRede 'DNS' ('{0:N0} ms' -f $r.Dns) 'para achar cada site' $estDns))
+        $detDns = 'o seu, para achar cada site'
+        if ($r.DnsAlt -and $r.DnsAlt.Count) { $detDns = (@($r.DnsAlt.GetEnumerator() | Sort-Object Name | ForEach-Object { '{0} {1:N0} ms' -f $_.Name, $_.Value }) -join ' · ') }
+        [void]$g.Children.Add((New-CartaoRede 'DNS' ('{0:N0} ms' -f $r.Dns) $detDns $estDns))
     }
     Set-EspacoGrade $g 12
     $g.Visibility = 'Visible'
 
+    # DNS alternativo só conta se for bem mais rápido (20% e 15 ms)
+    $dnsMelhor = $null
+    if ($r.Dns -and $r.DnsAlt -and $r.DnsAlt.Count) {
+        $b = @($r.DnsAlt.GetEnumerator() | Sort-Object Value)[0]
+        if ($b.Value -lt $r.Dns * 0.8 -and ($r.Dns - $b.Value) -gt 15) { $dnsMelhor = $b }
+    }
     # Veredito: da camada mais perto do PC para a mais longe
     $msg = ''; $cor = '#3DD68C'
     $perdaNet = 0; if ($melhor) { $perdaNet = 100 * $melhor.Perdidos / $melhor.N }
@@ -193,15 +213,17 @@ function Show-RedeDiag($r) {
     } elseif ($estNet -eq 'ruim') {
         $msg = 'O roteador responde bem, mas a internet não: o problema está no provedor. Se continuar, vale ligar para a operadora com estes números.'
         $cor = '#F0616D'
+    } elseif ($estDns -ne 'ok' -and $dnsMelhor) {
+        $msg = ('A conexão está boa, mas o DNS está devagar ({0:N0} ms). O {1} respondeu em {2:N0} ms agora há pouco: vale usar o botão dele aqui embaixo (dá para desfazer).' -f $r.Dns, $dnsMelhor.Name, $dnsMelhor.Value)
+        $cor = '#F0B429'
+    } elseif ($estDns -ne 'ok' -and $r.DnsAlt -and $r.DnsAlt.Count) {
+        $msg = ('Conexão boa. O DNS leva {0:N0} ms, mas o Cloudflare e o Google não foram mais rápidos aqui: o seu atual já é a melhor opção, não precisa trocar.' -f $r.Dns)
     } elseif ($estDns -eq 'ruim') {
-        $msg = 'A conexão está boa, mas o DNS está lento: os sites demoram para começar a abrir. Teste o Cloudflare ou o Google aqui embaixo (dá para desfazer).'
+        $msg = 'A conexão está boa, mas o DNS está lento: os sites demoram para começar a abrir.'
         $cor = '#F0B429'
     } elseif ($estGw -eq 'atencao' -or $estNet -eq 'atencao' -or ($r.Wifi -and $r.Wifi.Sinal -lt 65)) {
         $msg = 'Funciona, mas com oscilação. Em jogo ou chamada isso pode aparecer como pequenas travadas.'
         if ($r.Wifi) { $msg += ' No Wi-Fi, a rede de 5 GHz e ficar mais perto do roteador ajudam.' }
-        $cor = '#F0B429'
-    } elseif ($estDns -eq 'atencao') {
-        $msg = ('Conexão boa. Só o DNS está um pouco lento ({0:N0} ms para achar cada site): testar o Cloudflare ou o Google aqui embaixo pode fazer os sites começarem a abrir mais rápido. Dá para desfazer.' -f $r.Dns)
         $cor = '#F0B429'
     } else {
         $msg = 'Tudo certo: Wi-Fi, roteador, internet e DNS respondendo bem.'
@@ -212,6 +234,6 @@ function Show-RedeDiag($r) {
     $o.RedeDiagVeredito.Visibility = 'Visible'
     $o.TxtRedeDiag.Text = 'Diagnóstico de ' + (Get-Date).ToString('dd/MM HH:mm') + '. Só mede: nada foi mudado no PC.'
     $ld = '-'; if ($melhor -and $null -ne $melhor.Media) { $ld = ('{0:N0} ms' -f $melhor.Media) }
-    Write-Log 'INFO' ('Diagnóstico de rede: wifi=' + $(if ($r.Wifi) { [string]$r.Wifi.Sinal + '%' } else { '-' }) + ' gw=' + $(if ($r.GwPing -and $r.GwPing.Media) { [math]::Round($r.GwPing.Media) } else { '-' }) + ' internet=' + $ld + ' dns=' + $(if ($r.Dns) { [math]::Round($r.Dns) } else { '-' }) + ' vpn=' + ($r.Vpn -join ',') + ' rota_vpn=' + $r.VpnRota + ' saida=' + $r.Saida)
+    Write-Log 'INFO' ('Diagnóstico de rede: wifi=' + $(if ($r.Wifi) { [string]$r.Wifi.Sinal + '%' } else { '-' }) + ' gw=' + $(if ($r.GwPing -and $r.GwPing.Media) { [math]::Round($r.GwPing.Media) } else { '-' }) + ' internet=' + $ld + ' dns=' + $(if ($r.Dns) { [math]::Round($r.Dns) } else { '-' }) + ' vpn=' + ($r.Vpn -join ',') + ' rota_vpn=' + $r.VpnRota + ' saida=' + $r.Saida + ' dns_alt=' + (@($r.DnsAlt.GetEnumerator() | ForEach-Object { $_.Name + ':' + [math]::Round($_.Value) }) -join ','))
 }
 $script:UI.BtnRedeDiag.Add_Click({ Start-RedeDiag })

@@ -1,6 +1,6 @@
 {
-  "versao": "4.7.1",
+  "versao": "4.8",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "3DA1A3A1A9D3DD2AC9B766DC2893D8D82E05DC6F0874DBA416E96FF7BAFF7553",
-  "notas": "Beta 4.7.1: o diagnóstico de rede reconhece a VPN do McAfee (rota dividida) e avisa do DNS lento; Saúde dos dispositivos agrupa repetidos e diz o que fazer."
+  "sha256": "9C6DA9355EE142FC1B23A1E08EDB9DBDEB684415B6E0449AB0544149AF52FA5F",
+  "notas": "Beta 4.8 (Etapa D2, parte 2): perfis por jogo que voltam ao modo de antes quando o jogo fecha, Latency Lab (FPS médio, 1% low, 0,1% low, engasgos por sessão) e o diagnóstico de rede comparando o seu DNS com Cloudflare e Google."
 }

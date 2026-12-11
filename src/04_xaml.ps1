@@ -1785,7 +1785,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== JOGOS ========== -->
           <StackPanel x:Name="PagJogos" Visibility="Collapsed">
             <TextBlock Text="Jogos" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Sua biblioteca da Steam e da Epic. &quot;Jogar otimizado&quot; ativa o Turbo, limpa a memória, dá prioridade alta ao jogo e mostra o FPS por cima dele." Style="{StaticResource Sub}"/>
+            <TextBlock Text="Sua biblioteca da Steam e da Epic. Cada jogo pode ter o seu perfil (Competitivo, Desempenho, Equilibrado ou do seu jeito): ele é aplicado quando o jogo abre e desfeito quando fecha. O Latency Lab mede cada sessão." Style="{StaticResource Sub}"/>
             <Border Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14">
               <StackPanel>
                 <Grid>
@@ -1850,6 +1850,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
               </StackPanel>
             </Border>
             <WrapPanel x:Name="JogosPanel" Margin="0,0,-14,0"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Latency Lab: suas sessões de jogo" Style="{StaticResource Secao}" HorizontalAlignment="Center"/>
+                <TextBlock Text="Cada jogo da lista é medido do começo ao fim. 1% low é o FPS nos piores momentos: quanto mais perto do FPS médio, mais liso. Engasgos são quadros que demoraram mais que o dobro do normal (aquela travadinha que dá para sentir)." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,12"/>
+                <StackPanel x:Name="LabLista"/>
+              </StackPanel>
+            </Border>
           </StackPanel>
 
           <!-- ========== FORMATAÇÃO ========== -->

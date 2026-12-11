@@ -88,6 +88,7 @@ function Load-Jogos {
         Render-Jogos
         Start-BaixarCapas
     }
+    Render-Lab
 }
 function Update-StatusFps {
     $t = ''
@@ -173,6 +174,15 @@ function Render-Jogos {
             [void]$bts.Children.Add($br)
         }
         [void]$info.Children.Add($bts)
+        # Perfil do jogo (Gaming Suite)
+        $pfj = Get-PerfilJogo $j.Id
+        $painel = New-PainelPerfil $j
+        $bp = New-Btn ('Perfil: ' + $pfj.Nome) $false $painel {
+            if ($this.Tag.Visibility -eq 'Visible') { $this.Tag.Visibility = 'Collapsed' } else { $this.Tag.Visibility = 'Visible' }
+        }
+        $bp.Margin = '0,8,0,0'; $bp.HorizontalAlignment = 'Left'
+        [void]$info.Children.Add($bp)
+        [void]$info.Children.Add($painel)
         [void]$sp.Children.Add($info)
         $card.Child = $sp
         [void]$p.Children.Add($card)
@@ -244,12 +254,15 @@ function Start-JogoOtimizado([string]$Id) {
     $j = $script:Jogos | Where-Object { $_.Id -eq $Id } | Select-Object -First 1
     if (-not $j) { return }
     $m = Get-ModoAtual
-    if ($m -ne 'turbo' -and $m -ne 'gamer') { Set-Modo 'turbo' $true }
+    $script:ModoAntesJogo = @{ Id = $j.Id; Modo = $m }
+    $pf = Get-PerfilJogo $j.Id
+    $alvo = 'turbo'; if ($pf.Chave -ne 'padrao') { $alvo = $pf.Modo }
+    if ($alvo -and $m -ne $alvo -and $m -ne 'gamer') { Set-Modo $alvo $true }
     Start-LimparRam $true $true
     $script:JogoAlvo = $j
     try { Start-Process $j.Lancar } catch { Avisar ("Não consegui abrir o jogo: " + $_.Exception.Message) 'Ops' 'erro'; return }
     Write-Historico 'Jogo otimizado' $j.Nome
-    Show-Toast ("Abrindo {0} com o modo Turbo e a memória limpa. Assim que o jogo abrir ele ganha prioridade alta." -f $j.Nome)
+    Show-Toast ("Abrindo {0} com o perfil {1}. Quando o jogo fechar, o modo de antes volta sozinho." -f $j.Nome, $pf.Nome)
 }
 
 # ---------------- Vigia de jogos ----------------
@@ -272,7 +285,7 @@ function Find-JogoRodando {
 $script:TimerJogos = New-Object Windows.Threading.DispatcherTimer
 $script:TimerJogos.Interval = [TimeSpan]::FromSeconds(3)
 $script:TimerJogos.Add_Tick({
-    $auto = ((Get-Config 'autojogo' '0') -eq '1')
+    $auto = ((Get-Config 'autojogo' '0') -eq '1') -or (Test-TemPerfisJogo)
     if (-not $auto -and -not $script:JogoAlvo -and -not $script:JogoAtivo) { return }
     if ($script:Jogos.Count -eq 0) {
         if (-not $script:JogosBuscando) {
@@ -285,6 +298,7 @@ $script:TimerJogos.Add_Tick({
         if (-not (Get-Process -Id $script:JogoAtivo.Pid -ErrorAction SilentlyContinue)) {
             $j = $script:JogoAtivo; $script:JogoAtivo = $null; $script:JogoAlvo = $null
             $resumo = Stop-Fps
+            Restore-ModoJogo $j
             $min = [int]((Get-Date) - $j.Inicio).TotalMinutes
             $txt = "Sessão de $($j.Jogo.Nome) encerrada ($min min)."
             if ($resumo) { $txt += " FPS médio: $resumo." }
@@ -298,11 +312,7 @@ $script:TimerJogos.Add_Tick({
     $achado = Find-JogoRodando
     if ($achado) {
         $script:JogoAtivo = $achado
-        try { (Get-Process -Id $achado.Pid).PriorityClass = 'High' } catch {}
-        Start-LimparRam $false $true
-        Show-Toast ("{0} detectado: prioridade alta e memória limpa." -f $achado.Jogo.Nome)
-        Write-Historico 'Jogo detectado' $achado.Jogo.Nome
-        if ((Get-Config 'fps' '0') -eq '1' -and (Test-Path $script:PresentMon)) { Start-Fps $achado.Proc }
+        Invoke-PerfilJogo $achado
         Update-StatusFps
         if ($script:PaginaAtual -eq 'PagJogos') { Render-Jogos; Start-BaixarCapas }
     }
@@ -349,7 +359,7 @@ function Start-BaixarPresentMon([scriptblock]$Depois = $null) {
 }
 $script:UI.ChkFps.Add_Click({
     if ($this.IsChecked) { Set-Config 'fps' '1'; Start-BaixarPresentMon { Update-StatusFps } }
-    else { Set-Config 'fps' '0'; [void](Stop-Fps); Update-StatusFps }
+    else { Set-Config 'fps' '0'; if ($script:Fps.Run -and $script:Fps.Medindo) { Hide-Overlay } else { [void](Stop-Fps) }; Update-StatusFps }
 })
 
 $script:Fps = [hashtable]::Synchronized(@{ Run = $false })
@@ -387,6 +397,7 @@ $script:WorkFps = {
         if ($idx -lt 0) { $s.Erro = 'Formato do PresentMon não reconhecido.'; try { $p.Kill() } catch {}; return @{ Ok = $false } }
         $inv = [Globalization.CultureInfo]::InvariantCulture
         $janela = New-Object System.Collections.Generic.List[double]
+        $todos = New-Object System.Collections.Generic.List[single]
         $soma = 0.0; $n = 0L
         $sw = [Diagnostics.Stopwatch]::StartNew(); $ult = 0
         while ($s.Run) {
@@ -397,6 +408,7 @@ $script:WorkFps = {
             $ms = 0.0
             if ([double]::TryParse($c[$idx], [Globalization.NumberStyles]::Float, $inv, [ref]$ms) -and $ms -gt 0.2 -and $ms -lt 1000) {
                 $janela.Add($ms); if ($janela.Count -gt 1200) { $janela.RemoveAt(0) }
+                if ($todos.Count -lt 3000000) { $todos.Add([single]$ms) }
                 $soma += $ms; $n++
                 if ($sw.ElapsedMilliseconds - $ult -ge 500) {
                     $ult = $sw.ElapsedMilliseconds
@@ -412,15 +424,34 @@ $script:WorkFps = {
         }
         try { if (-not $p.HasExited) { $p.Kill() } } catch {}
     } catch { $s.Erro = $_.Exception.Message }
-    return @{ Ok = $true }
+    # Latency Lab: números da sessão inteira (só a partir de 30 s de jogo)
+    $st = $null
+    try {
+        if ($todos -and $todos.Count -gt 300) {
+            $arr = $todos.ToArray(); $tot = 0.0; foreach ($x in $arr) { $tot += $x }
+            if ($tot -ge 30000) {
+                [array]::Sort($arr)
+                $q = { param($f) $arr[[int][math]::Floor(($arr.Length - 1) * $f)] }
+                $med = & $q 0.5
+                $lim = [math]::Max(2 * $med, $med + 10)
+                $eng = 0; foreach ($x in $todos) { if ($x -gt $lim) { $eng++ } }
+                $st = @{ Frames = $arr.Length; Segundos = [math]::Round($tot / 1000); FpsMedio = [math]::Round($arr.Length * 1000 / $tot, 1)
+                         Low1 = [math]::Round(1000 / (& $q 0.99), 1); Low01 = [math]::Round(1000 / (& $q 0.999), 1)
+                         FrameMed = [math]::Round($med, 2); Frame99 = [math]::Round((& $q 0.99), 2)
+                         Engasgos = $eng; EngMin = [math]::Round($eng / ($tot / 60000), 1) }
+            }
+        }
+    } catch {}
+    return @{ Ok = $true; Stats = $st; Sessao = $a.Sessao }
 }
-function Start-Fps([string]$Proc) {
+function Start-Fps([string]$Proc, [bool]$Overlay = $true, $Sessao = $null) {
     [void](Stop-Fps)
-    $script:Fps = [hashtable]::Synchronized(@{ Run = $true; Proc = $Proc })
-    Show-Overlay
-    Start-Async -Work $script:WorkFps -Arg @{ Sync = $script:Fps; Exe = $script:PresentMon; Proc = $Proc } -Done {
+    $script:Fps = [hashtable]::Synchronized(@{ Run = $true; Proc = $Proc; Medindo = ($null -ne $Sessao) })
+    if ($Overlay) { Show-Overlay }
+    Start-Async -Work $script:WorkFps -Arg @{ Sync = $script:Fps; Exe = $script:PresentMon; Proc = $Proc; Sessao = $Sessao } -Done {
         param($r)
         if ($script:Fps.Erro) { $script:UI.TxtFpsStatus.Text = 'Contador de FPS: ' + $script:Fps.Erro; Write-ErroLog ('FPS: ' + $script:Fps.Erro) }
+        if ($r -and $r.Sessao) { Save-SessaoLab $r.Sessao $r.Stats }
     }
 }
 function Stop-Fps {

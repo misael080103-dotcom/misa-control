@@ -1,4 +1,4 @@
-﻿MISA CONTROL 4.7 BETA
+﻿MISA CONTROL 4.8 BETA
 Otimizador do Windows 10 e 11. Gratuito, sem assinatura, sem login e tudo que ele muda pode ser desfeito.
 Criado por Misael Rodrigues.
 
@@ -66,6 +66,14 @@ Mande para o Misael o arquivo erro.log. Para achar: aperte Windows + R, cole
 %LOCALAPPDATA%\MisaControl e dê Enter.
 
 Requisitos: Windows 10 ou 11 (64 bits). Não precisa instalar mais nada.
+
+NOVIDADES DA 4.8 (BETA, CANAL DE TESTES)
+- Jogos > Perfil de cada jogo: Padrão, Competitivo, Desempenho, Equilibrado ou Personalizado.
+  É aplicado quando o jogo abre e desfeito quando ele fecha (o modo de antes volta sozinho).
+- Latency Lab: cada sessão de jogo é medida do começo ao fim (FPS médio, 1% low, 0,1% low,
+  frame time e engasgos por minuto) e comparada com a sessão anterior do mesmo jogo.
+- Diagnóstico de rede compara o seu DNS com o Cloudflare e o Google e só sugere trocar
+  quando um deles for mais rápido de verdade.
 
 NOVIDADES DA 4.7 (BETA, CANAL DE TESTES)
 - Rede e ping > Diagnóstico completo: testa por partes o sinal do Wi-Fi, o roteador, a internet,
