@@ -1,7 +1,7 @@
 {
-  "versao": "5.5.4",
+  "versao": "5.6.0",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "F0BB03F55D608416CF48FC0B6C570C8BA0A5A61AB540320655E23D44E953384F",
-  "notas": "Cloud Boost 1.1: Visual Apple (Liquid Glass) que liga e desliga em Meu perfil, busca e filtro Gamer nas Otimizações, teste de perda de pacotes na página Rede, vassourinha na Limpeza e várias otimizações de velocidade da interface.",
-  "nome": "1.1"
+  "sha256": "A25B6B294E1F2006E9C1CA5DBE762299E3026D8DD394502CFA102ED5AD39D698",
+  "notas": "Três novidades: (1) Visual Apple refinado, com os modos num seletor segmentado; (2) Tema Pixel art completo, com fonte pixelada, cores retrô e cartões em blocos (escolha em Meu perfil > Estilo do app); (3) Assistente próprio no menu: responde sobre as peças, upgrade, lentidão, jogos, áudio, temperatura e internet com os dados deste PC, sem internet e sem custo.",
+  "nome": "1.2 beta"
 }

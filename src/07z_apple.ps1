@@ -19,6 +19,12 @@ function Set-VisualApple {
     $sombra.RenderingBias = 'Performance'
     $o.Menu.Effect = $sombra
     $o.BordaRolagem.Visibility = 'Visible'
+    # Modos: bandeja segmentada
+    $o.ModosBandeja.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, 'C_0B0C0F')
+    $o.ModosBandeja.CornerRadius = 18; $o.ModosBandeja.Padding = '4'
+    $o.ModosGrade.Margin = '0'
+    $st = $script:W.FindResource('ModoApple')
+    foreach ($n in @('ModoEconomia', 'ModoEquilibrio', 'ModoDesempenho', 'ModoTurbo', 'ModoGamer')) { $o[$n].Style = $st }
 }
 
 # Chamado quando a janela ganha o identificador do Windows (antes de aparecer)
@@ -49,7 +55,6 @@ function Set-VidroJanela {
 Set-VisualApple
 $script:W.Add_SourceInitialized({ Set-VidroJanela })
 
-$script:UI.ChkEstiloApple.IsChecked = ($script:Estilo -eq 'apple')
 # Volta a barra lateral e a janela para o visual clássico (sem reabrir o app)
 function Set-VisualClassico {
     $o = $script:UI
@@ -57,6 +62,9 @@ function Set-VisualClassico {
     $o.Menu.BorderThickness = '0,0,1,0'; $o.Menu.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty, 'C_1D2026')
     $o.Menu.Effect = $null
     $o.BordaRolagem.Visibility = 'Collapsed'
+    $o.ModosBandeja.Background = $null; $o.ModosBandeja.Padding = '0'; $o.ModosGrade.Margin = '0,0,-12,0'
+    $st = $script:W.FindResource('Modo')
+    foreach ($n in @('ModoEconomia', 'ModoEquilibrio', 'ModoDesempenho', 'ModoTurbo', 'ModoGamer')) { $o[$n].Style = $st }
     if ($script:MicaLigada) {
         try {
             $h = (New-Object Windows.Interop.WindowInteropHelper $script:W).Handle
@@ -71,6 +79,25 @@ function Set-VisualClassico {
 
 function Switch-Estilo([string]$Novo) {
     if ($Novo -eq $script:Estilo) { return }
+    # O pixel art troca fontes e cantos da tela inteira: precisa reabrir o app (entrando ou saindo dele)
+    if ($Novo -eq 'pixel' -or $script:Estilo -eq 'pixel') {
+        if ($Novo -eq 'pixel' -and -not (Test-FontesPixel)) {
+            $script:UI.TxtEstiloInfo.Text = 'Baixando as fontes do pixel art (uns 110 KB)...'
+            Start-Async -Work $script:WorkFontes -Arg @{ Dir = $script:DirFontes; Fontes = $script:FontesPixel; Base = $script:BaseFontes } -Done {
+                param($r)
+                if ($r -and $r.Ok) { Set-EstiloReabrir 'pixel' }
+                else {
+                    $e = 'sem internet?'; if ($r -and $r.Erro) { $e = $r.Erro }
+                    $script:UI.TxtEstiloInfo.Text = 'Não consegui baixar as fontes (' + $e + '). Tente de novo mais tarde.'
+                    Write-Log 'AVISO' ('Fontes do pixel art: ' + $e)
+                    Set-PilulaEstilo
+                }
+            }
+            return
+        }
+        Set-EstiloReabrir $Novo
+        return
+    }
     $script:Estilo = $Novo
     Set-Config 'estilo' $Novo
     $script:Destaques['cloud'] = $(if ($Novo -eq 'apple') { @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF') } else { @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F') })
@@ -79,5 +106,19 @@ function Switch-Estilo([string]$Novo) {
     Switch-Tema $script:TemaAtivo $script:DestaqueAtivo
     Write-Log 'INFO' ('Estilo do app trocado para ' + $Novo + ' (sem reabrir)')
 }
+function Set-EstiloReabrir([string]$Novo) {
+    Set-Config 'estilo' $Novo
+    Write-Log 'INFO' ('Estilo do app trocado para ' + $Novo + ' (reabrindo)')
+    $script:UI.TxtEstiloInfo.Text = 'Trocando o estilo: o Cloud Boost vai reabrir em um segundo.'
+    $t = New-Object Windows.Threading.DispatcherTimer
+    $t.Interval = [TimeSpan]::FromMilliseconds(900)
+    $t.Add_Tick({ $this.Stop(); Restart-App $false })
+    $t.Start()
+}
+function Set-PilulaEstilo {
+    $o = $script:UI
+    $o.EstApple.IsChecked = ($script:Estilo -eq 'apple'); $o.EstClassico.IsChecked = ($script:Estilo -eq 'classico'); $o.EstPixel.IsChecked = ($script:Estilo -eq 'pixel')
+}
 
-$script:UI.ChkEstiloApple.Add_Click({ Switch-Estilo $(if ($this.IsChecked) { 'apple' } else { 'classico' }) })
+Set-PilulaEstilo
+foreach ($n in @('EstApple', 'EstClassico', 'EstPixel')) { $script:UI[$n].Add_Click({ Switch-Estilo ([string]$this.Tag) }) }

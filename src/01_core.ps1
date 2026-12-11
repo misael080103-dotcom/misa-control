@@ -12,10 +12,10 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.5.4'
+$script:Versao = '5.6.0'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.1'
-$script:Beta = $false
+$script:VersaoNome = '1.2'
+$script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -104,9 +104,24 @@ $v0 = Get-VisualDoModo $script:Modo
 $script:TemaAtivo = $v0[0]; $script:DestaqueAtivo = $v0[1]
 
 # Estilo do app: 'apple' (Liquid Glass, cinzas do macOS e cores do sistema) ou 'classico' (o visual até a 1.0)
-$script:Estilo = [string](Get-Config 'estilo' 'apple'); if ($script:Estilo -notin @('apple', 'classico')) { $script:Estilo = 'apple' }
+$script:Estilo = [string](Get-Config 'estilo' 'apple'); if ($script:Estilo -notin @('apple', 'classico', 'pixel')) { $script:Estilo = 'apple' }
+# Tema pixel art: fontes livres (licença OFL) baixadas do repositório na primeira vez que o tema é escolhido
+$script:DirFontes = Join-Path $script:DataDir 'fontes'
+$script:FontesPixel = @(
+    @{ Arq = 'PixelifySans.ttf'; Sha = '9BA86CD010A4DE309D263CEFF8E8044092C9DB7EFDA869620CB9FF1C4389E8A5' },
+    @{ Arq = 'Silkscreen.ttf'; Sha = 'C845473330B94C2079CE9AF01C51AC8BA2D99C24F4D14C039843BBB8E642EBD8' }
+)
+function Test-FontesPixel {
+    foreach ($f in $script:FontesPixel) {
+        $c = Join-Path $script:DirFontes $f.Arq
+        if (-not (Test-Path $c)) { return $false }
+        try { if ((Get-FileHash -LiteralPath $c -Algorithm SHA256).Hash -ne $f.Sha) { return $false } } catch { return $false }
+    }
+    return $true
+}
+if ($script:Estilo -eq 'pixel' -and -not (Test-FontesPixel)) { $script:Estilo = 'apple' }
 $script:Destaques = @{
-    cloud     = $(if ($script:Estilo -eq 'apple') { @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF') } else { @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F') })
+    cloud     = $(if ($script:Estilo -eq 'pixel') { @('41A6F6', '73EFF7', '41A6F6', '3B5DC9', '1A1C2C') } elseif ($script:Estilo -eq 'apple') { @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF') } else { @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F') })
     ouro      = @('D9A441', 'E5B256', 'F2C46A', 'C98E2C', '17140E')
     ciano     = @('22C3DD', '4FD4EA', '6FE3F5', '1495AE', '04161A')
     esmeralda = @('2FC97D', '52D894', '74E6AB', '1F9A5E', '04170D')
@@ -141,6 +156,17 @@ $script:MapaApple = @{
     '3DD68C' = '30D158'; 'F0616D' = 'FF453A'; '5AA9F0' = '409CFF'; 'F0B429' = 'FF9F0A'; 'C08CF0' = 'BF5AF2'
     '16291F' = '1C3324'; '1B2836' = '1A2C42'; '2E1A1D' = '3A1F1F'
 }
+# Tema pixel art: paleta Sweetie 16 (retrô, 16 cores)
+$script:MapaPixel = @{
+    '0E1013' = '1A1C2C'; '0F1114' = '1A1C2C'; '0B0C0F' = '14152A'; '101216' = '1F2236'; '101217' = '1F2236'
+    '121418' = '232846'; '12141A' = '232846'; '14161B' = '29304A'; '15181D' = '333C57'; '16191E' = '333C57'
+    '181B21' = '3A4462'; '1A1D23' = '3D4868'; '1C2027' = '333C57'; '1D2026' = '566C86'; '20242B' = '3B4566'
+    '20242C' = '3B4566'; '22262E' = '3B4566'; '23272F' = '566C86'; '262B34' = '45507A'; '2E333D' = '566C86'; '3A404C' = '6B829E'
+    'ECEEF2' = 'F4F4F4'; 'F6F7F9' = 'F4F4F4'; 'F0F2F5' = 'F4F4F4'; 'DADDE3' = 'E4E8EC'; 'C9CED8' = 'C8D6E0'; 'B4BAC5' = 'B4C8D4'
+    'AAB1BD' = 'A8BFCC'; '9AA2AF' = '9DB4C2'; '8B93A1' = '94B0C2'; '7D8594' = '849DB0'; '6E7684' = '74899C'
+    '3DD68C' = 'A7F070'; 'F0616D' = 'EF7D57'; '5AA9F0' = '73EFF7'; 'F0B429' = 'FFCD75'; 'C08CF0' = 'C27BC2'
+    '16291F' = '1E3B2C'; '1B2836' = '1E3550'; '2E1A1D' = '4A2030'
+}
 $script:MapaGamer = @{
     '0E1013' = '08070E'; '121418' = '0C0A15'; '14161B' = '0D0B16'; '16191E' = '12101F'; '181B21' = '151227'
     '1A1D23' = '18152B'; '1D2026' = '1D1933'; '20242B' = '1E1A36'; '20242C' = '1E1A36'; '22262E' = '221D3D'
@@ -156,6 +182,7 @@ function Initialize-Tema {
     $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['cloud'] }
     $card = '16191E'; $base = @{}
     if ($script:Estilo -eq 'apple') { $card = '2C2C2E'; $base = $script:MapaApple }
+    elseif ($script:Estilo -eq 'pixel') { $card = '333C57'; $base = $script:MapaPixel }
     if ($script:TemaAtivo -eq 'claro') { $card = 'FFFFFF'; $base = $script:MapaClaro }
     if ($script:TemaAtivo -eq 'gamer') { $card = '12101F'; $base = $script:MapaGamer }
     $k = 1.0; if ($script:TemaAtivo -eq 'claro') { $k = 1.25 }
@@ -173,7 +200,7 @@ function Initialize-Tema {
     $m['5A4A26'] = Mix-Cor $d[0] $card (0.42 * $k)
     # Fundo levemente tingido com a cor do modo (a interface inteira "veste" a cor)
     if ($script:TemaAtivo -ne 'gamer') {
-        $tinta = $(if ($script:Estilo -eq 'apple') { 0.0 } else { 0.045 }); if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
+        $tinta = $(if ($script:Estilo -ne 'classico') { 0.0 } else { 0.045 }); if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
         foreach ($chave in $script:MapaGamer.Keys) {
             $alvo = $chave; if ($m.ContainsKey($chave)) { $alvo = $m[$chave] }
             $m[$chave] = Mix-Cor $d[0] $alvo $tinta

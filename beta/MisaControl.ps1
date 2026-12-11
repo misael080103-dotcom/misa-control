@@ -12,10 +12,10 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.5.4'
+$script:Versao = '5.6.0'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.1'
-$script:Beta = $false
+$script:VersaoNome = '1.2'
+$script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -104,9 +104,24 @@ $v0 = Get-VisualDoModo $script:Modo
 $script:TemaAtivo = $v0[0]; $script:DestaqueAtivo = $v0[1]
 
 # Estilo do app: 'apple' (Liquid Glass, cinzas do macOS e cores do sistema) ou 'classico' (o visual até a 1.0)
-$script:Estilo = [string](Get-Config 'estilo' 'apple'); if ($script:Estilo -notin @('apple', 'classico')) { $script:Estilo = 'apple' }
+$script:Estilo = [string](Get-Config 'estilo' 'apple'); if ($script:Estilo -notin @('apple', 'classico', 'pixel')) { $script:Estilo = 'apple' }
+# Tema pixel art: fontes livres (licença OFL) baixadas do repositório na primeira vez que o tema é escolhido
+$script:DirFontes = Join-Path $script:DataDir 'fontes'
+$script:FontesPixel = @(
+    @{ Arq = 'PixelifySans.ttf'; Sha = '9BA86CD010A4DE309D263CEFF8E8044092C9DB7EFDA869620CB9FF1C4389E8A5' },
+    @{ Arq = 'Silkscreen.ttf'; Sha = 'C845473330B94C2079CE9AF01C51AC8BA2D99C24F4D14C039843BBB8E642EBD8' }
+)
+function Test-FontesPixel {
+    foreach ($f in $script:FontesPixel) {
+        $c = Join-Path $script:DirFontes $f.Arq
+        if (-not (Test-Path $c)) { return $false }
+        try { if ((Get-FileHash -LiteralPath $c -Algorithm SHA256).Hash -ne $f.Sha) { return $false } } catch { return $false }
+    }
+    return $true
+}
+if ($script:Estilo -eq 'pixel' -and -not (Test-FontesPixel)) { $script:Estilo = 'apple' }
 $script:Destaques = @{
-    cloud     = $(if ($script:Estilo -eq 'apple') { @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF') } else { @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F') })
+    cloud     = $(if ($script:Estilo -eq 'pixel') { @('41A6F6', '73EFF7', '41A6F6', '3B5DC9', '1A1C2C') } elseif ($script:Estilo -eq 'apple') { @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF') } else { @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F') })
     ouro      = @('D9A441', 'E5B256', 'F2C46A', 'C98E2C', '17140E')
     ciano     = @('22C3DD', '4FD4EA', '6FE3F5', '1495AE', '04161A')
     esmeralda = @('2FC97D', '52D894', '74E6AB', '1F9A5E', '04170D')
@@ -141,6 +156,17 @@ $script:MapaApple = @{
     '3DD68C' = '30D158'; 'F0616D' = 'FF453A'; '5AA9F0' = '409CFF'; 'F0B429' = 'FF9F0A'; 'C08CF0' = 'BF5AF2'
     '16291F' = '1C3324'; '1B2836' = '1A2C42'; '2E1A1D' = '3A1F1F'
 }
+# Tema pixel art: paleta Sweetie 16 (retrô, 16 cores)
+$script:MapaPixel = @{
+    '0E1013' = '1A1C2C'; '0F1114' = '1A1C2C'; '0B0C0F' = '14152A'; '101216' = '1F2236'; '101217' = '1F2236'
+    '121418' = '232846'; '12141A' = '232846'; '14161B' = '29304A'; '15181D' = '333C57'; '16191E' = '333C57'
+    '181B21' = '3A4462'; '1A1D23' = '3D4868'; '1C2027' = '333C57'; '1D2026' = '566C86'; '20242B' = '3B4566'
+    '20242C' = '3B4566'; '22262E' = '3B4566'; '23272F' = '566C86'; '262B34' = '45507A'; '2E333D' = '566C86'; '3A404C' = '6B829E'
+    'ECEEF2' = 'F4F4F4'; 'F6F7F9' = 'F4F4F4'; 'F0F2F5' = 'F4F4F4'; 'DADDE3' = 'E4E8EC'; 'C9CED8' = 'C8D6E0'; 'B4BAC5' = 'B4C8D4'
+    'AAB1BD' = 'A8BFCC'; '9AA2AF' = '9DB4C2'; '8B93A1' = '94B0C2'; '7D8594' = '849DB0'; '6E7684' = '74899C'
+    '3DD68C' = 'A7F070'; 'F0616D' = 'EF7D57'; '5AA9F0' = '73EFF7'; 'F0B429' = 'FFCD75'; 'C08CF0' = 'C27BC2'
+    '16291F' = '1E3B2C'; '1B2836' = '1E3550'; '2E1A1D' = '4A2030'
+}
 $script:MapaGamer = @{
     '0E1013' = '08070E'; '121418' = '0C0A15'; '14161B' = '0D0B16'; '16191E' = '12101F'; '181B21' = '151227'
     '1A1D23' = '18152B'; '1D2026' = '1D1933'; '20242B' = '1E1A36'; '20242C' = '1E1A36'; '22262E' = '221D3D'
@@ -156,6 +182,7 @@ function Initialize-Tema {
     $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['cloud'] }
     $card = '16191E'; $base = @{}
     if ($script:Estilo -eq 'apple') { $card = '2C2C2E'; $base = $script:MapaApple }
+    elseif ($script:Estilo -eq 'pixel') { $card = '333C57'; $base = $script:MapaPixel }
     if ($script:TemaAtivo -eq 'claro') { $card = 'FFFFFF'; $base = $script:MapaClaro }
     if ($script:TemaAtivo -eq 'gamer') { $card = '12101F'; $base = $script:MapaGamer }
     $k = 1.0; if ($script:TemaAtivo -eq 'claro') { $k = 1.25 }
@@ -173,7 +200,7 @@ function Initialize-Tema {
     $m['5A4A26'] = Mix-Cor $d[0] $card (0.42 * $k)
     # Fundo levemente tingido com a cor do modo (a interface inteira "veste" a cor)
     if ($script:TemaAtivo -ne 'gamer') {
-        $tinta = $(if ($script:Estilo -eq 'apple') { 0.0 } else { 0.045 }); if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
+        $tinta = $(if ($script:Estilo -ne 'classico') { 0.0 } else { 0.045 }); if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
         foreach ($chave in $script:MapaGamer.Keys) {
             $alvo = $chave; if ($m.ContainsKey($chave)) { $alvo = $m[$chave] }
             $m[$chave] = Mix-Cor $d[0] $alvo $tinta
@@ -1802,6 +1829,60 @@ $script:PedemAtencao = @(
 Add-Etapa '03_dados'
 
 # ================================================================
+#  TEMA PIXEL ART
+#  Fonte pixelada (Pixelify Sans nos textos, Silkscreen nos títulos), paleta Sweetie 16,
+#  cantos retos, cartões com borda de 2 px e sombra dura, como num videogame antigo.
+#  As fontes são livres (licença OFL) e vêm do repositório do Cloud Boost.
+# ================================================================
+function Get-UriFonte([string]$Familia) {
+    return ([Uri]((Join-Path $script:DirFontes 'x') -replace 'x$', '')).AbsoluteUri + '#' + $Familia
+}
+
+# Aplicado ao texto da interface antes de montar a janela (só no tema pixel)
+function Convert-XamlPixel([string]$X) {
+    $texto = Get-UriFonte 'Pixelify Sans'
+    $titulo = Get-UriFonte 'Silkscreen'
+    $X = [regex]::Replace($X, 'CornerRadius="[^"{]*"', 'CornerRadius="0"')
+    $X = [regex]::Replace($X, '(<Setter Property="CornerRadius" Value=")[^"]*(")', '${1}0$2')
+    $X = [regex]::Replace($X, 'Radius([XY])="[^"]*"', 'Radius$1="0"')
+    $X = $X.Replace('Value="Segoe UI Variable Display, Segoe UI"', 'Value="' + $titulo + '"')
+    $X = $X.Replace('FontFamily="Segoe UI Variable Text, Segoe UI"', 'FontFamily="' + $texto + '"')
+    # Cartões: borda de 2 px e sombra dura (sem desfoque), deslocada para baixo e para a direita
+    $a = '<Style x:Key="Card" TargetType="Border">'
+    $X = $X.Replace($a, $a + '<Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="0" ShadowDepth="4" Direction="315" Opacity="0.55" Color="#000000"/></Setter.Value></Setter>')
+    $i = $X.IndexOf($a)
+    if ($i -ge 0) {
+        $j = $X.IndexOf('</Style>', $i)
+        $bloco = $X.Substring($i, $j - $i).Replace('<Setter Property="BorderThickness" Value="0"/>', '<Setter Property="BorderThickness" Value="2"/>')
+        $X = $X.Substring(0, $i) + $bloco + $X.Substring($j)
+    }
+    return $X
+}
+
+# Baixa e confere as fontes (em segundo plano); devolve $true quando estão prontas
+$script:WorkFontes = {
+    param($a)
+    $r = @{ Ok = $false; Erro = $null }
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        if (-not (Test-Path $a.Dir)) { [void](New-Item -ItemType Directory -Path $a.Dir -Force) }
+        $wc = New-Object System.Net.WebClient
+        foreach ($f in $a.Fontes) {
+            $dest = Join-Path $a.Dir $f.Arq
+            $tmp = $dest + '.baixando'
+            $wc.DownloadFile($a.Base + $f.Arq, $tmp)
+            $h = (Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash
+            if ($h -ne $f.Sha) { Remove-Item $tmp -Force -ErrorAction SilentlyContinue; $r.Erro = 'a fonte ' + $f.Arq + ' chegou diferente do esperado'; return $r }
+            Move-Item -LiteralPath $tmp -Destination $dest -Force
+        }
+        $r.Ok = $true
+    } catch { $r.Erro = $_.Exception.Message }
+    return $r
+}
+$script:BaseFontes = 'https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/assets/fontes/'
+Add-Etapa '03p_pixel'
+
+# ================================================================
 #  INTERFACE (XAML) - v3
 # ================================================================
 Set-Splash 'Montando a interface...'
@@ -2023,6 +2104,37 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="b" Property="BorderBrush" Value="#D9A441"/>
                 <Setter TargetName="b" Property="Background" Value="#1E1B14"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Visual Apple: modos como um seletor segmentado (placa clara em relevo no escolhido) -->
+    <Style x:Key="ModoApple" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Modos"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#ECEEF2"/>
+      <Setter Property="Margin" Value="2"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="b" Background="Transparent" CornerRadius="14">
+              <Grid>
+                <Canvas x:Name="fx" ClipToBounds="True" Margin="3" IsHitTestVisible="False"/>
+                <ContentPresenter Margin="16,13"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="Background" Value="#1A1D23"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="b" Property="Background" Value="#2E333D"/>
+                <Setter TargetName="b" Property="Effect">
+                  <Setter.Value><DropShadowEffect BlurRadius="10" ShadowDepth="1.5" Direction="270" Opacity="0.35" Color="#000000" RenderingBias="Performance"/></Setter.Value>
+                </Setter>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -2303,7 +2415,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavPainel" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Painel" IsChecked="True"/>
             <RadioButton x:Name="NavPC" Style="{StaticResource Nav}" Tag="&#xE7F4;" Content="Meu PC e Check-up"/>
             <RadioButton x:Name="NavRaioX" Style="{StaticResource Nav}" Tag="&#xE721;" Content="Raio-X do PC"/>
-            <RadioButton x:Name="NavIA" Visibility="Collapsed" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Cloud IA"/>
+            <RadioButton x:Name="NavIA" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Assistente"/>
             <RadioButton x:Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Monitor em tempo real"/>
             <TextBlock Text="Otimizar" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Otimizações"/>
@@ -2432,7 +2544,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
             </Border>
 
             <TextBlock Text="Modo de desempenho" Style="{StaticResource Rotulo}" Margin="2,0,0,10"/>
-            <UniformGrid Columns="5" Margin="0,0,-12,18">
+            <Border x:Name="ModosBandeja" Margin="0,0,0,18">
+            <UniformGrid x:Name="ModosGrade" Columns="5" Margin="0,0,-12,0">
               <RadioButton x:Name="ModoEconomia" Style="{StaticResource Modo}" Tag="economia">
                 <StackPanel>
                   <TextBlock Text="&#xEBAA;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#3DD68C"/>
@@ -2469,6 +2582,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </StackPanel>
               </RadioButton>
             </UniformGrid>
+            </Border>
 
             <Grid>
               <Grid.ColumnDefinitions>
@@ -3084,8 +3198,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== INSTALAR ========== -->
           <!-- ========== DRIVERS ========== -->
           <StackPanel x:Name="PagIA" Visibility="Collapsed">
-            <TextBlock Text="Pergunte à Cloud IA" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Converse sobre o seu PC como numa conversa normal. A Cloud IA já conhece as peças, a temperatura, o Raio-X e as otimizações deste computador." Style="{StaticResource Sub}"/>
+            <TextBlock Text="Assistente" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Pergunte sobre o seu PC. O assistente roda aqui dentro, sem internet e sem custo, e responde com as peças, os testes e o Raio-X deste computador." Style="{StaticResource Sub}"/>
             <Border x:Name="IaChaveCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14" Visibility="Collapsed">
               <StackPanel>
                 <TextBlock Text="Ligar a Cloud IA" Style="{StaticResource Secao}"/>
@@ -3409,13 +3523,16 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <RadioButton x:Name="CorRoxo" Style="{StaticResource Amostra}" Tag="#9B6BFF" ToolTip="Roxo"/>
                 </WrapPanel>
                 <TextBlock Text="O Modo Gamer usa sempre o visual RGB próprio." Foreground="#6E7684" FontSize="11.5" Margin="0,12,0,0"/>
-                <DockPanel Margin="0,16,0,0">
-                  <CheckBox x:Name="ChkEstiloApple" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
-                  <StackPanel Margin="0,0,16,0">
-                    <TextBlock Text="Visual Apple (Liquid Glass)" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock Text="Barra lateral de vidro flutuando sobre o conteúdo, cinzas do macOS, cores do sistema da Apple e botões em cápsula. Desligado, volta o visual clássico do Cloud Boost. Troca na hora." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                  </StackPanel>
-                </DockPanel>
+                <StackPanel Margin="0,16,0,0">
+                  <TextBlock Text="Estilo do app" FontSize="13.5" FontWeight="SemiBold"/>
+                  <TextBlock Text="Apple: vidro e cinzas do macOS. Clássico: o visual original do Cloud Boost. Pixel art: fonte pixelada e cores retrô, como videogame antigo." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                  <WrapPanel>
+                    <RadioButton x:Name="EstApple" Style="{StaticResource Pilula}" GroupName="Estilo" Tag="apple" Content="Apple (Liquid Glass)"/>
+                    <RadioButton x:Name="EstClassico" Style="{StaticResource Pilula}" GroupName="Estilo" Tag="classico" Content="Clássico"/>
+                    <RadioButton x:Name="EstPixel" Style="{StaticResource Pilula}" GroupName="Estilo" Tag="pixel" Content="Pixel art"/>
+                  </WrapPanel>
+                  <TextBlock x:Name="TxtEstiloInfo" Text="" Foreground="#7D8594" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                </StackPanel>
                 <DockPanel Margin="0,16,0,0">
                   <CheckBox x:Name="ChkEfeitos" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
@@ -3937,6 +4054,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
 </Window>
 '@
 
+if ($script:Estilo -eq 'pixel') { $script:XamlTexto = Convert-XamlPixel $script:XamlTexto }
 [xml]$script:Xaml = $script:XamlTexto
 Add-Etapa 'antes_tela'
 $script:W = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $script:Xaml))
@@ -5694,6 +5812,12 @@ $script:WorkPC = {
         @{ Tipo = 'gpu'; T = 'VÍDEO'; L1 = (([string]$gpu0.Name) -replace '\(R\)|\(TM\)', ''); L2 = $(if ($gpuTela.CurrentHorizontalResolution) { "{0}x{1}" -f $gpuTela.CurrentHorizontalResolution, $gpuTela.CurrentVerticalResolution } elseif ($reais.Count -gt 1) { "+ {0} outro(s)" -f ($reais.Count - 1) } else { "" }) },
         @{ Tipo = $tipoDisco; T = 'ARMAZENAMENTO'; L1 = ([string]$sisDisco.FriendlyName); L2 = ("{0} · {1:N0} GB · {2}" -f $midiaTxt, ($sisDisco.Size / 1GB), $bus) }
     )
+    # Dados para o assistente (tipo e formato da memória, para buscar peça compatível)
+    $tipoMem = switch ([int]$m0.SMBIOSMemoryType) { 24 { 'DDR3' } 26 { 'DDR4' } 30 { 'LPDDR4' } 34 { 'DDR5' } 35 { 'LPDDR5' } default { '' } }
+    $fmtMem = switch ([int]$m0.FormFactor) { 12 { 'SODIMM' } 8 { 'DIMM' } default { '' } }
+    $r.Assist = @{ Modelo = $nomePc; Notebook = ($tipoPc -match 'Notebook'); Cpu = $r.Pecas[1].L1; Gpu = $r.Pecas[3].L1
+        RamGB = [int][math]::Round($totalRam / 1GB); RamTipo = $tipoMem; RamFormato = $fmtMem; RamMhz = [int]$m0.ConfiguredClockSpeed; Pentes = @($mem).Count
+        Disco = $r.Pecas[4].L1; DiscoInfo = $r.Pecas[4].L2 }
     # ---- Upgrade ----
     $up = @()
     $slotsTot = 0; $maxGB = 0
@@ -5741,6 +5865,7 @@ function Load-PC {
     Set-Status 'Lendo informações do hardware...'
     Start-Async -Work $script:WorkPC -Done {
         param($r)
+        $script:UltimoPC = $r
         $script:UI.CheckupPanel.Children.Clear()
         if (-not $r) { [void]$script:UI.CheckupPanel.Children.Add((New-Tb 'Não foi possível ler as informações.' 13 'Normal' '#F0616D')); return }
         try { Render-Pecas $r; Render-Upgrade $r.Upgrade; Render-Potencial $r } catch { Write-ErroLog ('Peças: ' + $_.Exception.Message) }
@@ -11539,7 +11664,7 @@ function Add-BalaoIA([string]$Quem, [string]$Texto) {
     } else {
         $b.HorizontalAlignment = 'Left'; $b.Background = Brush '#1E1B14'; $b.BorderBrush = Brush '#4A4232'; $b.BorderThickness = '1'
         $sp = New-Object Windows.Controls.StackPanel
-        $rot = New-Tb 'CLOUD IA' 10.5 'SemiBold' '#E5B256'; $rot.Margin = '0,0,0,4'
+        $rot = New-Tb 'Assistente' 11 'SemiBold' '#E5B256'; $rot.Margin = '0,0,0,4'
         [void]$sp.Children.Add($rot); [void]$sp.Children.Add($tb)
         $b.Child = $sp
     }
@@ -11668,6 +11793,173 @@ $script:UI.BtnIaChave.Add_Click({
     if (-not $script:IaContexto -and -not $script:IaLendo) { Start-ContextoIA }
 })
 Add-Etapa '07p_iachat'
+
+# ================================================================
+#  ASSISTENTE CLOUD (nativo, sem internet e sem custo)
+#  Responde com os dados reais deste PC: peças, último Raio-X, temperatura,
+#  disco, testes de internet e o que está ligado. Cada resposta traz botões
+#  que levam para a página certa ou abrem a busca da peça compatível.
+#  Substitui a conversa pela API paga (07p_iachat), que fica desligada.
+# ================================================================
+$script:IaSugestoesTxt = @('O que eu deveria trocar primeiro?', 'Por que meu PC está lento?', 'Como tirar o input lag nos jogos?', 'Como deixar o Ableton sem estalos?', 'Meu PC está esquentando?', 'Minha internet está boa?')
+
+function Open-Pagina([string]$Nav) { try { $script:UI[$Nav].IsChecked = $true } catch {} }
+function Open-Busca([string]$Texto) { try { Start-Process ('https://www.google.com/search?q=' + [Uri]::EscapeDataString($Texto)) } catch {} }
+
+function Get-RespostaAssistente([string]$Pergunta) {
+    $q = ' ' + (Get-SemAcento $Pergunta) + ' '
+    $pc = $null; if ($script:UltimoPC) { $pc = $script:UltimoPC.Assist }
+    $r = @{ Texto = ''; Acoes = @() }
+    $tem = { param($lista) foreach ($p in $lista) { if ($q -match $p) { return $true } }; return $false }
+
+    if (& $tem @('troc', 'upgrade', 'comprar', 'compra', 'peca', '\bram\b', 'memoria', '\bssd\b', 'melhorar o pc', 'melhorar meu')) {
+        if (-not $pc) { $r.Texto = 'Ainda estou lendo as peças do seu PC. Pergunte de novo em alguns segundos.'; return $r }
+        $l = @('Pelo que eu li do seu ' + $pc.Modelo + ':')
+        foreach ($u in @($script:UltimoPC.Upgrade)) {
+            $sinal = switch ($u.S) { 'sim' { 'Dá' } 'talvez' { 'Talvez' } default { 'Não dá' } }
+            $l += ('•  ' + $u.T + ' (' + $sinal + '): ' + $u.D)
+        }
+        $prio = ''
+        if ($pc.RamGB -lt 16) { $prio = 'O que mais faz diferença para você é a memória: com ' + $pc.RamGB + ' GB, o Windows já usa boa parte. 16 GB é o mínimo confortável hoje.' }
+        elseif ($pc.DiscoInfo -notmatch 'SSD') { $prio = 'O que mais faz diferença é trocar o HD por um SSD: o PC liga e abre programas várias vezes mais rápido.' }
+        else { $prio = 'Com ' + $pc.RamGB + ' GB e SSD, o seu PC já está bem servido. Upgrade só vale se faltar espaço ou se você usar projetos muito pesados.' }
+        $l += ''; $l += $prio
+        $r.Texto = $l -join "`n"
+        if ($pc.RamTipo) {
+            $busca = 'memória ' + $pc.RamTipo + ' ' + $pc.RamFormato + ' ' + $pc.RamMhz + 'MHz 16GB'
+            $r.Acoes += @{ T = 'Buscar memória compatível'; A = [scriptblock]::Create("Open-Busca '$busca'") }
+        }
+        if ($pc.DiscoInfo -match 'NVMe') { $r.Acoes += @{ T = 'Buscar SSD NVMe compatível'; A = { Open-Busca 'SSD NVMe M.2 2280 1TB' } } }
+        $r.Acoes += @{ T = 'Ver as peças do PC'; A = { Open-Pagina 'NavPC' } }
+        return $r
+    }
+    if (& $tem @('lento', 'lerdo', 'travand', 'trava', 'devagar', 'demora', 'pesado')) {
+        $rx = $script:UltimoRaioX
+        if ($rx -and @($rx.Itens).Count) {
+            $l = @('O último Raio-X achou isto, do mais grave para o menos grave:')
+            foreach ($it in @($rx.Itens | Select-Object -First 4)) { $l += ('•  ' + $it.Titulo + ': ' + $it.Texto) }
+            $l += ''; $l += 'Os itens com botão no Raio-X dá para corrigir com um clique.'
+            $r.Texto = $l -join "`n"
+        } elseif ($rx) { $r.Texto = 'O último Raio-X não achou nada deixando o PC lento. Se a lentidão é num programa específico, me diga qual.' }
+        else { $r.Texto = 'Para eu saber de verdade, preciso medir: o Raio-X olha o PC por uns 30 segundos, com os seus programas abertos, e mostra o que está pesando.' }
+        $r.Acoes += @{ T = 'Abrir o Raio-X'; A = { Open-Pagina 'NavRaioX' } }
+        $r.Acoes += @{ T = 'Ver as otimizações'; A = { Open-Pagina 'NavTweaks' } }
+        return $r
+    }
+    if (& $tem @('input', '\blag\b', 'jogo', 'jogar', '\bfps\b', 'game', 'gamer', 'atraso')) {
+        $l = @('Para jogar com menos atraso:')
+        $l += '•  Use o modo Gamer: deixa o jogo em primeiro plano e segura o que roda por trás.'
+        $l += '•  Em Otimizações, o filtro "Gamer e input lag" junta os ajustes de mouse, teclado e prioridade. Ligue os que eu recomendo.'
+        $l += '•  Na tela: taxa de atualização no máximo e V-Sync desligado no jogo fazem mais diferença que qualquer ajuste do Windows.'
+        $l += '•  Na internet: cabo em vez de Wi-Fi. O teste de perda de pacotes em Rede e ping mostra se a sua conexão aguenta.'
+        if ($pc -and $pc.Gpu -match 'Intel|UHD|Iris|Radeon\(TM\) Graphics|Vega') { $l += ''; $l += ('Sobre o seu vídeo: ' + $pc.Gpu + ' é integrado. Jogos leves e competitivos rodam bem em configurações baixas e médias; lançamentos pesados vão sofrer.') }
+        $r.Texto = $l -join "`n"
+        $r.Acoes += @{ T = 'Ajustes de input lag'; A = { Open-Pagina 'NavTweaks'; $script:UI.TwFiltroGamer.IsChecked = $true; Update-FiltroTweaks } }
+        $r.Acoes += @{ T = 'Ir para Jogos'; A = { Open-Pagina 'NavJogos' } }
+        return $r
+    }
+    if (& $tem @('ableton', 'kontakt', 'audio', 'estalo', 'musica', 'daw', 'latencia de audio', 'som')) {
+        $l = @('Para áudio sem estalos (Ableton, Kontakt):')
+        $l += '•  Use o modo Desempenho na tomada: o processador não fica baixando a velocidade no meio da música.'
+        $l += '•  Ligue "Windows Update não troca drivers": ele não troca o driver da sua interface de áudio sozinho.'
+        $l += '•  No Ableton, use o driver ASIO da interface e buffer de 128 a 256 amostras para tocar ao vivo.'
+        $l += '•  Desligue o Wi-Fi e o Bluetooth durante a gravação, se der: são os que mais causam picos de latência em notebook.'
+        $r.Texto = $l -join "`n"
+        $r.Acoes += @{ T = 'Ligar o modo Desempenho'; A = { Set-Modo 'desempenho' } }
+        $r.Acoes += @{ T = 'Ver as otimizações'; A = { Open-Pagina 'NavTweaks' } }
+        return $r
+    }
+    if (& $tem @('esquent', 'quente', 'temperatura', 'calor', 'ventoinha', 'cooler')) {
+        $t = $script:Sync.Temp
+        if ($t) {
+            $nivel = 'normal'; if ($t -ge 90) { $nivel = 'alta demais: o processador já começa a se segurar para não esquentar' } elseif ($t -ge 75) { $nivel = 'alta, mas dentro do que um notebook aguenta sob carga' }
+            $r.Texto = ('Agora o processador está a ' + $t + ' °C, o que é ' + $nivel + '.' + "`n`n" + '•  Use o notebook numa superfície dura (cama e almofada tampam a entrada de ar).' + "`n" + '•  O modo Economia segura o processador e baixa a temperatura.' + "`n" + '•  Se passar de 90 °C com frequência, vale uma limpeza interna e troca da pasta térmica.')
+        } else { $r.Texto = 'Este PC não informa a temperatura ao Windows, então não consigo medir daqui. Se a ventoinha vive no máximo, use o modo Economia e evite usar o notebook sobre a cama.' }
+        $r.Acoes += @{ T = 'Abrir o Monitor'; A = { Open-Pagina 'NavMonitor' } }
+        return $r
+    }
+    if (& $tem @('internet', '\bping\b', 'wi-fi', 'wifi', '\brede\b', 'conexao', 'velocidade da net', '\bnet\b')) {
+        $r.Texto = 'Para saber se a sua internet está boa, dois testes: o Teste de velocidade mede download, upload e ping; o teste de Perda de pacotes, em Rede e ping, mede se a conexão aguenta um jogo online sem travar e mostra onde está o problema (seu roteador, o provedor ou mais longe).'
+        $r.Acoes += @{ T = 'Teste de velocidade'; A = { Open-Pagina 'NavVelocidade' } }
+        $r.Acoes += @{ T = 'Perda de pacotes'; A = { Open-Pagina 'NavRede' } }
+        return $r
+    }
+    if (& $tem @('espaco', 'disco cheio', 'limpar', 'limpeza', 'armazenamento', 'lixo')) {
+        $txt = ''
+        try { $c = Get-PSDrive C -ErrorAction Stop; $txt = ('O disco C: tem {0:N0} GB livres de {1:N0} GB. ' -f ($c.Free / 1GB), (($c.Used + $c.Free) / 1GB)) } catch {}
+        $r.Texto = $txt + 'A Limpeza mostra quanto cada item ocupa antes de apagar e pula o que está em uso. Para arquivos grandes seus (vídeos, projetos), o melhor é mover para um HD externo ou para a nuvem.'
+        $r.Acoes += @{ T = 'Abrir a Limpeza'; A = { Open-Pagina 'NavLimpeza' } }
+        return $r
+    }
+    if (& $tem @('bateria', 'carga', 'tomada')) {
+        $r.Texto = 'Para a bateria render mais: modo Economia (segura o processador e baixa um pouco o brilho), menos programas abrindo com o Windows e o Wi-Fi e o Bluetooth desligados quando não estiver usando.'
+        $r.Acoes += @{ T = 'Ver a inicialização'; A = { Open-Pagina 'NavStartup' } }
+        return $r
+    }
+    if (& $tem @('driver')) {
+        $r.Texto = 'A página Drivers confere os drivers principais, mostra se algum dispositivo está com problema e instala as atualizações oficiais pelo Windows Update, com ponto de restauração antes.'
+        $r.Acoes += @{ T = 'Abrir Drivers'; A = { Open-Pagina 'NavDrivers' } }
+        return $r
+    }
+    if (& $tem @('update', 'atualizac', 'atualizar o windows')) {
+        $r.Texto = 'Em Otimizações > Sistema e atualizações você escolhe: Windows Update sem reiniciar sozinho, sem trocar drivers, ou com as atualizações automáticas desligadas (aí elas só entram quando você mandar, e eu aviso depois de 30 dias).'
+        $r.Acoes += @{ T = 'Abrir as otimizações'; A = { Open-Pagina 'NavTweaks'; $script:UI.TwBusca.Text = 'update' } }
+        return $r
+    }
+    if (& $tem @('meu pc', 'computador', 'configurac', 'especificac', 'pecas', 'hardware', 'processador', 'placa de video')) {
+        if (-not $pc) { $r.Texto = 'Ainda estou lendo as peças do seu PC. Pergunte de novo em alguns segundos.'; return $r }
+        $r.Texto = ('O seu PC: ' + $pc.Modelo + "`n•  Processador: " + $pc.Cpu + "`n•  Memória: " + $pc.RamGB + ' GB ' + $pc.RamTipo + ' a ' + $pc.RamMhz + ' MHz (' + $pc.Pentes + ' pente(s))' + "`n•  Vídeo: " + $pc.Gpu + "`n•  Disco: " + $pc.Disco + ' (' + $pc.DiscoInfo + ')')
+        $r.Acoes += @{ T = 'Ver tudo em Meu PC'; A = { Open-Pagina 'NavPC' } }
+        return $r
+    }
+    $r.Texto = 'Isso eu ainda não sei responder. Eu entendo de: peças e upgrade, lentidão, jogos e input lag, áudio (Ableton e Kontakt), temperatura, internet, espaço em disco, bateria, drivers e Windows Update. Tente perguntar sobre um desses.'
+    return $r
+}
+
+function Add-AcoesAssistente($Acoes) {
+    if (-not @($Acoes).Count) { return }
+    $wp = New-Object Windows.Controls.WrapPanel; $wp.Margin = '0,0,0,14'
+    foreach ($a in $Acoes) {
+        $b = New-Btn $a.T $false $null $a.A
+        $b.Margin = '0,0,8,0'
+        [void]$wp.Children.Add($b)
+    }
+    [void]$script:UI.IaConversa.Children.Add($wp)
+}
+
+# Substitui as funções da conversa paga: tudo roda aqui dentro, na hora
+function Initialize-IA {
+    $o = $script:UI
+    $o.IaChaveCard.Visibility = 'Collapsed'
+    if ($o.IaSugestoes.Children.Count -eq 0) {
+        foreach ($s in $script:IaSugestoesTxt) {
+            $b = New-Btn $s $false $s { Send-PerguntaIA ([string]$this.Tag) }
+            $b.Margin = '0,0,8,8'
+            [void]$o.IaSugestoes.Children.Add($b)
+        }
+    }
+    if ($o.IaConversa.Children.Count -eq 0) {
+        [void](Add-BalaoIA 'ia' 'Oi! Sou o assistente do Cloud Boost. Eu leio as peças, os testes e o Raio-X deste PC e respondo com base nisso, sem internet e sem custo. Pergunte o que trocar, por que está lento, como jogar sem lag...')
+    }
+    if (-not $script:UltimoPC -and -not $script:AssistLendo) {
+        $script:AssistLendo = $true
+        $o.TxtIaStatus.Text = 'Lendo as peças do seu PC...'
+        Start-Async -Work $script:WorkPC -Done { param($r); $script:AssistLendo = $false; if ($r) { $script:UltimoPC = $r }; $script:UI.TxtIaStatus.Text = 'Conheço o seu PC. Pode perguntar.' }
+    } elseif ($script:UltimoPC) { $o.TxtIaStatus.Text = 'Conheço o seu PC. Pode perguntar.' }
+}
+function Send-PerguntaIA([string]$Texto) {
+    $o = $script:UI
+    $Texto = ([string]$Texto).Trim()
+    if (-not $Texto) { return }
+    $o.TxtIaPergunta.Text = ''
+    [void](Add-BalaoIA 'eu' $Texto)
+    $resp = $null
+    try { $resp = Get-RespostaAssistente $Texto } catch { $resp = @{ Texto = 'Tive um problema para responder isso: ' + $_.Exception.Message; Acoes = @() }; Write-ErroLog ('Assistente: ' + $_.Exception.Message) }
+    [void](Add-BalaoIA 'ia' $resp.Texto)
+    Add-AcoesAssistente $resp.Acoes
+    $script:W.Dispatcher.BeginInvoke([Action] { $script:UI.Rolagem.ScrollToEnd() }, [Windows.Threading.DispatcherPriority]::Background) | Out-Null
+}
+Add-Etapa '07pb_assistente'
 
 # ================================================================
 #  MODELO 3D DO PC (Meu PC)
@@ -13431,6 +13723,12 @@ function Set-VisualApple {
     $sombra.RenderingBias = 'Performance'
     $o.Menu.Effect = $sombra
     $o.BordaRolagem.Visibility = 'Visible'
+    # Modos: bandeja segmentada
+    $o.ModosBandeja.SetResourceReference([Windows.Controls.Border]::BackgroundProperty, 'C_0B0C0F')
+    $o.ModosBandeja.CornerRadius = 18; $o.ModosBandeja.Padding = '4'
+    $o.ModosGrade.Margin = '0'
+    $st = $script:W.FindResource('ModoApple')
+    foreach ($n in @('ModoEconomia', 'ModoEquilibrio', 'ModoDesempenho', 'ModoTurbo', 'ModoGamer')) { $o[$n].Style = $st }
 }
 
 # Chamado quando a janela ganha o identificador do Windows (antes de aparecer)
@@ -13461,7 +13759,6 @@ function Set-VidroJanela {
 Set-VisualApple
 $script:W.Add_SourceInitialized({ Set-VidroJanela })
 
-$script:UI.ChkEstiloApple.IsChecked = ($script:Estilo -eq 'apple')
 # Volta a barra lateral e a janela para o visual clássico (sem reabrir o app)
 function Set-VisualClassico {
     $o = $script:UI
@@ -13469,6 +13766,9 @@ function Set-VisualClassico {
     $o.Menu.BorderThickness = '0,0,1,0'; $o.Menu.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty, 'C_1D2026')
     $o.Menu.Effect = $null
     $o.BordaRolagem.Visibility = 'Collapsed'
+    $o.ModosBandeja.Background = $null; $o.ModosBandeja.Padding = '0'; $o.ModosGrade.Margin = '0,0,-12,0'
+    $st = $script:W.FindResource('Modo')
+    foreach ($n in @('ModoEconomia', 'ModoEquilibrio', 'ModoDesempenho', 'ModoTurbo', 'ModoGamer')) { $o[$n].Style = $st }
     if ($script:MicaLigada) {
         try {
             $h = (New-Object Windows.Interop.WindowInteropHelper $script:W).Handle
@@ -13483,6 +13783,25 @@ function Set-VisualClassico {
 
 function Switch-Estilo([string]$Novo) {
     if ($Novo -eq $script:Estilo) { return }
+    # O pixel art troca fontes e cantos da tela inteira: precisa reabrir o app (entrando ou saindo dele)
+    if ($Novo -eq 'pixel' -or $script:Estilo -eq 'pixel') {
+        if ($Novo -eq 'pixel' -and -not (Test-FontesPixel)) {
+            $script:UI.TxtEstiloInfo.Text = 'Baixando as fontes do pixel art (uns 110 KB)...'
+            Start-Async -Work $script:WorkFontes -Arg @{ Dir = $script:DirFontes; Fontes = $script:FontesPixel; Base = $script:BaseFontes } -Done {
+                param($r)
+                if ($r -and $r.Ok) { Set-EstiloReabrir 'pixel' }
+                else {
+                    $e = 'sem internet?'; if ($r -and $r.Erro) { $e = $r.Erro }
+                    $script:UI.TxtEstiloInfo.Text = 'Não consegui baixar as fontes (' + $e + '). Tente de novo mais tarde.'
+                    Write-Log 'AVISO' ('Fontes do pixel art: ' + $e)
+                    Set-PilulaEstilo
+                }
+            }
+            return
+        }
+        Set-EstiloReabrir $Novo
+        return
+    }
     $script:Estilo = $Novo
     Set-Config 'estilo' $Novo
     $script:Destaques['cloud'] = $(if ($Novo -eq 'apple') { @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF') } else { @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F') })
@@ -13491,8 +13810,22 @@ function Switch-Estilo([string]$Novo) {
     Switch-Tema $script:TemaAtivo $script:DestaqueAtivo
     Write-Log 'INFO' ('Estilo do app trocado para ' + $Novo + ' (sem reabrir)')
 }
+function Set-EstiloReabrir([string]$Novo) {
+    Set-Config 'estilo' $Novo
+    Write-Log 'INFO' ('Estilo do app trocado para ' + $Novo + ' (reabrindo)')
+    $script:UI.TxtEstiloInfo.Text = 'Trocando o estilo: o Cloud Boost vai reabrir em um segundo.'
+    $t = New-Object Windows.Threading.DispatcherTimer
+    $t.Interval = [TimeSpan]::FromMilliseconds(900)
+    $t.Add_Tick({ $this.Stop(); Restart-App $false })
+    $t.Start()
+}
+function Set-PilulaEstilo {
+    $o = $script:UI
+    $o.EstApple.IsChecked = ($script:Estilo -eq 'apple'); $o.EstClassico.IsChecked = ($script:Estilo -eq 'classico'); $o.EstPixel.IsChecked = ($script:Estilo -eq 'pixel')
+}
 
-$script:UI.ChkEstiloApple.Add_Click({ Switch-Estilo $(if ($this.IsChecked) { 'apple' } else { 'classico' }) })
+Set-PilulaEstilo
+foreach ($n in @('EstApple', 'EstClassico', 'EstPixel')) { $script:UI[$n].Add_Click({ Switch-Estilo ([string]$this.Tag) }) }
 Add-Etapa '07z_apple'
 
 # ================================================================

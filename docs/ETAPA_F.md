@@ -108,3 +108,11 @@ Base: o novo visual da Apple de 2025 (Liquid Glass, macOS Tahoe 26): barra later
 ## Lançamento: Cloud Boost 1.1 (interno 5.5.4)
 
 Aprovado pelo usuário em 11/12/2026 depois de testar a 1.1 beta 3. Publicado na main e no beta com o mesmo arquivo; zip `instalador/Cloud-Boost-1.1.zip`.
+
+## 1.2 beta (interno 5.6.0): Apple refinado, Pixel art e Assistente
+
+- Visual Apple: modos num seletor segmentado (bandeja escura, placa clara em relevo no escolhido).
+- Estilo do app em Meu perfil: Apple, Clássico, Pixel art. Apple e Clássico trocam ao vivo; o Pixel art reabre o app (troca fontes e cantos da tela inteira).
+- Pixel art: paleta Sweetie 16 (MapaPixel), fonte Pixelify Sans nos textos e Silkscreen nos títulos (licença OFL, em assets/fontes, baixadas e conferidas por SHA-256 na primeira escolha), cantos retos, cartões com borda de 2 px e sombra dura. Conversão aplicada ao XAML antes de montar a janela (Convert-XamlPixel); testada em lxml.
+- Assistente (07pb_assistente): substitui a conversa pela API paga. Responde por intenção (upgrade, lentidão, jogos/input lag, áudio, temperatura, internet, espaço, bateria, drivers, Windows Update, meu PC) com os dados reais (peças lidas pelo WorkPC, último Raio-X, temperatura, disco) e botões de ação (abrir a página certa, ligar o modo, buscar a memória compatível no Google pelo tipo/formato/frequência).
+- Não testado no Windows.

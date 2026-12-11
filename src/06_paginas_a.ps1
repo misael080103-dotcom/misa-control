@@ -163,6 +163,12 @@ $script:WorkPC = {
         @{ Tipo = 'gpu'; T = 'VÍDEO'; L1 = (([string]$gpu0.Name) -replace '\(R\)|\(TM\)', ''); L2 = $(if ($gpuTela.CurrentHorizontalResolution) { "{0}x{1}" -f $gpuTela.CurrentHorizontalResolution, $gpuTela.CurrentVerticalResolution } elseif ($reais.Count -gt 1) { "+ {0} outro(s)" -f ($reais.Count - 1) } else { "" }) },
         @{ Tipo = $tipoDisco; T = 'ARMAZENAMENTO'; L1 = ([string]$sisDisco.FriendlyName); L2 = ("{0} · {1:N0} GB · {2}" -f $midiaTxt, ($sisDisco.Size / 1GB), $bus) }
     )
+    # Dados para o assistente (tipo e formato da memória, para buscar peça compatível)
+    $tipoMem = switch ([int]$m0.SMBIOSMemoryType) { 24 { 'DDR3' } 26 { 'DDR4' } 30 { 'LPDDR4' } 34 { 'DDR5' } 35 { 'LPDDR5' } default { '' } }
+    $fmtMem = switch ([int]$m0.FormFactor) { 12 { 'SODIMM' } 8 { 'DIMM' } default { '' } }
+    $r.Assist = @{ Modelo = $nomePc; Notebook = ($tipoPc -match 'Notebook'); Cpu = $r.Pecas[1].L1; Gpu = $r.Pecas[3].L1
+        RamGB = [int][math]::Round($totalRam / 1GB); RamTipo = $tipoMem; RamFormato = $fmtMem; RamMhz = [int]$m0.ConfiguredClockSpeed; Pentes = @($mem).Count
+        Disco = $r.Pecas[4].L1; DiscoInfo = $r.Pecas[4].L2 }
     # ---- Upgrade ----
     $up = @()
     $slotsTot = 0; $maxGB = 0
@@ -210,6 +216,7 @@ function Load-PC {
     Set-Status 'Lendo informações do hardware...'
     Start-Async -Work $script:WorkPC -Done {
         param($r)
+        $script:UltimoPC = $r
         $script:UI.CheckupPanel.Children.Clear()
         if (-not $r) { [void]$script:UI.CheckupPanel.Children.Add((New-Tb 'Não foi possível ler as informações.' 13 'Normal' '#F0616D')); return }
         try { Render-Pecas $r; Render-Upgrade $r.Upgrade; Render-Potencial $r } catch { Write-ErroLog ('Peças: ' + $_.Exception.Message) }

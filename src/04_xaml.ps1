@@ -227,6 +227,37 @@ $script:XamlTexto = Convert-XamlDinamico @'
       </Setter>
     </Style>
 
+    <!-- Visual Apple: modos como um seletor segmentado (placa clara em relevo no escolhido) -->
+    <Style x:Key="ModoApple" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Modos"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#ECEEF2"/>
+      <Setter Property="Margin" Value="2"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="b" Background="Transparent" CornerRadius="14">
+              <Grid>
+                <Canvas x:Name="fx" ClipToBounds="True" Margin="3" IsHitTestVisible="False"/>
+                <ContentPresenter Margin="16,13"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="Background" Value="#1A1D23"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="b" Property="Background" Value="#2E333D"/>
+                <Setter TargetName="b" Property="Effect">
+                  <Setter.Value><DropShadowEffect BlurRadius="10" ShadowDepth="1.5" Direction="270" Opacity="0.35" Color="#000000" RenderingBias="Performance"/></Setter.Value>
+                </Setter>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style x:Key="Pilula" TargetType="RadioButton">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Foreground" Value="#C9CED8"/>
@@ -500,7 +531,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavPainel" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Painel" IsChecked="True"/>
             <RadioButton x:Name="NavPC" Style="{StaticResource Nav}" Tag="&#xE7F4;" Content="Meu PC e Check-up"/>
             <RadioButton x:Name="NavRaioX" Style="{StaticResource Nav}" Tag="&#xE721;" Content="Raio-X do PC"/>
-            <RadioButton x:Name="NavIA" Visibility="Collapsed" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Pergunte à Cloud IA"/>
+            <RadioButton x:Name="NavIA" Style="{StaticResource Nav}" Tag="&#xE8BD;" Content="Assistente"/>
             <RadioButton x:Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Monitor em tempo real"/>
             <TextBlock Text="Otimizar" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Otimizações"/>
@@ -629,7 +660,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
             </Border>
 
             <TextBlock Text="Modo de desempenho" Style="{StaticResource Rotulo}" Margin="2,0,0,10"/>
-            <UniformGrid Columns="5" Margin="0,0,-12,18">
+            <Border x:Name="ModosBandeja" Margin="0,0,0,18">
+            <UniformGrid x:Name="ModosGrade" Columns="5" Margin="0,0,-12,0">
               <RadioButton x:Name="ModoEconomia" Style="{StaticResource Modo}" Tag="economia">
                 <StackPanel>
                   <TextBlock Text="&#xEBAA;" FontFamily="{StaticResource Icones}" FontSize="21" Foreground="#3DD68C"/>
@@ -666,6 +698,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </StackPanel>
               </RadioButton>
             </UniformGrid>
+            </Border>
 
             <Grid>
               <Grid.ColumnDefinitions>
@@ -1281,8 +1314,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== INSTALAR ========== -->
           <!-- ========== DRIVERS ========== -->
           <StackPanel x:Name="PagIA" Visibility="Collapsed">
-            <TextBlock Text="Pergunte à Cloud IA" Style="{StaticResource Titulo}"/>
-            <TextBlock Text="Converse sobre o seu PC como numa conversa normal. A Cloud IA já conhece as peças, a temperatura, o Raio-X e as otimizações deste computador." Style="{StaticResource Sub}"/>
+            <TextBlock Text="Assistente" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Pergunte sobre o seu PC. O assistente roda aqui dentro, sem internet e sem custo, e responde com as peças, os testes e o Raio-X deste computador." Style="{StaticResource Sub}"/>
             <Border x:Name="IaChaveCard" Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14" Visibility="Collapsed">
               <StackPanel>
                 <TextBlock Text="Ligar a Cloud IA" Style="{StaticResource Secao}"/>
@@ -1606,13 +1639,16 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <RadioButton x:Name="CorRoxo" Style="{StaticResource Amostra}" Tag="#9B6BFF" ToolTip="Roxo"/>
                 </WrapPanel>
                 <TextBlock Text="O Modo Gamer usa sempre o visual RGB próprio." Foreground="#6E7684" FontSize="11.5" Margin="0,12,0,0"/>
-                <DockPanel Margin="0,16,0,0">
-                  <CheckBox x:Name="ChkEstiloApple" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
-                  <StackPanel Margin="0,0,16,0">
-                    <TextBlock Text="Visual Apple (Liquid Glass)" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock Text="Barra lateral de vidro flutuando sobre o conteúdo, cinzas do macOS, cores do sistema da Apple e botões em cápsula. Desligado, volta o visual clássico do Cloud Boost. Troca na hora." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                  </StackPanel>
-                </DockPanel>
+                <StackPanel Margin="0,16,0,0">
+                  <TextBlock Text="Estilo do app" FontSize="13.5" FontWeight="SemiBold"/>
+                  <TextBlock Text="Apple: vidro e cinzas do macOS. Clássico: o visual original do Cloud Boost. Pixel art: fonte pixelada e cores retrô, como videogame antigo." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10"/>
+                  <WrapPanel>
+                    <RadioButton x:Name="EstApple" Style="{StaticResource Pilula}" GroupName="Estilo" Tag="apple" Content="Apple (Liquid Glass)"/>
+                    <RadioButton x:Name="EstClassico" Style="{StaticResource Pilula}" GroupName="Estilo" Tag="classico" Content="Clássico"/>
+                    <RadioButton x:Name="EstPixel" Style="{StaticResource Pilula}" GroupName="Estilo" Tag="pixel" Content="Pixel art"/>
+                  </WrapPanel>
+                  <TextBlock x:Name="TxtEstiloInfo" Text="" Foreground="#7D8594" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                </StackPanel>
                 <DockPanel Margin="0,16,0,0">
                   <CheckBox x:Name="ChkEfeitos" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
@@ -2134,6 +2170,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
 </Window>
 '@
 
+if ($script:Estilo -eq 'pixel') { $script:XamlTexto = Convert-XamlPixel $script:XamlTexto }
 [xml]$script:Xaml = $script:XamlTexto
 Add-Etapa 'antes_tela'
 $script:W = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $script:Xaml))

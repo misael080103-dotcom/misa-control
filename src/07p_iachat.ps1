@@ -100,7 +100,7 @@ function Add-BalaoIA([string]$Quem, [string]$Texto) {
     } else {
         $b.HorizontalAlignment = 'Left'; $b.Background = Brush '#1E1B14'; $b.BorderBrush = Brush '#4A4232'; $b.BorderThickness = '1'
         $sp = New-Object Windows.Controls.StackPanel
-        $rot = New-Tb 'CLOUD IA' 10.5 'SemiBold' '#E5B256'; $rot.Margin = '0,0,0,4'
+        $rot = New-Tb 'Assistente' 11 'SemiBold' '#E5B256'; $rot.Margin = '0,0,0,4'
         [void]$sp.Children.Add($rot); [void]$sp.Children.Add($tb)
         $b.Child = $sp
     }
