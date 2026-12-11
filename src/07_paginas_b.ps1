@@ -149,46 +149,39 @@ $script:TimerFimLixo.Add_Tick({
     $script:UI.TxtLimpSub.Text = ((Format-Bytes $lib) + ' liberados agora. O que sobrou está em uso.')
     Show-Toast ("Limpeza concluída: " + (Format-Bytes $lib) + " liberados. O que sobrou está em uso por algum programa.")
 })
-# ---------- Lixeira animada (os lixinhos caem dentro enquanto limpa) ----------
+# ---------- Vassoura animada (varre de um lado para o outro e levanta poeirinha) ----------
 function Start-LixeiraAnim {
     $o = $script:UI
     $cv = $o.LixoCaindo
     Stop-Fx $cv
-    $e = New-Object Windows.Media.Animation.BackEase; $e.EasingMode = 'EaseOut'; $e.Amplitude = 0.6
-    $a = New-Anim 0 -60 380; $a.EasingFunction = $e
-    $o.LixoGiro.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $a)
     $o.LixoOk.BeginAnimation([Windows.UIElement]::OpacityProperty, $null); $o.LixoOk.Opacity = 0
-    $cores = @('#D9A441', '#8B93A1', '#5AA9F0', '#F0616D', '#3DD68C', '#C9CED8')
+    $o.LixoTampa.BeginAnimation([Windows.UIElement]::OpacityProperty, $null); $o.LixoTampa.Opacity = 1
+    # Vai e volta, como quem varre
+    $va = New-Anim -16 16 430; $va.AutoReverse = $true; $va.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+    $ez = New-Object Windows.Media.Animation.SineEase; $ez.EasingMode = 'EaseInOut'; $va.EasingFunction = $ez
+    $o.LixoGiro.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $va)
+    # Poeirinha saindo da ponta da vassoura, alternando os lados a cada passada
+    $cores = @('#8B93A1', '#AAB1BD', '#D9A441')
     $r = $script:Rnd
     for ($i = 0; $i -lt 8; $i++) {
-        $p = New-Object Windows.Shapes.Rectangle
-        $p.Width = 6 + $r.Next(5); $p.Height = 7 + $r.Next(5); $p.RadiusX = 1.5; $p.RadiusY = 1.5
-        $p.Fill = Brush $cores[$r.Next($cores.Count)]
-        $p.RenderTransformOrigin = '0.5,0.5'
-        $tg = New-Object Windows.Media.TransformGroup
-        $rt = New-Object Windows.Media.RotateTransform 0; $tt = New-Object Windows.Media.TranslateTransform 0, 0
-        [void]$tg.Children.Add($rt); [void]$tg.Children.Add($tt); $p.RenderTransform = $tg
-        [Windows.Controls.Canvas]::SetLeft($p, 24 + $r.Next(20)); [Windows.Controls.Canvas]::SetTop($p, -26)
+        $p = New-Object Windows.Shapes.Ellipse
+        $tam = 3 + $r.Next(3); $p.Width = $tam; $p.Height = $tam
+        $p.Fill = Brush $cores[$r.Next($cores.Count)]; $p.Opacity = 0
+        $tt = New-Object Windows.Media.TranslateTransform 0, 0; $p.RenderTransform = $tt
+        [Windows.Controls.Canvas]::SetLeft($p, 30 + $r.Next(4)); [Windows.Controls.Canvas]::SetTop($p, 50 + $r.Next(4))
         [void]$cv.Children.Add($p)
-        $dur = 620 + $r.Next(260)
-        $ini = [TimeSpan]::FromMilliseconds($i * 110)
-        $cai = New-Anim 0 50 $dur; $cai.BeginTime = $ini; $cai.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-        $ez = New-Object Windows.Media.Animation.QuadraticEase; $ez.EasingMode = 'EaseIn'; $cai.EasingFunction = $ez
-        $gira = New-Anim 0 (180 + $r.Next(180)) $dur; $gira.BeginTime = $ini; $gira.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-        $op = New-AnimChaves @(0, 1, 1, 0) @(0, 0.15, 0.72, 1) $dur; $op.BeginTime = $ini; $op.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-        foreach ($par in @(@($tt, [Windows.Media.TranslateTransform]::YProperty, $cai), @($rt, [Windows.Media.RotateTransform]::AngleProperty, $gira), @($p, [Windows.UIElement]::OpacityProperty, $op))) {
+        $lado = $(if ($i % 2) { 1 } else { -1 })
+        $ini = [TimeSpan]::FromMilliseconds($i * 107)
+        $dx = New-Anim 0 ($lado * (12 + $r.Next(9))) 860; $dx.BeginTime = $ini; $dx.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $sai = New-Object Windows.Media.Animation.QuadraticEase; $sai.EasingMode = 'EaseOut'; $dx.EasingFunction = $sai
+        $dy = New-Anim 0 (-5 - $r.Next(8)) 860; $dy.BeginTime = $ini; $dy.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $op = New-AnimChaves @(0, 0.85, 0) @(0, 0.25, 1) 860; $op.BeginTime = $ini; $op.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        foreach ($par in @(@($tt, [Windows.Media.TranslateTransform]::XProperty, $dx), @($tt, [Windows.Media.TranslateTransform]::YProperty, $dy), @($p, [Windows.UIElement]::OpacityProperty, $op))) {
+            [Windows.Media.Animation.Timeline]::SetDesiredFrameRate($par[2], 40)
             $par[0].BeginAnimation($par[1], $par[2])
             [void]$cv.Tag.Add(@($par[0], $par[1]))
         }
     }
-    # A lixeira dá umas tremidinhas enquanto enche
-    $tr = New-Object Windows.Media.TranslateTransform
-    $grp = New-Object Windows.Media.TransformGroup
-    [void]$grp.Children.Add((New-Object Windows.Media.ScaleTransform 0.86, 0.86)); [void]$grp.Children.Add($tr)
-    $o.Lixeira.RenderTransform = $grp
-    $sh = New-Anim -1.2 1.2 90; $sh.AutoReverse = $true; $sh.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-    [Windows.Media.Animation.Timeline]::SetDesiredFrameRate($sh, 30)
-    $tr.BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $sh)
 }
 function Stop-LixeiraAnim {
     $o = $script:UI
@@ -196,10 +189,11 @@ function Stop-LixeiraAnim {
     $fd = New-Anim 1 0 320
     $fd.Add_Completed({ Stop-Fx $script:UI.LixoCaindo; $script:UI.LixoCaindo.BeginAnimation([Windows.UIElement]::OpacityProperty, $null); $script:UI.LixoCaindo.Opacity = 1 })
     $o.LixoCaindo.BeginAnimation([Windows.UIElement]::OpacityProperty, $fd)
-    try { $o.Lixeira.RenderTransform.Children[1].BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $null) } catch {}
-    $e = New-Object Windows.Media.Animation.BounceEase; $e.EasingMode = 'EaseOut'; $e.Bounces = 2
-    $a = New-Anim -60 0 520; $a.EasingFunction = $e
+    # A vassoura volta para a posição de descanso e dá lugar ao "pronto"
+    $e = New-Object Windows.Media.Animation.BackEase; $e.EasingMode = 'EaseOut'; $e.Amplitude = 0.5
+    $a = New-Anim $o.LixoGiro.Angle -14 420; $a.EasingFunction = $e
     $o.LixoGiro.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $a)
+    $o.LixoTampa.BeginAnimation([Windows.UIElement]::OpacityProperty, (New-AnimChaves @(1, 0.15, 0.15, 1) @(0, 0.12, 0.8, 1) 2200))
     $ok = New-AnimChaves @(0, 1, 1, 0) @(0, 0.12, 0.8, 1) 2200
     $o.LixoOk.BeginAnimation([Windows.UIElement]::OpacityProperty, $ok)
     $be = New-Object Windows.Media.Animation.BackEase; $be.EasingMode = 'EaseOut'; $be.Amplitude = 0.8

@@ -88,3 +88,12 @@ Base: o novo visual da Apple de 2025 (Liquid Glass, macOS Tahoe 26): barra later
 - Nome da versão no manifesto (`nome`): o aviso no Painel mostra "1.1 beta", não o número interno.
 - Otimização: tirados 6 efeitos de brilho borrado (Boost, pontuação, anéis do Monitor, velocímetro), que redesenhavam a cada quadro.
 - Não testado no Windows.
+
+## 1.1 beta 2 (interno 5.5.2): correções do vídeo de 11/12 (manhã)
+
+- Limpeza: a lixeira (desenho maior que o próprio quadro, fora de alinhamento) virou uma vassoura num quadrado de 64 px centralizado; ao limpar, ela varre de um lado para o outro e levanta poeirinha; no fim volta ao descanso e aparece o "pronto".
+- Raio-X: o anel que pulsa ganhou espaço (área de 90 px) e não é mais cortado.
+- Menu lateral: itens com 32 px de altura e 2 px entre eles.
+- Nitidez: UseLayoutRounding na janela (bordas e ícones alinhados aos pixels), texto ClearType, imagens em alta qualidade.
+- Visual Apple liga e desliga ao vivo (Switch-Estilo): cores com a animação da troca de modo, barra flutuante e vidro entram e saem sem reabrir o app.
+- Não testado no Windows.

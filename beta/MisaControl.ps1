@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.5.1'
+$script:Versao = '5.5.2'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
 $script:VersaoNome = '1.1'
 $script:Beta = $true
@@ -1809,7 +1809,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Cloud Boost" Width="1280" Height="800" MinWidth="1100" MinHeight="680"
-        WindowStartupLocation="CenterScreen" Background="#0E1013" FontFamily="Segoe UI Variable Text, Segoe UI" Foreground="#ECEEF2"
+        WindowStartupLocation="CenterScreen" Background="#0E1013" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType" RenderOptions.BitmapScalingMode="HighQuality" FontFamily="Segoe UI Variable Text, Segoe UI" Foreground="#ECEEF2"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" RenderOptions.BitmapScalingMode="HighQuality" RenderOptions.ClearTypeHint="Enabled">
   <Window.Resources>
     <Visibility x:Key="MenuTextoVis">Visible</Visibility>
@@ -1966,14 +1966,14 @@ $script:XamlTexto = Convert-XamlDinamico @'
     <Style x:Key="Nav" TargetType="RadioButton">
       <Setter Property="Foreground" Value="#DADDE3"/>
       <Setter Property="FontSize" Value="13.5"/>
-      <Setter Property="Margin" Value="12,0"/>
+      <Setter Property="Margin" Value="12,1"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="GroupName" Value="Nav"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid>
-              <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,5">
+              <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,7">
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="30"/>
@@ -3017,19 +3017,22 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <Button x:Name="BtnLimpRun" Style="{StaticResource BtnOuro}" Content="Limpar selecionados" Margin="0"/>
                   </StackPanel>
                   <StackPanel Orientation="Horizontal">
-                    <Canvas x:Name="Lixeira" Width="60" Height="66" Margin="0,0,18,0" VerticalAlignment="Center">
-                      <Canvas.RenderTransform><ScaleTransform ScaleX="0.86" ScaleY="0.86"/></Canvas.RenderTransform>
-                      <Path Data="M9,24 L61,24 L56,76 L14,76 Z" Fill="#23272F" Stroke="#D9A441" StrokeThickness="2.2" StrokeLineJoin="Round"/>
-                      <Path Data="M25,32 L27,68 M35,32 L35,68 M45,32 L43,68" Stroke="#3A404C" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                      <Path x:Name="LixoTampa" Data="M4,15 L66,15 L66,21 L4,21 Z M27,9 L43,9 L43,15 L27,15 Z" Fill="#D9A441" StrokeLineJoin="Round">
-                        <Path.RenderTransform><RotateTransform x:Name="LixoGiro" CenterX="6" CenterY="21" Angle="0"/></Path.RenderTransform>
-                      </Path>
-                      <Canvas x:Name="LixoCaindo" Width="70" Height="78" Panel.ZIndex="5"/>
-                      <Border x:Name="LixoOk" Canvas.Left="20" Canvas.Top="34" Width="30" Height="30" CornerRadius="15" Background="#3DD68C" Opacity="0" RenderTransformOrigin="0.5,0.5" Panel.ZIndex="6">
-                        <Border.RenderTransform><ScaleTransform x:Name="LixoOkEscala" ScaleX="0.3" ScaleY="0.3"/></Border.RenderTransform>
-                        <TextBlock Text="&#xE73E;" FontFamily="{StaticResource Icones}" FontSize="15" Foreground="#0E1013" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                      </Border>
-                    </Canvas>
+                    <Border Width="64" Height="64" CornerRadius="16" Background="#20242B" Margin="0,0,18,0" VerticalAlignment="Center">
+                      <Canvas x:Name="Lixeira" Width="64" Height="64" ClipToBounds="True">
+                        <Canvas x:Name="LixoTampa" Width="64" Height="64">
+                          <Canvas.RenderTransform><RotateTransform x:Name="LixoGiro" CenterX="32" CenterY="9" Angle="-14"/></Canvas.RenderTransform>
+                          <Path Data="M32,9 L32,33" Stroke="#D9A441" StrokeThickness="3.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                          <Path Data="M25.5,32 L38.5,32 L38.5,37 L25.5,37 Z" Fill="#D9A441" StrokeLineJoin="Round"/>
+                          <Path Data="M25,38 L39,38 L45,53 Q32,56 19,53 Z" Fill="#D9A441" Stroke="#D9A441" StrokeThickness="1" StrokeLineJoin="Round" Opacity="0.92"/>
+                          <Path Data="M28,41 L26,51 M32,41 L32,52 M36,41 L38,51" Stroke="#20242B" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.55"/>
+                        </Canvas>
+                        <Canvas x:Name="LixoCaindo" Width="64" Height="64" Panel.ZIndex="5"/>
+                        <Border x:Name="LixoOk" Canvas.Left="17" Canvas.Top="17" Width="30" Height="30" CornerRadius="15" Background="#3DD68C" Opacity="0" RenderTransformOrigin="0.5,0.5" Panel.ZIndex="6">
+                          <Border.RenderTransform><ScaleTransform x:Name="LixoOkEscala" ScaleX="0.3" ScaleY="0.3"/></Border.RenderTransform>
+                          <TextBlock Text="&#xE73E;" FontFamily="{StaticResource Icones}" FontSize="15" Foreground="#0E1013" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                      </Canvas>
+                    </Border>
                     <StackPanel VerticalAlignment="Center">
                       <TextBlock x:Name="TxtLimpTotal" Text="..." FontSize="28" FontWeight="Bold"/>
                       <TextBlock x:Name="TxtLimpSub" Text="podem ser liberados (itens marcados)" Foreground="#8B93A1" FontSize="12.5"/>
@@ -3112,11 +3115,11 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <StackPanel>
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <Grid Width="64" Height="64" VerticalAlignment="Center" Margin="0,0,18,0">
-                    <Ellipse x:Name="RxAnel" Stroke="{DynamicResource Ouro}" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                  <Grid Width="90" Height="90" VerticalAlignment="Center" Margin="-13,-13,5,-13">
+                    <Ellipse x:Name="RxAnel" Width="64" Height="64" Stroke="{DynamicResource Ouro}" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
                       <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
                     </Ellipse>
-                    <Border CornerRadius="32" Background="#2E2716" ClipToBounds="True">
+                    <Border Width="64" Height="64" CornerRadius="32" Background="#2E2716">
                       <Border.Clip><EllipseGeometry Center="32,32" RadiusX="32" RadiusY="32"/></Border.Clip>
                       <Grid>
                         <TextBlock x:Name="RxIcone" Text="&#xE7F4;" FontFamily="{StaticResource Icones}" FontSize="28" Foreground="#E5B256" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0"/>
@@ -3403,7 +3406,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <CheckBox x:Name="ChkEstiloApple" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
                   <StackPanel Margin="0,0,16,0">
                     <TextBlock Text="Visual Apple (Liquid Glass)" FontSize="13.5" FontWeight="SemiBold"/>
-                    <TextBlock Text="Barra lateral de vidro flutuando sobre o conteúdo, cinzas do macOS, cores do sistema da Apple e botões em cápsula. Desligado, volta o visual clássico do Cloud Boost. O app reabre para trocar." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    <TextBlock Text="Barra lateral de vidro flutuando sobre o conteúdo, cinzas do macOS, cores do sistema da Apple e botões em cápsula. Desligado, volta o visual clássico do Cloud Boost. Troca na hora." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
                   </StackPanel>
                 </DockPanel>
                 <DockPanel Margin="0,16,0,0">
@@ -6623,46 +6626,39 @@ $script:TimerFimLixo.Add_Tick({
     $script:UI.TxtLimpSub.Text = ((Format-Bytes $lib) + ' liberados agora. O que sobrou está em uso.')
     Show-Toast ("Limpeza concluída: " + (Format-Bytes $lib) + " liberados. O que sobrou está em uso por algum programa.")
 })
-# ---------- Lixeira animada (os lixinhos caem dentro enquanto limpa) ----------
+# ---------- Vassoura animada (varre de um lado para o outro e levanta poeirinha) ----------
 function Start-LixeiraAnim {
     $o = $script:UI
     $cv = $o.LixoCaindo
     Stop-Fx $cv
-    $e = New-Object Windows.Media.Animation.BackEase; $e.EasingMode = 'EaseOut'; $e.Amplitude = 0.6
-    $a = New-Anim 0 -60 380; $a.EasingFunction = $e
-    $o.LixoGiro.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $a)
     $o.LixoOk.BeginAnimation([Windows.UIElement]::OpacityProperty, $null); $o.LixoOk.Opacity = 0
-    $cores = @('#D9A441', '#8B93A1', '#5AA9F0', '#F0616D', '#3DD68C', '#C9CED8')
+    $o.LixoTampa.BeginAnimation([Windows.UIElement]::OpacityProperty, $null); $o.LixoTampa.Opacity = 1
+    # Vai e volta, como quem varre
+    $va = New-Anim -16 16 430; $va.AutoReverse = $true; $va.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+    $ez = New-Object Windows.Media.Animation.SineEase; $ez.EasingMode = 'EaseInOut'; $va.EasingFunction = $ez
+    $o.LixoGiro.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $va)
+    # Poeirinha saindo da ponta da vassoura, alternando os lados a cada passada
+    $cores = @('#8B93A1', '#AAB1BD', '#D9A441')
     $r = $script:Rnd
     for ($i = 0; $i -lt 8; $i++) {
-        $p = New-Object Windows.Shapes.Rectangle
-        $p.Width = 6 + $r.Next(5); $p.Height = 7 + $r.Next(5); $p.RadiusX = 1.5; $p.RadiusY = 1.5
-        $p.Fill = Brush $cores[$r.Next($cores.Count)]
-        $p.RenderTransformOrigin = '0.5,0.5'
-        $tg = New-Object Windows.Media.TransformGroup
-        $rt = New-Object Windows.Media.RotateTransform 0; $tt = New-Object Windows.Media.TranslateTransform 0, 0
-        [void]$tg.Children.Add($rt); [void]$tg.Children.Add($tt); $p.RenderTransform = $tg
-        [Windows.Controls.Canvas]::SetLeft($p, 24 + $r.Next(20)); [Windows.Controls.Canvas]::SetTop($p, -26)
+        $p = New-Object Windows.Shapes.Ellipse
+        $tam = 3 + $r.Next(3); $p.Width = $tam; $p.Height = $tam
+        $p.Fill = Brush $cores[$r.Next($cores.Count)]; $p.Opacity = 0
+        $tt = New-Object Windows.Media.TranslateTransform 0, 0; $p.RenderTransform = $tt
+        [Windows.Controls.Canvas]::SetLeft($p, 30 + $r.Next(4)); [Windows.Controls.Canvas]::SetTop($p, 50 + $r.Next(4))
         [void]$cv.Children.Add($p)
-        $dur = 620 + $r.Next(260)
-        $ini = [TimeSpan]::FromMilliseconds($i * 110)
-        $cai = New-Anim 0 50 $dur; $cai.BeginTime = $ini; $cai.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-        $ez = New-Object Windows.Media.Animation.QuadraticEase; $ez.EasingMode = 'EaseIn'; $cai.EasingFunction = $ez
-        $gira = New-Anim 0 (180 + $r.Next(180)) $dur; $gira.BeginTime = $ini; $gira.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-        $op = New-AnimChaves @(0, 1, 1, 0) @(0, 0.15, 0.72, 1) $dur; $op.BeginTime = $ini; $op.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-        foreach ($par in @(@($tt, [Windows.Media.TranslateTransform]::YProperty, $cai), @($rt, [Windows.Media.RotateTransform]::AngleProperty, $gira), @($p, [Windows.UIElement]::OpacityProperty, $op))) {
+        $lado = $(if ($i % 2) { 1 } else { -1 })
+        $ini = [TimeSpan]::FromMilliseconds($i * 107)
+        $dx = New-Anim 0 ($lado * (12 + $r.Next(9))) 860; $dx.BeginTime = $ini; $dx.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $sai = New-Object Windows.Media.Animation.QuadraticEase; $sai.EasingMode = 'EaseOut'; $dx.EasingFunction = $sai
+        $dy = New-Anim 0 (-5 - $r.Next(8)) 860; $dy.BeginTime = $ini; $dy.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $op = New-AnimChaves @(0, 0.85, 0) @(0, 0.25, 1) 860; $op.BeginTime = $ini; $op.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        foreach ($par in @(@($tt, [Windows.Media.TranslateTransform]::XProperty, $dx), @($tt, [Windows.Media.TranslateTransform]::YProperty, $dy), @($p, [Windows.UIElement]::OpacityProperty, $op))) {
+            [Windows.Media.Animation.Timeline]::SetDesiredFrameRate($par[2], 40)
             $par[0].BeginAnimation($par[1], $par[2])
             [void]$cv.Tag.Add(@($par[0], $par[1]))
         }
     }
-    # A lixeira dá umas tremidinhas enquanto enche
-    $tr = New-Object Windows.Media.TranslateTransform
-    $grp = New-Object Windows.Media.TransformGroup
-    [void]$grp.Children.Add((New-Object Windows.Media.ScaleTransform 0.86, 0.86)); [void]$grp.Children.Add($tr)
-    $o.Lixeira.RenderTransform = $grp
-    $sh = New-Anim -1.2 1.2 90; $sh.AutoReverse = $true; $sh.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
-    [Windows.Media.Animation.Timeline]::SetDesiredFrameRate($sh, 30)
-    $tr.BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $sh)
 }
 function Stop-LixeiraAnim {
     $o = $script:UI
@@ -6670,10 +6666,11 @@ function Stop-LixeiraAnim {
     $fd = New-Anim 1 0 320
     $fd.Add_Completed({ Stop-Fx $script:UI.LixoCaindo; $script:UI.LixoCaindo.BeginAnimation([Windows.UIElement]::OpacityProperty, $null); $script:UI.LixoCaindo.Opacity = 1 })
     $o.LixoCaindo.BeginAnimation([Windows.UIElement]::OpacityProperty, $fd)
-    try { $o.Lixeira.RenderTransform.Children[1].BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $null) } catch {}
-    $e = New-Object Windows.Media.Animation.BounceEase; $e.EasingMode = 'EaseOut'; $e.Bounces = 2
-    $a = New-Anim -60 0 520; $a.EasingFunction = $e
+    # A vassoura volta para a posição de descanso e dá lugar ao "pronto"
+    $e = New-Object Windows.Media.Animation.BackEase; $e.EasingMode = 'EaseOut'; $e.Amplitude = 0.5
+    $a = New-Anim $o.LixoGiro.Angle -14 420; $a.EasingFunction = $e
     $o.LixoGiro.BeginAnimation([Windows.Media.RotateTransform]::AngleProperty, $a)
+    $o.LixoTampa.BeginAnimation([Windows.UIElement]::OpacityProperty, (New-AnimChaves @(1, 0.15, 0.15, 1) @(0, 0.12, 0.8, 1) 2200))
     $ok = New-AnimChaves @(0, 1, 1, 0) @(0, 0.12, 0.8, 1) 2200
     $o.LixoOk.BeginAnimation([Windows.UIElement]::OpacityProperty, $ok)
     $be = New-Object Windows.Media.Animation.BackEase; $be.EasingMode = 'EaseOut'; $be.Amplitude = 0.8
@@ -13413,17 +13410,37 @@ Set-VisualApple
 $script:W.Add_SourceInitialized({ Set-VidroJanela })
 
 $script:UI.ChkEstiloApple.IsChecked = ($script:Estilo -eq 'apple')
-$script:UI.ChkEstiloApple.Add_Click({
-    $novo = $(if ($this.IsChecked) { 'apple' } else { 'classico' })
-    if ($novo -eq $script:Estilo) { return }
-    Set-Config 'estilo' $novo
-    Write-Log 'INFO' ('Estilo do app trocado para ' + $novo)
-    Show-Toast 'Trocando o visual: o Cloud Boost vai reabrir.'
-    $t = New-Object Windows.Threading.DispatcherTimer
-    $t.Interval = [TimeSpan]::FromMilliseconds(900)
-    $t.Add_Tick({ $this.Stop(); Restart-App $false })
-    $t.Start()
-})
+# Volta a barra lateral e a janela para o visual clássico (sem reabrir o app)
+function Set-VisualClassico {
+    $o = $script:UI
+    $o.Menu.Margin = '0'; $o.Menu.CornerRadius = 0; $o.MenuFundo.CornerRadius = 0
+    $o.Menu.BorderThickness = '0,0,1,0'; $o.Menu.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty, 'C_1D2026')
+    $o.Menu.Effect = $null
+    $o.BordaRolagem.Visibility = 'Collapsed'
+    if ($script:MicaLigada) {
+        try {
+            $h = (New-Object Windows.Interop.WindowInteropHelper $script:W).Handle
+            [void][Misa.Vidro]::Mica($h, 1)
+            [Windows.Interop.HwndSource]::FromHwnd($h).CompositionTarget.BackgroundColor = [Windows.Media.Colors]::Black
+        } catch {}
+        $script:W.SetResourceReference([Windows.Controls.Control]::BackgroundProperty, 'C_0E1013')
+        $o.FundoJanela.Opacity = 1; $o.MenuFundo.Opacity = 1
+        $script:MicaLigada = $false
+    }
+}
+
+function Switch-Estilo([string]$Novo) {
+    if ($Novo -eq $script:Estilo) { return }
+    $script:Estilo = $Novo
+    Set-Config 'estilo' $Novo
+    $script:Destaques['cloud'] = $(if ($Novo -eq 'apple') { @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF') } else { @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F') })
+    if ($Novo -eq 'apple') { Set-VisualApple; Set-VidroJanela } else { Set-VisualClassico }
+    # As cores mudam com a mesma animação da troca de modo
+    Switch-Tema $script:TemaAtivo $script:DestaqueAtivo
+    Write-Log 'INFO' ('Estilo do app trocado para ' + $Novo + ' (sem reabrir)')
+}
+
+$script:UI.ChkEstiloApple.Add_Click({ Switch-Estilo $(if ($this.IsChecked) { 'apple' } else { 'classico' }) })
 Add-Etapa '07z_apple'
 
 # ================================================================

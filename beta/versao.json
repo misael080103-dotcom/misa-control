@@ -1,7 +1,7 @@
 {
-  "versao": "5.5.1",
+  "versao": "5.5.2",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "4719FFA0161F77437555445A03D4B67161705C0AACDD6AA219D8CFD6E37DA62D",
-  "notas": "Visual Apple (Liquid Glass): barra lateral de vidro flutuando, janela com o vidro translúcido do Windows 11 (Mica) e barra de título escura, botões em cápsula, títulos grandes, rótulos no estilo da Apple e o conteúdo sumindo suave embaixo do topo. Dá para voltar ao visual clássico em Meu perfil. Novo teste de Perda de pacotes na página Rede. Otimização: tirados os brilhos borrados que pesavam na placa de vídeo, páginas mais rápidas e Restauração sem remontar a lista.",
-  "nome": "1.1 beta"
+  "sha256": "91BD08DC59DCAB35D042557F790B9C18278ACCCCDC7AF141FFD0DD95AC631F79",
+  "notas": "Limpeza com uma vassourinha varrendo, centralizada, no lugar da lixeira. Raio-X sem a animação cortada. Menu lateral com mais espaço entre os itens. Ícones e bordas mais nítidos. O Visual Apple liga e desliga na hora, sem fechar o app.",
+  "nome": "1.1 beta 2"
 }
