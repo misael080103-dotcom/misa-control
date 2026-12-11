@@ -385,9 +385,9 @@ $script:XamlTexto = Convert-XamlDinamico @'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Grid Width="38" Height="38">
-              <Ellipse x:Name="aro" Stroke="Transparent" StrokeThickness="2.5"/>
-              <Ellipse Margin="6" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+            <Grid Width="38" Height="38" Background="Transparent" UseLayoutRounding="False">
+              <Ellipse x:Name="aro" Width="36" Height="36" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="Transparent" StrokeThickness="2.5"/>
+              <Ellipse Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -1352,7 +1352,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <StackPanel>
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <Grid Width="90" Height="90" VerticalAlignment="Center" Margin="-13,-13,5,-13">
+                  <Grid Width="88" Height="88" VerticalAlignment="Center" Margin="0,0,8,0">
                     <Ellipse x:Name="RxAnel" Width="64" Height="64" Stroke="{DynamicResource Ouro}" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
                       <Ellipse.RenderTransform><ScaleTransform/></Ellipse.RenderTransform>
                     </Ellipse>
