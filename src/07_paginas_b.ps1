@@ -520,12 +520,15 @@ function New-LinhaDiario($e) {
     $quando = ''; try { $quando = ([datetime]$e.data).ToString('dd/MM  HH:mm') } catch {}
     $t1 = New-Tb $quando 12 'Normal' '#6E7684'; $t1.VerticalAlignment = 'Top'; $t1.Margin = '0,2,0,0'
     $sp = New-Object Windows.Controls.StackPanel
-    $topo = New-Object Windows.Controls.WrapPanel
+    # Selo + título numa grade: o título quebra a linha em vez de ser cortado
+    $topo = New-Object Windows.Controls.Grid
+    foreach ($w in @('Auto', '*')) { $c = New-Object Windows.Controls.ColumnDefinition; $c.Width = $w; $topo.ColumnDefinitions.Add($c) }
     $cor = $script:CorCat[[string]$e.cat]; if (-not $cor) { $cor = '#8B93A1' }
-    $chip = New-Selo ([string]$e.cat) '#20242B' $cor; $chip.Margin = '0,0,8,0'
+    $chip = New-Selo ([string]$e.cat) '#20242B' $cor; $chip.Margin = '0,0,8,0'; $chip.VerticalAlignment = 'Top'
     [void]$topo.Children.Add($chip)
     $tit = New-Tb ('{0}: {1}' -f $e.acao, $e.item) 13 'SemiBold' '#ECEEF2'; $tit.TextWrapping = 'Wrap'
     if ($e.desfeito) { $tit.Opacity = 0.55; $tit.TextDecorations = [Windows.TextDecorations]::Strikethrough }
+    [Windows.Controls.Grid]::SetColumn($tit, 1)
     [void]$topo.Children.Add($tit)
     [void]$sp.Children.Add($topo)
     $a = Format-Valor $e.antes; $d = Format-Valor $e.depois

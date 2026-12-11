@@ -35,18 +35,18 @@ Set-Splash 'Lendo o estado do Windows...'
 $velho = Join-Path $script:BackupDir 'plano_energia.xml'
 if (Test-Path $velho) { Remove-Item -LiteralPath $velho -Force -ErrorAction SilentlyContinue }
 Write-Log 'INFO' ('Abrindo v' + $script:Versao + $(if (Test-Admin) { ' (administrador)' } else { ' (sem administrador)' }))
-[void](Test-DefinicoesTweaks)
-Save-PlanoOriginal
 Update-EstadoTweaks
+Add-Etapa 'estado_otimizacoes'
 Start-PerfilPc
 try { Repair-Grades $script:W } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
+Add-Etapa 'grades'
 try { Set-LarguraAuto $script:UI.ManutPanel 300 14 } catch {}
 Initialize-RamPente
 Update-Saudacao
 Show-Modo (Get-ModoAtual)
 Show-AutoRam
+Add-Etapa 'estado_tweaks_score'
 Update-Score | Out-Null
-Load-VelHist
 
 Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction Stop).Count } } catch { return @{ N = 0 } } } -Done {
     param($r)
@@ -63,6 +63,10 @@ $script:TimerDepoisAbrir.Interval = [TimeSpan]::FromMilliseconds(1200)
 $script:TimerDepoisAbrir.Add_Tick({
     $this.Stop()
     $rel = [Diagnostics.Stopwatch]::StartNew()
+    # Coisas que não mudam o que aparece na primeira tela
+    try { [void](Test-DefinicoesTweaks) } catch {}
+    try { Save-PlanoOriginal } catch {}
+    try { Load-VelHist } catch {}
     # Inicialização em cache para as dicas da Cloud IA
     try {
         $script:StartupItens = @{}
@@ -91,7 +95,14 @@ $script:W.Add_ContentRendered({
     $script:SplashSync.Fechar = $true
     Add-Etapa 'janela_na_tela'
     $total = ''; try { $total = (' | total desde o processo {0:N0}' -f ((Get-Date) - (Get-Process -Id $PID).StartTime).TotalMilliseconds) } catch {}
-    Write-Log 'INFO' ('Abertura em ms: ' + ($script:EtapasAbertura -join ' | ') + $total)
+    # Só as partes que demoraram (60 ms ou mais), com quanto cada uma levou
+    $ant = 0.0; $lent = @()
+    foreach ($e in $script:EtapasAbertura) {
+        $pp = $e -split ' '; $ms = [double](($pp[-1]) -replace '[^\d]', '')
+        if (($ms - $ant) -ge 60) { $lent += ('{0} {1:N0}' -f $pp[0], ($ms - $ant)) }
+        $ant = $ms
+    }
+    Write-Log 'INFO' ('Abertura: janela em {0:N0} ms{1} | partes lentas: {2}' -f $ant, $total, ($lent -join ', '))
     $script:TimerDepoisAbrir.Start()
     $script:UI.Raiz.Opacity = 1
     $tt = New-Object Windows.Media.TranslateTransform

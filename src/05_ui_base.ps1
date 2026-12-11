@@ -410,7 +410,7 @@ function Update-Score {
     $script:UI.TxtScore.Text = "$pct"
     $falta = $rec.Count - $ok
     if ($falta -gt 0) { $script:UI.TxtScoreInfo.Text = "$ok de $($rec.Count) otimizações recomendadas ativas. O Boost aplica as $falta que faltam de uma vez." }
-    else { $script:UI.TxtScoreInfo.Text = "Todas as $($rec.Count) otimizações recomendadas estão ativas." }
+    else { $script:UI.TxtScoreInfo.Text = "Todas as $($rec.Count) otimizações recomendadas para este PC estão ligadas. A pontuação conta isso, não a velocidade." }
     $script:UI.TxtTwScore.Text = "$ok de $($rec.Count)  ($pct%)"
     Set-Arco $pct
     return $pct

@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.3'
+$script:Versao = '5.4'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -670,5 +670,13 @@ function Restart-App([bool]$NaBandeja = $false) {
     try { [void][System.Diagnostics.Process]::Start($psi) }
     catch { Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra) }
     $script:Reiniciando = $true
-    $script:W.Close()
+    # Encerra este processo de qualquer jeito: uma janela que nunca apareceu (app aberto direto
+    # na bandeja) não dispara o fechamento, e o processo antigo ficava rodando junto com o novo.
+    try { $script:Sync.Run = $false } catch {}
+    try { $script:IconeBandeja.Visible = $false; $script:IconeBandeja.Dispose() } catch {}
+    try { if ($script:Overlay) { $script:Overlay.Close() } } catch {}
+    try { $script:W.Close() } catch {}
+    try { $script:W.Dispatcher.BeginInvoke([Action]{ $script:W.Dispatcher.InvokeShutdown() }) | Out-Null } catch {}
+    $t = New-Object System.Threading.Timer({ [Environment]::Exit(0) }, $null, 2500, [System.Threading.Timeout]::Infinite)
+    $script:TimerSaidaForcada = $t
 }

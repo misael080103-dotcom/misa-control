@@ -684,7 +684,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     </StackPanel>
                   </Grid>
                   <StackPanel Grid.Column="1" Margin="30,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="PONTUAÇÃO DO PC" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Text="PONTUAÇÃO DO PC" Style="{StaticResource Rotulo}" Cursor="Help" ToolTip="Como funciona: de 0 a 100, é a parte das otimizações recomendadas para ESTE PC que está ligada. Ex.: 21 de 21 ligadas = 100. As que não servem para o seu hardware, as opcionais e as que o Windows bloqueia não contam. Não mede velocidade: para medir, use o Benchmark."/>
                     <TextBlock x:Name="TxtScoreTitulo" Text="" FontSize="22" FontWeight="SemiBold" Margin="0,6,0,4" TextWrapping="Wrap"/>
                     <TextBlock x:Name="TxtScoreInfo" Text="" Foreground="#8B93A1" FontSize="13" TextWrapping="Wrap"/>
                     <Button x:Name="BtnBoost" Style="{StaticResource BtnBoost}" FontSize="15.5" Padding="30,13" Margin="0,20,0,0" HorizontalAlignment="Left">

@@ -1,0 +1,52 @@
+# Etapa F: validação final e matriz de testes (5.4)
+
+Branch `feature/cloud-boost-evolution`, canal beta. A 5.4 é a candidata à versão oficial: só vai para a `main` (o canal do Léo) depois de passar na matriz abaixo e com a aprovação do Misael.
+
+## Corrigido nesta etapa
+| Problema | Causa | Correção |
+|---|---|---|
+| Duas cópias do app abertas (dois ícones na barra) | `Restart-App` fechava a janela; quando o app tinha aberto direto na bandeja, a janela nunca existiu e o processo antigo não terminava | Encerramento garantido: some o ícone da bandeja, desliga o Dispatcher e, por segurança, `Environment.Exit` em 2,5 s |
+| Abertura de 5,7 s | Medido no `misa.log`: preparação 1,3 s, funções 1,2 s, estado do Windows 1,5 s | Autoteste, plano de energia original e histórico de velocidade passam para 1,2 s depois da janela; o log agora mostra só as partes que levaram 60 ms ou mais, arquivo por arquivo |
+| Restauração cortada | Selo + título dentro de um `WrapPanel`: o título não quebrava a linha | Grade de duas colunas; o título quebra |
+| "Não entendi como ganha os pontos" | Sem explicação na tela | Texto e dica no Painel: pontuação = parte das otimizações recomendadas para este PC que está ligada; não mede velocidade |
+| Conflito de nome `$script:Etapas` (5.2) | Mesmo nome da Formatação guiada | Renomeado; conferência automática de nomes repetidos entre arquivos |
+
+## Matriz de testes
+Marcar no PC do Misael (Windows 11 Pro, notebook) e, se possível, no do Léo.
+
+| # | Área | Teste | Esperado |
+|---|---|---|---|
+| 1 | Atualização | Abrir a 5.3, esperar o aviso no Painel ou clicar em Procurar atualização | Cartão "Cloud Boost 5.4 disponível" com "Atualizar agora"; reinicia sozinho; cartão "Agora você está no 5.4" |
+| 2 | Atualização | Depois de atualizar, olhar a barra de tarefas | Só um Cloud Boost rodando |
+| 3 | Abertura | Fechar pela bandeja (Sair) e abrir pelo atalho | Sem janela preta do PowerShell; abre sem erro |
+| 4 | Abertura | Mandar o `misa.log` | Linha "Abertura: janela em … ms" com as partes lentas |
+| 5 | Painel | Passar o mouse em "PONTUAÇÃO DO PC" | Explicação da pontuação |
+| 6 | Modos | Economia, Equilíbrio, Desempenho, Turbo, Gamer e voltar | Cor e efeito de cada modo; nada fica com cor errada |
+| 7 | Otimizações | Ligar e desligar uma; desfazer na Restauração | Registro com antes e depois; desfaz certo |
+| 8 | Boost | Boost agora; depois "Desfazer Boost" | Pontuação sobe para 100; tudo desfeito em um clique |
+| 9 | Restauração | Ver títulos compridos (Inicialização do Ableton) | Título quebra a linha, sem corte |
+| 10 | Menu | Recolher e abrir pela setinha | Animação suave, nada cortado, nomes aparecem ao passar o mouse |
+| 11 | Limpeza | Calcular e limpar | Lixeira centralizada; valor liberado bate com o registro |
+| 12 | Raio-X | Examinar | Barra e scanner azuis; lista do mais grave ao menos grave |
+| 13 | Rede | Diagnosticar com VPN ligada e desligada | Aponta a VPN; DNS não sugere o que você já usa |
+| 14 | Drivers | Abrir a página | Saúde dos dispositivos certa |
+| 15 | Benchmark | Testar tudo | Seis números e comparação com a referência |
+| 16 | Histórico | Abrir 24 h e 7 dias | Gráfico e quatro cartões |
+| 17 | Jogos | Abrir um jogo com perfil Desempenho e fechar | Perfil aplicado; modo volta; sessão no Latency Lab |
+| 18 | Contador de FPS | No jogo: Ctrl+Shift+F, F7, F8/F9, F10/F11 | Mostra, move, transparência e tamanho; lembra depois |
+| 19 | Bandeja | Fechar a janela; abrir de novo pelo ícone | Volta na mesma página; memória do app estável |
+| 20 | Relatório | Gerar relatório | Arquivo em Downloads e texto copiado |
+
+## Depois de aprovado
+1. `$script:Beta = $false`, versão 5.4.
+2. Publicar `MisaControl.ps1` e `versao.json` na `main` (o app do Léo recebe pelo aviso no Painel).
+3. Zip "Cloud Boost 5.4" com o instalador para quem ainda não tem.
+4. Marcar a tag `v5.4`.
+
+## Fica para depois da versão oficial
+- Tema claro refeito por inteiro (pausado na 5.3).
+- Tema em pixel art.
+- IA nativa do app.
+- Teste de velocidade melhorado.
+- Abertura ainda mais rápida, com base nas partes lentas do novo log.
+- Engasgo ao entrar nas páginas mais pesadas (Restauração e Otimizações montam a lista inteira a cada visita).

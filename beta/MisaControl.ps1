@@ -12,7 +12,7 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.3'
+$script:Versao = '5.4'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -670,7 +670,15 @@ function Restart-App([bool]$NaBandeja = $false) {
     try { [void][System.Diagnostics.Process]::Start($psi) }
     catch { Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList ("-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$PSCommandPath`"" + $extra) }
     $script:Reiniciando = $true
-    $script:W.Close()
+    # Encerra este processo de qualquer jeito: uma janela que nunca apareceu (app aberto direto
+    # na bandeja) não dispara o fechamento, e o processo antigo ficava rodando junto com o novo.
+    try { $script:Sync.Run = $false } catch {}
+    try { $script:IconeBandeja.Visible = $false; $script:IconeBandeja.Dispose() } catch {}
+    try { if ($script:Overlay) { $script:Overlay.Close() } } catch {}
+    try { $script:W.Close() } catch {}
+    try { $script:W.Dispatcher.BeginInvoke([Action]{ $script:W.Dispatcher.InvokeShutdown() }) | Out-Null } catch {}
+    $t = New-Object System.Threading.Timer({ [Environment]::Exit(0) }, $null, 2500, [System.Threading.Timeout]::Infinite)
+    $script:TimerSaidaForcada = $t
 }
 
 # ================================================================
@@ -830,6 +838,7 @@ function Save-PlanoOriginal {
         if ($m.Success) { Set-Config 'plano_original' $m.Value.ToLower(); Write-Log 'INFO' ('Plano de energia original guardado: ' + $m.Value) }
     } catch {}
 }
+Add-Etapa '01b_diario'
 
 # ================================================================
 #  MARCA CLOUD BOOST
@@ -935,6 +944,7 @@ function Update-TarefasSemJanela {
     } catch { Write-ErroLog ('Tarefas sem janela: ' + $_.Exception.Message) }
 }
 Install-IconeMarca
+Add-Etapa '01c_marca'
 
 # ================================================================
 #  CATÁLOGO DE AJUSTES
@@ -1414,6 +1424,7 @@ function Get-DetalheTweak($t) {
     $linhas += ''; $linhas += 'Antes de aplicar, o Cloud Boost guarda o valor original para poder desfazer.'
     return ($linhas -join "`n")
 }
+Add-Etapa '02_tweaks'
 
 # ================================================================
 #  MOTOR INTELIGENTE
@@ -1563,6 +1574,7 @@ function Get-FichaTweak($t) {
     $l += ('ESTADO: ' + $(if (Test-Tweak $t) { 'ligada' } else { 'desligada' }) + $(if (Test-Path (Join-Path $script:BackupDir ($t.Id + '.xml'))) { ', com cópia do valor original guardada' } else { '' }))
     return ($l -join "`n`n")
 }
+Add-Etapa '02b_motor'
 
 # ================================================================
 #  DADOS: Debloat, Limpeza, Catálogo de programas
@@ -1721,6 +1733,7 @@ $script:PedemAtencao = @(
     @{ Rx = 'WhatsApp';            Dica = 'WhatsApp: as conversas ficam no celular; no PC é só escanear o QR de novo.' },
     @{ Rx = 'AnyDesk|TeamViewer';  Dica = 'Acesso remoto: anote o ID e a senha de acesso não supervisionado, se usar.' }
 )
+Add-Etapa '03_dados'
 
 # ================================================================
 #  INTERFACE (XAML) - v3
@@ -2408,7 +2421,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     </StackPanel>
                   </Grid>
                   <StackPanel Grid.Column="1" Margin="30,0,0,0" VerticalAlignment="Center">
-                    <TextBlock Text="PONTUAÇÃO DO PC" Style="{StaticResource Rotulo}"/>
+                    <TextBlock Text="PONTUAÇÃO DO PC" Style="{StaticResource Rotulo}" Cursor="Help" ToolTip="Como funciona: de 0 a 100, é a parte das otimizações recomendadas para ESTE PC que está ligada. Ex.: 21 de 21 ligadas = 100. As que não servem para o seu hardware, as opcionais e as que o Windows bloqueia não contam. Não mede velocidade: para medir, use o Benchmark."/>
                     <TextBlock x:Name="TxtScoreTitulo" Text="" FontSize="22" FontWeight="SemiBold" Margin="0,6,0,4" TextWrapping="Wrap"/>
                     <TextBlock x:Name="TxtScoreInfo" Text="" Foreground="#8B93A1" FontSize="13" TextWrapping="Wrap"/>
                     <Button x:Name="BtnBoost" Style="{StaticResource BtnBoost}" FontSize="15.5" Padding="30,13" Margin="0,20,0,0" HorizontalAlignment="Left">
@@ -3814,6 +3827,7 @@ $script:Xaml.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object {
     $n = $_.Attributes | Where-Object { $_.LocalName -eq 'Name' } | Select-Object -First 1
     if ($n) { $o = $script:W.FindName($n.Value); if ($o) { $script:UI[$n.Value] = $o } }
 }
+Add-Etapa '04_xaml'
 
 # ================================================================
 #  DIÁLOGOS E AVISOS (substituem as caixas de mensagem do Windows)
@@ -3926,6 +3940,7 @@ function Show-Toast([string]$Texto, [string]$Tipo = 'sucesso') {
     $script:ToastTimer.Stop(); $script:ToastTimer.Start()
     $script:UI.TxtStatus.Text = $Texto
 }
+Add-Etapa '04b_dialogos'
 
 # ================================================================
 #  BASE DA INTERFACE: ajudantes, navegação, painel, modos, boost,
@@ -4339,7 +4354,7 @@ function Update-Score {
     $script:UI.TxtScore.Text = "$pct"
     $falta = $rec.Count - $ok
     if ($falta -gt 0) { $script:UI.TxtScoreInfo.Text = "$ok de $($rec.Count) otimizações recomendadas ativas. O Boost aplica as $falta que faltam de uma vez." }
-    else { $script:UI.TxtScoreInfo.Text = "Todas as $($rec.Count) otimizações recomendadas estão ativas." }
+    else { $script:UI.TxtScoreInfo.Text = "Todas as $($rec.Count) otimizações recomendadas para este PC estão ligadas. A pontuação conta isso, não a velocidade." }
     $script:UI.TxtTwScore.Text = "$ok de $($rec.Count)  ($pct%)"
     Set-Arco $pct
     return $pct
@@ -5152,6 +5167,7 @@ $script:UI.BtnJobLog.Add_Click({
     else { $script:UI.JobLog.Visibility = 'Visible'; $this.Content = 'Esconder detalhes' }
 })
 $script:UI.BtnJobFechar.Add_Click({ $script:UI.JobPanel.Visibility = 'Collapsed' })
+Add-Etapa '05_ui_base'
 
 # ================================================================
 #  EFEITOS DOS MODOS: plantinhas (Economia), ventinho (Equilíbrio),
@@ -5392,6 +5408,7 @@ function Set-PausaVisual([bool]$Pausar) {
         Update-FxCard
     }
 }
+Add-Etapa '05b_fx'
 
 # ================================================================
 #  PÁGINAS: Meu PC, Otimizações, Inicialização, Debloat, Prioridade
@@ -6054,6 +6071,7 @@ $script:UI.BtnPrioAdd.Add_Click({
     Show-Toast "$exe vai abrir sempre com prioridade $($script:PrioNomes[$val]). Feche e abra o programa para valer."
     Load-Prio
 })
+Add-Etapa '06_paginas_a'
 
 # ================================================================
 #  DESENHOS ANIMADOS DAS PEÇAS (Meu PC) + PENTE DE RAM DO PAINEL
@@ -6343,6 +6361,7 @@ function Update-RamPente([double]$Pct) {
         } else { $script:RamChips[$i].Fill = Brush '#0B0C0F' }
     }
 }
+Add-Etapa '06b_pecas'
 
 # ================================================================
 #  PÁGINAS: Limpeza, Manutenção, Instalar, Rede, Perfis, Restauração
@@ -6866,12 +6885,15 @@ function New-LinhaDiario($e) {
     $quando = ''; try { $quando = ([datetime]$e.data).ToString('dd/MM  HH:mm') } catch {}
     $t1 = New-Tb $quando 12 'Normal' '#6E7684'; $t1.VerticalAlignment = 'Top'; $t1.Margin = '0,2,0,0'
     $sp = New-Object Windows.Controls.StackPanel
-    $topo = New-Object Windows.Controls.WrapPanel
+    # Selo + título numa grade: o título quebra a linha em vez de ser cortado
+    $topo = New-Object Windows.Controls.Grid
+    foreach ($w in @('Auto', '*')) { $c = New-Object Windows.Controls.ColumnDefinition; $c.Width = $w; $topo.ColumnDefinitions.Add($c) }
     $cor = $script:CorCat[[string]$e.cat]; if (-not $cor) { $cor = '#8B93A1' }
-    $chip = New-Selo ([string]$e.cat) '#20242B' $cor; $chip.Margin = '0,0,8,0'
+    $chip = New-Selo ([string]$e.cat) '#20242B' $cor; $chip.Margin = '0,0,8,0'; $chip.VerticalAlignment = 'Top'
     [void]$topo.Children.Add($chip)
     $tit = New-Tb ('{0}: {1}' -f $e.acao, $e.item) 13 'SemiBold' '#ECEEF2'; $tit.TextWrapping = 'Wrap'
     if ($e.desfeito) { $tit.Opacity = 0.55; $tit.TextDecorations = [Windows.TextDecorations]::Strikethrough }
+    [Windows.Controls.Grid]::SetColumn($tit, 1)
     [void]$topo.Children.Add($tit)
     [void]$sp.Children.Add($topo)
     $a = Format-Valor $e.antes; $d = Format-Valor $e.depois
@@ -6993,6 +7015,7 @@ $script:UI.BtnRestPonto.Add_Click({
     }
 })
 $script:UI.BtnRestRstrui.Add_Click({ Start-Process 'rstrui.exe' })
+Add-Etapa '07_paginas_b'
 
 # ================================================================
 #  INSTALAR PROGRAMAS (cartões com logo, instalação dentro do app)
@@ -7311,6 +7334,7 @@ function Complete-PosFormatacao {
     $o.BtnBoostOk.Visibility = 'Visible'
     Write-Historico 'Windows preparado' ("{0} programas" -f $script:PosSel.Count)
 }
+Add-Etapa '07b_instalar'
 
 # ================================================================
 #  TESTE DE VELOCIDADE (velocímetro no estilo Speedtest)
@@ -7572,6 +7596,7 @@ function Show-BomPara([double]$D, [double]$U, [double]$P, [double]$J) {
         [void]$o.Children.Add($b)
     }
 }
+Add-Etapa '07c_velocidade'
 
 # ================================================================
 #  MEU PERFIL (foto, nível, conquistas e aparência)
@@ -7768,6 +7793,7 @@ $script:UI.ChkSugestoes.Add_Click({
     if ($this.IsChecked) { Set-Config 'sugestoes' '1'; Set-Config 'sug_off' ''; Show-Toast 'Sugestões ligadas (inclusive as que você tinha calado).' 'info' }
     else { Set-Config 'sugestoes' '0'; try { Hide-Sugestao } catch {} }
 })
+Add-Etapa '07d_perfil'
 
 # ================================================================
 #  JOGOS: biblioteca, jogar otimizado, otimização automática e FPS
@@ -8412,6 +8438,7 @@ $script:UI.BtnFpsTeste.Add_Click({
     $script:TimerTesteOv.Add_Tick({ $this.Stop(); if (-not $script:JogoAtivo) { Hide-Overlay } })
     $script:TimerTesteOv.Start()
 })
+Add-Etapa '07e_jogos'
 
 # ================================================================
 #  CLOUD IA (assistente offline) + FORMATAÇÃO GUIADA
@@ -8907,6 +8934,7 @@ function Start-PrepararWindows {
         }
     }
 }
+Add-Etapa '07f_ia'
 
 # ================================================================
 #  CLOUD IA 2: recomenda otimizações pelo seu uso, explica a
@@ -9521,6 +9549,7 @@ function Render-Comparacao($r) {
     [void]$p.Children.Add($nota)
 }
 foreach ($n in @('CmpConsoles', 'CmpJogos', 'CmpProgramas')) { $script:UI[$n].Add_Click({ Render-Comparacao $null }) }
+Add-Etapa '07g_ia2'
 
 # ================================================================
 #  GANHOS REAIS: tudo medido no próprio PC (nada estimado)
@@ -9706,6 +9735,7 @@ function Update-Ganhos {
 }
 
 Read-Ganhos
+Add-Etapa '07h_ganhos'
 
 # ================================================================
 #  SEGUNDO PLANO (bandeja do Windows)
@@ -9796,6 +9826,7 @@ $script:TimerSinal.Add_Tick({
     if ($script:EvMostrar -and $script:EvMostrar.WaitOne(0)) { Show-JanelaPrincipal }
 })
 if ($script:EvMostrar) { $script:TimerSinal.Start() }
+Add-Etapa '07i_bandeja'
 
 # ================================================================
 #  DRIVERS: lista os principais, procura atualizações OFICIAIS no
@@ -10136,6 +10167,7 @@ $script:UI.ChkDrvSemanal.Add_Click({
     }
     Update-DrvSemanal
 })
+Add-Etapa '07j_drivers'
 
 # ================================================================
 #  ATUALIZAÇÃO AUTOMÁTICA
@@ -10309,6 +10341,7 @@ if ($feita) {
     }
 }
 if (Get-CanalAtualizacao) { $script:TimerAtualizar.Start() }
+Add-Etapa '07k_atualizar'
 
 # ================================================================
 #  VENTOINHA POR MODO + MODO RESFRIAMENTO
@@ -10456,6 +10489,7 @@ function Update-TextoVentoinha {
     else { $script:UI.TxtVentoinha.Text = '' }
 }
 Update-BotaoResfriar
+Add-Etapa '07l_resfriar'
 
 # ================================================================
 #  RELATÓRIO DO PC (programa de testes)
@@ -10667,6 +10701,7 @@ try {
     }
 } catch {}
 Update-RelAuto
+Add-Etapa '07m_relatorio'
 
 # ================================================================
 #  RAIO-X DO PC
@@ -11114,6 +11149,7 @@ function Invoke-AcaoRaioX($Botao) {
         }
     }
 }
+Add-Etapa '07n_raiox'
 
 # ================================================================
 #  JOGO NÃO ABRE / FALTA ARQUIVO
@@ -11267,6 +11303,7 @@ function Start-JogoReparo {
 $script:UI.BtnJogoReparo.Add_Click({
     if ($script:JogoModo -eq 'instalar') { Start-JogoReparo } else { Start-JogoScan }
 })
+Add-Etapa '07o_jogoreparo'
 
 # ================================================================
 #  PERGUNTE À CLOUD IA (conversa de verdade)
@@ -11498,6 +11535,7 @@ $script:UI.BtnIaChave.Add_Click({
     Show-Toast 'Cloud IA ligada. Pode perguntar!'
     if (-not $script:IaContexto -and -not $script:IaLendo) { Start-ContextoIA }
 })
+Add-Etapa '07p_iachat'
 
 # ================================================================
 #  MODELO 3D DO PC (Meu PC)
@@ -11712,6 +11750,7 @@ $script:UI.Pc3DHost.Add_MouseLeftButtonUp({
     $s.ReleaseMouseCapture()
     $script:TimerVolta3D.Start()
 })
+Add-Etapa '07q_3d'
 
 # ================================================================
 #  MOTOR ADAPTATIVO
@@ -11867,6 +11906,7 @@ $script:TimerAutocuidado.Add_Tick({
     } catch {}
 })
 $script:TimerAutocuidado.Start()
+Add-Etapa '07s_adaptativo'
 
 # ================================================================
 #  BENCHMARK (testes reais de processador, memória e disco)
@@ -12144,6 +12184,7 @@ $script:UI.BtnBenchTudo.Add_Click({ Start-Bench $true $true $true })
 $script:UI.BtnBenchCpu.Add_Click({ Start-Bench $true $false $false })
 $script:UI.BtnBenchRam.Add_Click({ Start-Bench $false $true $false })
 $script:UI.BtnBenchDisco.Add_Click({ Start-Bench $false $false $true })
+Add-Etapa '07t_benchmark'
 
 # ================================================================
 #  HISTÓRICO DE DESEMPENHO
@@ -12308,6 +12349,7 @@ $script:UI.HistP24.Add_Checked({ $script:HistPeriodo = 24; Render-HistDes })
 $script:UI.HistP7.Add_Checked({ $script:HistPeriodo = 168; Render-HistDes })
 $script:UI.HistP30.Add_Checked({ $script:HistPeriodo = 720; Render-HistDes })
 Optimize-HistDes
+Add-Etapa '07u_historico'
 
 # ================================================================
 #  DIAGNÓSTICO DE REDE EM CAMADAS
@@ -12555,6 +12597,7 @@ function Show-RedeDiag($r) {
     Write-Log 'INFO' ('Diagnóstico de rede: wifi=' + $(if ($r.Wifi) { [string]$r.Wifi.Sinal + '%' } else { '-' }) + ' gw=' + $(if ($r.GwPing -and $r.GwPing.Media) { [math]::Round($r.GwPing.Media) } else { '-' }) + ' internet=' + $ld + ' dns=' + $(if ($r.Dns) { [math]::Round($r.Dns) } else { '-' }) + ' vpn=' + ($r.Vpn -join ',') + ' rota_vpn=' + $r.VpnRota + ' saida=' + $r.Saida + ' dns_alt=' + (@($r.DnsAlt.GetEnumerator() | ForEach-Object { $_.Name + ':' + [math]::Round($_.Value) }) -join ','))
 }
 $script:UI.BtnRedeDiag.Add_Click({ Start-RedeDiag })
+Add-Etapa '07v_redediag'
 
 # ================================================================
 #  GAMING SUITE + LATENCY LAB
@@ -12796,6 +12839,7 @@ function New-PainelPerfil($j) {
     }
     return $painel
 }
+Add-Etapa '07w_gamesuite'
 
 # ================================================================
 #  BOTÃO DE TEMA CLARO / ESCURO
@@ -12940,6 +12984,7 @@ $script:W.Add_PreviewKeyDown({
 # Os botões de Meu perfil também atualizam o botão do menu
 foreach ($n in @('TemaEscuro', 'TemaClaro')) { $script:UI[$n].Add_Click({ Set-IconesTema $true }) }
 Set-IconesTema $false
+Add-Etapa '07x_tema'
 
 # ================================================================
 #  INICIALIZAÇÃO DO APP
@@ -12978,18 +13023,18 @@ Set-Splash 'Lendo o estado do Windows...'
 $velho = Join-Path $script:BackupDir 'plano_energia.xml'
 if (Test-Path $velho) { Remove-Item -LiteralPath $velho -Force -ErrorAction SilentlyContinue }
 Write-Log 'INFO' ('Abrindo v' + $script:Versao + $(if (Test-Admin) { ' (administrador)' } else { ' (sem administrador)' }))
-[void](Test-DefinicoesTweaks)
-Save-PlanoOriginal
 Update-EstadoTweaks
+Add-Etapa 'estado_otimizacoes'
 Start-PerfilPc
 try { Repair-Grades $script:W } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
+Add-Etapa 'grades'
 try { Set-LarguraAuto $script:UI.ManutPanel 300 14 } catch {}
 Initialize-RamPente
 Update-Saudacao
 Show-Modo (Get-ModoAtual)
 Show-AutoRam
+Add-Etapa 'estado_tweaks_score'
 Update-Score | Out-Null
-Load-VelHist
 
 Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction Stop).Count } } catch { return @{ N = 0 } } } -Done {
     param($r)
@@ -13006,6 +13051,10 @@ $script:TimerDepoisAbrir.Interval = [TimeSpan]::FromMilliseconds(1200)
 $script:TimerDepoisAbrir.Add_Tick({
     $this.Stop()
     $rel = [Diagnostics.Stopwatch]::StartNew()
+    # Coisas que não mudam o que aparece na primeira tela
+    try { [void](Test-DefinicoesTweaks) } catch {}
+    try { Save-PlanoOriginal } catch {}
+    try { Load-VelHist } catch {}
     # Inicialização em cache para as dicas da Cloud IA
     try {
         $script:StartupItens = @{}
@@ -13034,7 +13083,14 @@ $script:W.Add_ContentRendered({
     $script:SplashSync.Fechar = $true
     Add-Etapa 'janela_na_tela'
     $total = ''; try { $total = (' | total desde o processo {0:N0}' -f ((Get-Date) - (Get-Process -Id $PID).StartTime).TotalMilliseconds) } catch {}
-    Write-Log 'INFO' ('Abertura em ms: ' + ($script:EtapasAbertura -join ' | ') + $total)
+    # Só as partes que demoraram (60 ms ou mais), com quanto cada uma levou
+    $ant = 0.0; $lent = @()
+    foreach ($e in $script:EtapasAbertura) {
+        $pp = $e -split ' '; $ms = [double](($pp[-1]) -replace '[^\d]', '')
+        if (($ms - $ant) -ge 60) { $lent += ('{0} {1:N0}' -f $pp[0], ($ms - $ant)) }
+        $ant = $ms
+    }
+    Write-Log 'INFO' ('Abertura: janela em {0:N0} ms{1} | partes lentas: {2}' -f $ant, $total, ($lent -join ', '))
     $script:TimerDepoisAbrir.Start()
     $script:UI.Raiz.Opacity = 1
     $tt = New-Object Windows.Media.TranslateTransform
