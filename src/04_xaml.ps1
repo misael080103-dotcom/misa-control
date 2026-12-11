@@ -6,7 +6,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Cloud Boost" Width="1280" Height="800" MinWidth="1100" MinHeight="680"
-        WindowStartupLocation="CenterScreen" Background="#0E1013" FontFamily="Segoe UI" Foreground="#ECEEF2"
+        WindowStartupLocation="CenterScreen" Background="#0E1013" FontFamily="Segoe UI Variable Text, Segoe UI" Foreground="#ECEEF2"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" RenderOptions.BitmapScalingMode="HighQuality" RenderOptions.ClearTypeHint="Enabled">
   <Window.Resources>
     <Visibility x:Key="MenuTextoVis">Visible</Visibility>
@@ -23,7 +23,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToolTip">
-            <Border Background="#1C2027" BorderBrush="#3A3220" BorderThickness="1" CornerRadius="9" Padding="11,6" Margin="0,4,0,0">
+            <Border Background="#1C2027" BorderBrush="#3A404C" BorderThickness="1" CornerRadius="8" Padding="11,6" Margin="0,4,0,0">
               <ContentPresenter TextElement.Foreground="#ECEEF2"/>
             </Border>
           </ControlTemplate>
@@ -33,13 +33,14 @@ $script:XamlTexto = Convert-XamlDinamico @'
     <Style x:Key="Card" TargetType="Border">
       <Setter Property="Background" Value="#16191E"/>
       <Setter Property="BorderBrush" Value="#23272F"/>
-      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="CornerRadius" Value="16"/>
       <Setter Property="Padding" Value="22"/>
       <Setter Property="Margin" Value="0,0,0,14"/>
     </Style>
     <Style x:Key="Titulo" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="30"/>
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI"/>
+      <Setter Property="FontSize" Value="32"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="#F6F7F9"/>
     </Style>
@@ -57,6 +58,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
       <Setter Property="Foreground" Value="#7D8594"/>
     </Style>
     <Style x:Key="Secao" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI"/>
       <Setter Property="FontSize" Value="17"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Foreground" Value="#F0F2F5"/>
@@ -75,13 +77,12 @@ $script:XamlTexto = Convert-XamlDinamico @'
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                    BorderThickness="0" CornerRadius="10" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="b" Property="BorderBrush" Value="#D9A441"/>
-                <Setter TargetName="b" Property="Background" Value="#262B34"/>
+                <Setter TargetName="b" Property="Background" Value="#2E333D"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
                 <Setter TargetName="b" Property="Opacity" Value="0.8"/>
@@ -123,16 +124,16 @@ $script:XamlTexto = Convert-XamlDinamico @'
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Grid>
-              <Border x:Name="brilho" CornerRadius="16" Background="{StaticResource Ouro}" Opacity="0.35" Margin="4,8,4,-4">
+              <Border x:Name="brilho" CornerRadius="16" Background="{StaticResource Ouro}" Opacity="0" Margin="4,8,4,-4">
                 <Border.Effect><BlurEffect Radius="18"/></Border.Effect>
               </Border>
-              <Border x:Name="b" Background="{StaticResource Ouro}" CornerRadius="16" Padding="{TemplateBinding Padding}" BorderBrush="#5AFFFFFF" BorderThickness="0,1,0,0">
+              <Border x:Name="b" Background="{StaticResource Ouro}" CornerRadius="16" Padding="{TemplateBinding Padding}" BorderBrush="#5AFFFFFF" BorderThickness="0">
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="brilho" Property="Opacity" Value="0.6"/>
+                <Setter TargetName="brilho" Property="Opacity" Value="0.12"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
                 <Setter TargetName="b" Property="Opacity" Value="0.85"/>
@@ -166,7 +167,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
     </Style>
 
     <Style x:Key="Nav" TargetType="RadioButton">
-      <Setter Property="Foreground" Value="#AAB1BD"/>
+      <Setter Property="Foreground" Value="#DADDE3"/>
       <Setter Property="FontSize" Value="13.5"/>
       <Setter Property="Margin" Value="12,0"/>
       <Setter Property="Cursor" Value="Hand"/>
@@ -175,14 +176,14 @@ $script:XamlTexto = Convert-XamlDinamico @'
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <Grid>
-              <Border x:Name="b" Background="Transparent" CornerRadius="10" Padding="12,5">
+              <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,5">
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="30"/>
                     <ColumnDefinition Width="*"/>
                   </Grid.ColumnDefinitions>
                   <TextBlock x:Name="ic" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                             FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center"/>
+                             FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Foreground="#E5B256"/>
                   <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Visibility="{DynamicResource MenuTextoVis}"/>
                 </Grid>
               </Border>
@@ -193,10 +194,9 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <Setter TargetName="b" Property="Background" Value="#1A1D23"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="b" Property="Background" Value="#20242B"/>
-                <Setter TargetName="ic" Property="Foreground" Value="#E5B256"/>
-                <Setter TargetName="barra" Property="Visibility" Value="Visible"/>
-                <Setter Property="Foreground" Value="#FFFFFF"/>
+                <Setter TargetName="b" Property="Background" Value="#D9A441"/>
+                <Setter TargetName="ic" Property="Foreground" Value="#17140E"/>
+                <Setter Property="Foreground" Value="#17140E"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -1469,13 +1469,47 @@ $script:XamlTexto = Convert-XamlDinamico @'
             </Border>
             <Border Style="{StaticResource Card}">
               <StackPanel>
-                <TextBlock Text="Teste de ping e perda de pacotes" Style="{StaticResource Secao}"/>
-                <TextBlock Text="Manda 40 pacotes e mede atraso, variação (jitter) e quantos se perderam. Perda acima de 1% causa travadas em jogo e chamada." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
-                <WrapPanel>
-                  <TextBox x:Name="TxtPingHost" Text="1.1.1.1" Width="220" Margin="0,0,8,0"/>
-                  <Button x:Name="BtnPing" Style="{StaticResource BtnOuro}" Content="Testar"/>
-                </WrapPanel>
-                <TextBlock x:Name="TxtPingRes" Text="" FontSize="14" Margin="0,14,0,0" TextWrapping="Wrap"/>
+                <DockPanel>
+                  <Button x:Name="BtnPing" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Iniciar teste" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                  <StackPanel>
+                    <TextBlock Text="Perda de pacotes" Style="{StaticResource Secao}"/>
+                    <TextBlock Text="Manda pacotes pequenos no ritmo de um jogo online (15 por segundo, durante 10 segundos) e mede quantos se perdem, quantos chegam atrasados, o ping e a variação. Perda acima de 1% já causa travadas em jogo e em chamada." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                  <TextBlock Text="Destino" Foreground="#8B93A1" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                  <TextBox x:Name="TxtPingHost" Text="1.1.1.1" Width="240" ToolTip="Pode ser um IP ou um endereço, como o servidor do seu jogo. 1.1.1.1 é a Cloudflare."/>
+                </StackPanel>
+                <Grid x:Name="PerdaBarraLinha" Visibility="Collapsed" Margin="0,16,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <ProgressBar x:Name="PerdaBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
+                  <TextBlock x:Name="PerdaFase" Grid.Column="1" Text="" MinWidth="200" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </Grid>
+                <UniformGrid x:Name="PerdaGrade" Columns="4" Margin="0,16,0,0" Visibility="Collapsed"/>
+                <Border x:Name="PerdaGrafBorda" Visibility="Collapsed" Height="74" CornerRadius="10" Background="#0B0C0F" Padding="10,8" Margin="0,2,0,0">
+                  <UniformGrid x:Name="PerdaGraf" Rows="1"/>
+                </Border>
+                <TextBlock x:Name="PerdaLegenda" Visibility="Collapsed" Text="Cada barra é um pacote, na ordem em que saiu: azul chegou, amarelo chegou atrasado, vermelho se perdeu." FontSize="11.5" Foreground="#7D8594" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                <Border x:Name="PerdaVeredito" CornerRadius="10" Padding="14,12" Margin="0,12,0,0" Background="#20242B" Visibility="Collapsed">
+                  <TextBlock x:Name="TxtPerdaVeredito" Text="" FontSize="13.5" TextWrapping="Wrap" TextAlignment="Center"/>
+                </Border>
+                <Rectangle Height="1" Fill="#23272F" Margin="0,20,0,18"/>
+                <DockPanel>
+                  <Button x:Name="BtnRota" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Analisar o caminho" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                  <StackPanel>
+                    <TextBlock Text="Onde está a perda?" Style="{StaticResource Secao}" FontSize="15"/>
+                    <TextBlock Text="Descobre cada roteador entre você e o destino e testa todos ao mesmo tempo (uns 30 segundos). Perda que começa num salto e continua até o fim é real. Perda só num salto do meio é aquele roteador ignorando o teste, e não afeta você." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Grid x:Name="RotaBarraLinha" Visibility="Collapsed" Margin="0,16,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <ProgressBar x:Name="RotaBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
+                  <TextBlock x:Name="RotaFase" Grid.Column="1" Text="" MinWidth="200" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </Grid>
+                <StackPanel x:Name="RotaLista" Margin="0,12,0,0"/>
+                <Border x:Name="RotaVeredito" CornerRadius="10" Padding="14,12" Margin="0,8,0,0" Background="#20242B" Visibility="Collapsed">
+                  <TextBlock x:Name="TxtRotaVeredito" Text="" FontSize="13.5" TextWrapping="Wrap" TextAlignment="Center"/>
+                </Border>
               </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">

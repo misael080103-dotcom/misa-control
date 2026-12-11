@@ -317,45 +317,6 @@ $script:UI.ChkSemanal.Add_Click({
 })
 
 # ---------------- REDE ----------------
-$script:WorkPing = {
-    param($a)
-    $p = New-Object System.Net.NetworkInformation.Ping
-    $tempos = New-Object System.Collections.ArrayList
-    $perdidos = 0
-    for ($i = 0; $i -lt $a.N; $i++) {
-        try {
-            $r = $p.Send($a.Host, 1500)
-            if ($r.Status -eq 'Success') { [void]$tempos.Add([double]$r.RoundtripTime) } else { $perdidos++ }
-        } catch { $perdidos++ }
-        Start-Sleep -Milliseconds 150
-    }
-    $res = @{ N = $a.N; Perdidos = $perdidos; Host = $a.Host }
-    if ($tempos.Count -gt 0) {
-        $res.Media = ($tempos | Measure-Object -Average).Average
-        $res.Min = ($tempos | Measure-Object -Minimum).Minimum
-        $res.Max = ($tempos | Measure-Object -Maximum).Maximum
-        $j = 0.0; for ($k = 1; $k -lt $tempos.Count; $k++) { $j += [math]::Abs($tempos[$k] - $tempos[$k - 1]) }
-        if ($tempos.Count -gt 1) { $res.Jitter = $j / ($tempos.Count - 1) } else { $res.Jitter = 0 }
-    }
-    return $res
-}
-$script:UI.BtnPing.Add_Click({
-    $alvo = $script:UI.TxtPingHost.Text.Trim()
-    if (-not $alvo) { return }
-    $script:UI.BtnPing.IsEnabled = $false
-    $script:UI.TxtPingRes.Text = 'Testando (uns 10 segundos)...'
-    Start-Async -Work $script:WorkPing -Arg @{ Host = $alvo; N = 40 } -Done {
-        param($r)
-        $script:UI.BtnPing.IsEnabled = $true
-        if (-not $r -or $null -eq $r.Media) { $script:UI.TxtPingRes.Text = 'Nenhuma resposta. Confira o endereço ou a conexão.'; $script:UI.TxtPingRes.Foreground = Brush '#F0616D'; return }
-        $perda = 100 * $r.Perdidos / $r.N
-        $v = 'Conexão estável.'; $cor = '#3DD68C'
-        if ($r.Media -gt 80 -or $r.Jitter -gt 15) { $v = 'Atraso ou variação altos: em Wi-Fi, chegue mais perto do roteador ou use cabo.'; $cor = '#D9A441' }
-        if ($perda -gt 1) { $v = 'Perda de pacotes! Isso causa travadas. Teste no cabo: se continuar, o problema é do provedor.'; $cor = '#F0616D' }
-        $script:UI.TxtPingRes.Text = ("Média {0:N0} ms   ·   Mín {1:N0} ms   ·   Máx {2:N0} ms   ·   Jitter {3:N1} ms   ·   Perda {4:N1}% ({5} de {6})`n{7}" -f $r.Media, $r.Min, $r.Max, $r.Jitter, $perda, $r.Perdidos, $r.N, $v)
-        $script:UI.TxtPingRes.Foreground = Brush $cor
-    }
-})
 
 function Get-AdaptadoresAtivos { return @(Get-NetAdapter -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' }) }
 $script:WorkDns = {
@@ -577,9 +538,20 @@ function Invoke-DesfazerDiario($Itens, [string]$Rotulo) {
     if ($falhou -gt 0) { Avisar ("$ok desfeito(s). $falhou não puderam voltar (provavelmente já tinham sido desfeitos de outro jeito).") 'Quase tudo' 'aviso' }
     else { Show-Toast $(if ($ok -eq 1) { 'Desfeito. Está como antes.' } else { "$ok alterações desfeitas." }) }
 }
+function Get-AssinaturaDiario {
+    $a = ''
+    foreach ($f in @($script:ArqDiario, $script:ArqDesfeitos)) {
+        try { $i = [IO.FileInfo]$f; if ($i.Exists) { $a += [string]$i.Length + ':' + [string]$i.LastWriteTimeUtc.Ticks + '|' } else { $a += '0|' } } catch { $a += '?|' }
+    }
+    return $a + [string]$script:UI.RestFiltroVolta.IsChecked
+}
 function Load-Historico {
     $o = $script:UI
     $p = $o.DiarioPanel
+    # Nada mudou desde a última vez: mantém a lista pronta (a página abre sem engasgo)
+    $ass = Get-AssinaturaDiario
+    if ($p.Children.Count -and $ass -eq $script:AssinaturaDiario) { return }
+    $script:AssinaturaDiario = $ass
     $p.Children.Clear()
     $todas = @(Get-Diario 500)
     $volta = @($todas | Where-Object { $_.desfazer -and -not $_.desfeito })

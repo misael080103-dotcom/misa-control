@@ -12,10 +12,10 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.4.3'
+$script:Versao = '5.5.0'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.0'
-$script:Beta = $false
+$script:VersaoNome = '1.1'
+$script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
 
@@ -104,7 +104,7 @@ $v0 = Get-VisualDoModo $script:Modo
 $script:TemaAtivo = $v0[0]; $script:DestaqueAtivo = $v0[1]
 
 $script:Destaques = @{
-    cloud     = @('2F8CFF', '58A9FF', '5BD8FF', '1F6FE6', '04121F')
+    cloud     = @('0A84FF', '409CFF', '0A84FF', '0A84FF', 'FFFFFF')
     ouro      = @('D9A441', 'E5B256', 'F2C46A', 'C98E2C', '17140E')
     ciano     = @('22C3DD', '4FD4EA', '6FE3F5', '1495AE', '04161A')
     esmeralda = @('2FC97D', '52D894', '74E6AB', '1F9A5E', '04170D')
@@ -128,6 +128,17 @@ $script:MapaClaro = @{
     '16291F' = 'DDF5E8'; '1B2836' = 'E1EEFB'; '2E1A1D' = 'FBE3E6'; '2F6B4C' = '9BD9B8'; '6B2F36' = 'E8A3AC'
     '2A2A2A' = 'ECEEF2'; '0E2A33' = 'DDF4F9'
 }
+# Padrão Apple (tema escuro): cinzas neutros do macOS, cores do sistema e texto com o contraste da Apple
+$script:MapaApple = @{
+    '0E1013' = '1C1C1E'; '0F1114' = '1C1C1E'; '0B0C0F' = '161618'; '101216' = '1E1E20'; '101217' = '1E1E20'
+    '121418' = '232325'; '12141A' = '232325'; '14161B' = '2A2A2C'; '15181D' = '2C2C2E'; '16191E' = '2C2C2E'
+    '181B21' = '323234'; '1A1D23' = '343436'; '1C2027' = '2C2C2E'; '1D2026' = '38383A'; '20242B' = '3A3A3C'
+    '20242C' = '3A3A3C'; '22262E' = '3A3A3C'; '23272F' = '38383A'; '262B34' = '3A3A3C'; '2E333D' = '48484A'; '3A404C' = '545456'
+    'ECEEF2' = 'F5F5F7'; 'F6F7F9' = 'F5F5F7'; 'F0F2F5' = 'F5F5F7'; 'DADDE3' = 'E5E5EA'; 'C9CED8' = 'D1D1D6'; 'B4BAC5' = 'C7C7CC'
+    'AAB1BD' = 'AEAEB2'; '9AA2AF' = 'A1A1A6'; '8B93A1' = '98989D'; '7D8594' = '8E8E93'; '6E7684' = '7C7C80'
+    '3DD68C' = '30D158'; 'F0616D' = 'FF453A'; '5AA9F0' = '409CFF'; 'F0B429' = 'FF9F0A'; 'C08CF0' = 'BF5AF2'
+    '16291F' = '1C3324'; '1B2836' = '1A2C42'; '2E1A1D' = '3A1F1F'
+}
 $script:MapaGamer = @{
     '0E1013' = '08070E'; '121418' = '0C0A15'; '14161B' = '0D0B16'; '16191E' = '12101F'; '181B21' = '151227'
     '1A1D23' = '18152B'; '1D2026' = '1D1933'; '20242B' = '1E1A36'; '20242C' = '1E1A36'; '22262E' = '221D3D'
@@ -141,7 +152,7 @@ function Mix-Cor([string]$A, [string]$B, [double]$t) {
 }
 function Initialize-Tema {
     $d = $script:Destaques[$script:DestaqueAtivo]; if (-not $d) { $d = $script:Destaques['cloud'] }
-    $card = '16191E'; $base = @{}
+    $card = '2C2C2E'; $base = $script:MapaApple
     if ($script:TemaAtivo -eq 'claro') { $card = 'FFFFFF'; $base = $script:MapaClaro }
     if ($script:TemaAtivo -eq 'gamer') { $card = '12101F'; $base = $script:MapaGamer }
     $k = 1.0; if ($script:TemaAtivo -eq 'claro') { $k = 1.25 }
@@ -159,7 +170,7 @@ function Initialize-Tema {
     $m['5A4A26'] = Mix-Cor $d[0] $card (0.42 * $k)
     # Fundo levemente tingido com a cor do modo (a interface inteira "veste" a cor)
     if ($script:TemaAtivo -ne 'gamer') {
-        $tinta = 0.045; if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
+        $tinta = 0.0; if ($script:TemaAtivo -eq 'claro') { $tinta = 0.07 }
         foreach ($chave in $script:MapaGamer.Keys) {
             $alvo = $chave; if ($m.ContainsKey($chave)) { $alvo = $m[$chave] }
             $m[$chave] = Mix-Cor $d[0] $alvo $tinta

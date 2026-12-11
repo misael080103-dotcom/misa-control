@@ -69,3 +69,11 @@ Aprovado pelo usuário em 11/12/2026, depois de testar a 5.4.2.
 - Raio do modo Desempenho com amarelo próprio (#F8D24E). O dourado antigo era trocado pela cor de destaque e ficava azul.
 - Publicado na main (versao.json + MisaControl.ps1), no beta com a mesma versão, tag v1.0 e zip `instalador/Cloud-Boost-1.0.zip`.
 - Não testado no Windows: a leitura dos serviços pelo registro e a conferência em segundo plano.
+
+## 1.1 beta (interno 5.5.0): padrão Apple e perda de pacotes
+
+- Visual: mapa de cores `MapaApple` aplicado ao tema escuro na abertura (cinzas neutros do macOS, cores do sistema: azul 0A84FF, verde 30D158, vermelho FF453A, laranja FF9F0A, roxo BF5AF2; texto F5F5F7 / 98989D). Fundo sem tinta da cor do modo. Destaque "cloud" = azul do sistema com texto branco. Fonte Segoe UI Variable (Text e Display). Menu: item ativo cheio na cor de destaque, ícones na cor de destaque. Botões e cartões sem borda; Boost sem brilho.
+- A fonte SF Pro da Apple não é usada: a licença dela só permite uso em aparelhos da Apple.
+- Rede > Perda de pacotes: 150 pacotes a 15/s sem esperar resposta (ritmo de jogo); perda, atrasados (> máx(100 ms, 2,5× mediana)), ping médio, jitter e uma barra por pacote. "Onde está a perda?": descobre os saltos por TTL e testa todos juntos em 20 rodadas; perda real = começa num salto e continua (≥ 5%) até o fim.
+- Otimização: transição de página mais curta (14 px, 280 ms; cascata de 30 ms), conteúdo carrega 300 ms depois (antes 460); Restauração só remonta a lista se o diário mudou.
+- Não testado no Windows.

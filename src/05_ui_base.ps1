@@ -283,9 +283,9 @@ function Show-Pagina([string]$Pag) {
     $ease = New-Object Windows.Media.Animation.QuarticEase; $ease.EasingMode = 'EaseOut'
     $tt = New-Object Windows.Media.TranslateTransform
     $el.RenderTransform = $tt
-    $sl = New-Anim 36 0 440; $sl.EasingFunction = $ease
+    $sl = New-Anim 14 0 280; $sl.EasingFunction = $ease
     $tt.BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $sl)
-    $fd = New-Anim 0 1 300; $fd.EasingFunction = $ease
+    $fd = New-Anim 0 1 220; $fd.EasingFunction = $ease
     $el.BeginAnimation([Windows.UIElement]::OpacityProperty, $fd)
     Start-Cascata $el
     $script:TimerLimpaAnim.Stop(); $script:TimerLimpaAnim.Start()
@@ -300,7 +300,7 @@ function Show-Pagina([string]$Pag) {
 }
 # Depois que a página entrou: tira as camadas de animação (posição exata no pixel = letras nítidas)
 $script:TimerLimpaAnim = New-Object Windows.Threading.DispatcherTimer
-$script:TimerLimpaAnim.Interval = [TimeSpan]::FromMilliseconds(950)
+$script:TimerLimpaAnim.Interval = [TimeSpan]::FromMilliseconds(620)
 $script:TimerLimpaAnim.Add_Tick({
     $this.Stop()
     $el = $script:UI[$script:PaginaAtual]
@@ -317,14 +317,14 @@ function Start-Cascata($Painel) {
     $i = 0
     foreach ($c in $Painel.Children) {
         if ($c.Visibility -ne 'Visible') { continue }
-        $atraso = [math]::Min($i, 7) * 50
-        $total = $atraso + 420
+        $atraso = [math]::Min($i, 6) * 30
+        $total = $atraso + 300
         $op = New-Object Windows.Media.Animation.DoubleAnimationUsingKeyFrames
         $op.Duration = New-Object Windows.Duration ([TimeSpan]::FromMilliseconds($total))
         $mv = New-Object Windows.Media.Animation.DoubleAnimationUsingKeyFrames
         $mv.Duration = $op.Duration
         $ez = New-Object Windows.Media.Animation.QuarticEase; $ez.EasingMode = 'EaseOut'
-        foreach ($par in @(@($op, 0, 1), @($mv, 18, 0))) {
+        foreach ($par in @(@($op, 0, 1), @($mv, 10, 0))) {
             $k0 = New-Object Windows.Media.Animation.DiscreteDoubleKeyFrame; $k0.Value = $par[1]; $k0.KeyTime = [Windows.Media.Animation.KeyTime]::FromPercent(0)
             $k1 = New-Object Windows.Media.Animation.DiscreteDoubleKeyFrame; $k1.Value = $par[1]; $k1.KeyTime = [Windows.Media.Animation.KeyTime]::FromPercent($atraso / $total)
             $k2 = New-Object Windows.Media.Animation.EasingDoubleKeyFrame; $k2.Value = $par[2]; $k2.KeyTime = [Windows.Media.Animation.KeyTime]::FromPercent(1); $k2.EasingFunction = $ez
@@ -341,7 +341,7 @@ function Start-Cascata($Painel) {
     }
 }
 $script:TimerCarga = New-Object Windows.Threading.DispatcherTimer
-$script:TimerCarga.Interval = [TimeSpan]::FromMilliseconds(460)
+$script:TimerCarga.Interval = [TimeSpan]::FromMilliseconds(300)
 $script:TimerCarga.Add_Tick({ $this.Stop(); Invoke-CarregarPagina })
 function Invoke-CarregarPagina {
     $Pag = $script:PaginaAtual; $primeira = $script:PaginaPrimeira
