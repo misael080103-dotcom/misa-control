@@ -78,3 +78,16 @@ Acrescentar um caso novo sempre que aparecer.
 
 - **Causa:** o Windows marca o zip baixado como "vindo da internet".
 - **Resolver:** botão direito no zip > Propriedades > marcar Desbloquear > OK, antes de extrair.
+
+## 11. "Desligar Widgets" sai como "parcial" (operação não autorizada)
+
+- **O cliente vê:** no registro, `Desligar Widgets` com resultado parcial e "Tentativa de execução de uma operação não autorizada" na chave `HKLM:\SOFTWARE\Policies\Microsoft\Dsh`.
+- **Causa:** em alguns Windows 11 essa política é protegida (o próprio Windows ou o antivírus bloqueia a escrita).
+- **Resolver:** nada a fazer; o app já tira o ajuste da pontuação e do Boost nesse PC. Para esconder os Widgets: botão direito na barra de tarefas > Configurações da barra de tarefas > Widgets desligado.
+- **Primeiro caso:** notebook do Léo (Lenovo), 11/12/2026.
+
+## 12. Resfriamento em notebook que não é ASUS
+
+- **O cliente vê:** liga o Resfriamento e a ventoinha não muda.
+- **Causa:** o controle direto da ventoinha só existe nos notebooks ASUS. Nos outros, o Resfriamento só pausa o Turbo Boost (o processador esquenta menos); a ventoinha segue o controle do fabricante.
+- **Estado:** a partir da 1.2.2 o registro diz isso em vez de "ventoinha forte".
