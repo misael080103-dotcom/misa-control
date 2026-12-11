@@ -112,7 +112,7 @@ function Render-HistDes {
     # linhas de grade (25, 50, 75)
     foreach ($y in @(0.25, 0.5, 0.75)) {
         $ln = New-Object Windows.Shapes.Line; $ln.X1 = 0; $ln.X2 = $w; $ln.Y1 = $alt * $y; $ln.Y2 = $alt * $y
-        $ln.Stroke = Brush '#22262D'; $ln.StrokeThickness = 1; $ln.StrokeDashArray = New-Object Windows.Media.DoubleCollection (@(4.0, 4.0))
+        $ln.Stroke = Brush '#22262D'; $ln.StrokeThickness = 1; $tr = New-Object Windows.Media.DoubleCollection; $tr.Add(4.0); $tr.Add(4.0); $ln.StrokeDashArray = $tr
         [void]$cv.Children.Add($ln)
     }
     foreach ($serie in @(@{ K = 'Ram'; C = '#C08CF0' }, @{ K = 'Temp'; C = '#F0B429' }, @{ K = 'Cpu'; C = '#5AA9F0' })) {
