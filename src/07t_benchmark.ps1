@@ -35,9 +35,14 @@ namespace Misa {
     public static double Ram(int mb, int ms) {
       byte[] a = new byte[mb << 20], b = new byte[mb << 20];
       Buffer.BlockCopy(a, 0, b, 0, a.Length);
-      var sw = System.Diagnostics.Stopwatch.StartNew(); long bytes = 0;
-      while (sw.ElapsedMilliseconds < ms) { Buffer.BlockCopy(a, 0, b, 0, a.Length); bytes += a.Length; }
-      return bytes / sw.Elapsed.TotalSeconds / 1e9;
+      // 3 rodadas, vale a melhor: um programa acordando no meio não derruba o resultado
+      double melhor = 0;
+      for (int r = 0; r < 3; r++) {
+        var sw = System.Diagnostics.Stopwatch.StartNew(); long bytes = 0;
+        while (sw.ElapsedMilliseconds < ms / 3) { Buffer.BlockCopy(a, 0, b, 0, a.Length); bytes += a.Length; }
+        double v = bytes / sw.Elapsed.TotalSeconds / 1e9; if (v > melhor) melhor = v;
+      }
+      return melhor;
     }
     // Disco sem o cache do Windows (FILE_FLAG_NO_BUFFERING + buffer alinhado de VirtualAlloc)
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
@@ -109,7 +114,7 @@ $script:WorkBench = {
         }
         if ($a.Ram) {
             $S.Fase = 'Memória...'; $S.Pct = 50
-            $r.Ram = [math]::Round([Misa.Bench]::Ram(256, 3000), 2)
+            $r.Ram = [math]::Round([Misa.Bench]::Ram(256, 4500), 2)
             [GC]::Collect()
         }
         if ($a.Disco) {
@@ -210,12 +215,12 @@ function Load-Bench {
     foreach ($i in $script:ItensBench) {
         $c = New-Card; $c.Margin = '0,0,0,12'
         $sp = New-Object Windows.Controls.StackPanel
-        $topo = New-Object Windows.Controls.StackPanel; $topo.Orientation = 'Horizontal'
+        $topo = New-Object Windows.Controls.StackPanel; $topo.Orientation = 'Horizontal'; $topo.HorizontalAlignment = 'Center'
         $ic = New-Icone $i.Ic 13 '#8B93A1'; $ic.Margin = '0,1,8,0'
         [void]$topo.Children.Add($ic); [void]$topo.Children.Add((New-Tb $i.T.ToUpper() 11 'SemiBold' '#8B93A1'))
         [void]$sp.Children.Add($topo)
         $v = $null; if ($ult) { $v = $ult.($i.K) }
-        $linha = New-Object Windows.Controls.StackPanel; $linha.Orientation = 'Horizontal'; $linha.Margin = '0,8,0,0'
+        $linha = New-Object Windows.Controls.StackPanel; $linha.Orientation = 'Horizontal'; $linha.Margin = '0,8,0,0'; $linha.HorizontalAlignment = 'Center'
         [void]$linha.Children.Add((New-Tb (Format-NumBench $v $i.U) 26 'Bold'))
         $un = New-Tb (' ' + $i.U) 12.5 'Normal' '#8B93A1'; $un.VerticalAlignment = 'Bottom'; $un.Margin = '4,0,0,5'
         [void]$linha.Children.Add($un)
@@ -224,11 +229,11 @@ function Load-Bench {
         $txt = 'Ainda sem teste.'; $cor = '#6E7684'
         if ($null -ne $v -and $ref -and $ref.id -ne $ult.id -and [double]$ref.($i.K) -gt 0) {
             $d = 100 * ([double]$v - [double]$ref.($i.K)) / [double]$ref.($i.K)
-            if ([math]::Abs($d) -lt 5) { $txt = ('{0:+0;-0;0}% contra a referência: dentro da variação normal' -f $d); $cor = '#8B93A1' }
+            if ([math]::Abs($d) -lt 5) { $txt = ('{0:+0;-0;0}% · igual à referência (variação normal)' -f $d); $cor = '#8B93A1' }
             elseif ($d -gt 0) { $txt = ('{0:+0}% melhor que a referência ({1})' -f $d, (Format-NumBench $ref.($i.K) $i.U)); $cor = '#3DD68C' }
             else { $txt = ('{0:0}% pior que a referência ({1})' -f $d, (Format-NumBench $ref.($i.K) $i.U)); $cor = '#F0B429' }
-        } elseif ($null -ne $v) { $txt = 'Este é a referência. Teste de novo depois de otimizar para comparar.' }
-        $t = New-Tb $txt 11.5 'Normal' $cor; $t.Margin = '0,6,0,0'; $t.TextWrapping = 'Wrap'
+        } elseif ($null -ne $v) { $txt = 'Este teste é a referência. Teste de novo depois de otimizar para comparar.' }
+        $t = New-Tb $txt 11.5 'Normal' $cor; $t.Margin = '0,6,0,0'; $t.TextWrapping = 'Wrap'; $t.TextAlignment = 'Center'
         [void]$sp.Children.Add($t)
         $c.Child = $sp; $c.ToolTip = $i.Dica
         [void]$o.BenchGrade.Children.Add($c)
