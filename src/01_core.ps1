@@ -10,9 +10,9 @@ param([switch]$Bandeja, [switch]$Teste)
 $ErrorActionPreference = 'Continue'
 # Mede quanto cada parte da abertura demora (vai para o misa.log)
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
-$script:Etapas = New-Object System.Collections.ArrayList
-function Add-Etapa([string]$Nome) { [void]$script:Etapas.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) }
-$script:Versao = '5.2'
+$script:EtapasAbertura = New-Object System.Collections.ArrayList
+function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
+$script:Versao = '5.2.1'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja

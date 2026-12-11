@@ -1,6 +1,6 @@
 {
-  "versao": "5.2",
+  "versao": "5.2.1",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "8F267CD9FFE343A07D4ECD405B9192A03DD101BC02C90E019072ADA4C8B0277F",
-  "notas": "Botão de tema no canto (só sol e lua), menu que recolhe, aviso de atualização com botão no Painel, barras de carregamento coloridas, tema claro mais legível, raio centralizado e abertura mais rápida."
+  "sha256": "844EB409B4B4D01BE69846C0464FF16D7ADD6E005D4A7B7B4288A13F39FF5973",
+  "notas": "Corrige o erro \"Coleção tinha tamanho fixo\" ao abrir a 5.2 e o ícone que não era gravado quando o antigo estava em uso. Inclui tudo da 5.2."
 }

@@ -91,7 +91,7 @@ $script:W.Add_ContentRendered({
     $script:SplashSync.Fechar = $true
     Add-Etapa 'janela_na_tela'
     $total = ''; try { $total = (' | total desde o processo {0:N0}' -f ((Get-Date) - (Get-Process -Id $PID).StartTime).TotalMilliseconds) } catch {}
-    Write-Log 'INFO' ('Abertura em ms: ' + ($script:Etapas -join ' | ') + $total)
+    Write-Log 'INFO' ('Abertura em ms: ' + ($script:EtapasAbertura -join ' | ') + $total)
     $script:TimerDepoisAbrir.Start()
     $script:UI.Raiz.Opacity = 1
     $tt = New-Object Windows.Media.TranslateTransform
