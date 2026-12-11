@@ -68,7 +68,7 @@ Mande para o Misael o arquivo erro.log. Para achar: aperte Windows + R, cole
 Requisitos: Windows 10 ou 11 (64 bits). Não precisa instalar mais nada.
 
 NOVIDADES DA 5.0 (BETA, CANAL DE TESTES): CLOUD BOOST
-- O Misa Control agora se chama Cloud Boost: logo novo (nuvem com seta), ícone novo e as cores
+- O Misa Control agora se chama Cloud Boost: logo novo (nuvem com raio), ícone novo e as cores
   azul, ciano e branco. A assistente passa a se chamar Cloud IA.
 - Nada muda no que já está aplicado: ajustes, perfis, jogos, histórico e o desfazer continuam iguais.
   Na primeira abertura, os atalhos e "Aplicativos instalados" passam a mostrar o nome novo.

@@ -4,7 +4,7 @@ Branch `feature/cloud-boost-evolution`, canal beta. O oficial (`main`) continua 
 
 ## O que mudou (visível)
 - Nome em toda a interface: Misa Control → **Cloud Boost**; Misa IA → **Cloud IA**.
-- Logo vetorial: nuvem branca com seta para cima num quadrado com gradiente ciano (#5BD8FF) → azul (#1F6FE6). Feito em XAML (menu, abertura e instalador) e em `.ico` (16 a 256 px).
+- Logo vetorial: nuvem branca com raio azul num quadrado com gradiente ciano (#5BD8FF) → azul (#1F6FE6). Feito em XAML (menu, abertura e instalador) e em `.ico` (16 a 256 px).
 - Cor de destaque nova **Cloud** (`2F8CFF / 58A9FF / 5BD8FF / 1F6FE6`), padrão do app e cor do modo Equilíbrio. Quem estava no dourado antigo passa para o Cloud uma vez; o Ouro continua disponível em Meu perfil.
 - O logo fica sempre com as cores da marca, mesmo quando a interface veste a cor do modo.
 - Pacote: `Instalar Cloud Boost.cmd`, instalador com o logo novo, atalhos "Cloud Boost", LEIA-ME 5.0.

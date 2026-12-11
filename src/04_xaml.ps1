@@ -422,11 +422,11 @@ $script:XamlTexto = Convert-XamlDinamico @'
               <DropShadowEffect Color="#2F8CFE" BlurRadius="22" ShadowDepth="0" Opacity="0.4"/>
             </Border.Effect>
             <Grid Width="44" Height="44">
-              <Ellipse Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,18.5,0,0" Fill="#FEFEFE"/>
-              <Ellipse Width="17" Height="17" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,11,0,0" Fill="#FEFEFE"/>
-              <Ellipse Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24.5,19.5,0,0" Fill="#FEFEFE"/>
-              <Rectangle Width="14" Height="7.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16.5,24,0,0" Fill="#FEFEFE"/>
-              <Path Data="M 23.5,29.2 L 23.5,19.8 M 19.6,23.6 L 23.5,19.6 L 27.4,23.6" Stroke="#1F6FE5" StrokeThickness="2.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              <Ellipse Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,14.5,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="18" Height="18" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="13.5,6.5,0,0" Fill="#FEFEFE"/>
+              <Ellipse Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="23.5,15.5,0,0" Fill="#FEFEFE"/>
+              <Rectangle Width="15" Height="8.5" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="15,20,0,0" Fill="#FEFEFE"/>
+              <Path Data="M 22,13.8 L 30.6,13.8 L 26.6,21.4 L 31.6,21.4 L 19.6,36.8 L 22.4,25.4 L 17.2,25.4 Z" Fill="#1F6FE5" Stroke="#FEFEFE" StrokeThickness="1.4" StrokeLineJoin="Round"/>
             </Grid>
           </Border>
           <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
