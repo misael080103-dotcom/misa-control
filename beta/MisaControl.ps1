@@ -8,7 +8,7 @@
 param([switch]$Bandeja, [switch]$Teste)
 
 $ErrorActionPreference = 'Continue'
-$script:Versao = '4.7'
+$script:Versao = '4.7.1'
 $script:Beta = $true
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -9657,10 +9657,20 @@ function Render-DrvSaude($r) {
     $p = $script:UI.DrvSaude; $p.Children.Clear()
     if (-not $r) { [void]$p.Children.Add((New-Tb 'Não consegui ler os dispositivos.' 13 'Normal' '#8B93A1')); return }
     $n = 0
-    foreach ($e in @($r.Problemas | Sort-Object { $_.Codigo -eq 22 }, { $_.Nome })) {
+    # Mesmo nome e mesmo código viram uma linha só ("2 dispositivos")
+    foreach ($grp in @($r.Problemas | Group-Object { $_.Nome + '|' + $_.Codigo } | Sort-Object { $_.Group[0].Codigo -eq 22 }, { $_.Group[0].Nome })) {
+        $e = $grp.Group[0]
         $txt = $script:CodigosDispositivo[$e.Codigo]; if (-not $txt) { $txt = 'o Windows marcou um problema' }
         $cor = '#F0B429'; if ($e.Codigo -eq 22) { $cor = '#8B93A1' }
-        Add-LinhaSaude $p $e.Nome ('Código ' + $e.Codigo + ': ' + $txt + '.') $cor 0xE7BA
+        $nome = $e.Nome; if ($grp.Count -gt 1) { $nome += ' (' + $grp.Count + ' dispositivos)' }
+        $fazer = ''
+        if ($e.Codigo -in @(10, 18, 24, 28, 31, 37, 39)) {
+            $fazer = ' O que fazer: reinstale o driver ou o programa que trouxe esse dispositivo (a versão mais nova, do site oficial). Se não usa mais, desinstale.'
+            if ($e.Nome -match 'Virtual|VB-Audio|Voicemeeter|VB-Cable') { $fazer += ' Drivers de áudio virtual antigos costumam ser barrados pela Integridade de memória do Windows: a versão nova resolve.' }
+        } elseif ($e.Codigo -in @(48, 52)) {
+            $fazer = ' O que fazer: o Windows bloqueou esse driver por segurança. Procure a versão nova no site do fabricante; não desligue a proteção para forçar.'
+        } elseif ($e.Codigo -eq 14) { $fazer = ' O que fazer: reinicie o PC.' }
+        Add-LinhaSaude $p $nome ('Código ' + $e.Codigo + ': ' + $txt + '.' + $fazer) $cor 0xE7BA
         $n++
     }
     if ($r.VideoBasico) {
@@ -11980,11 +11990,17 @@ $script:WorkRedeDiag = {
             elseif ([string]$ad.PhysicalMediaType -match '802\.3' -or $desc -match 'Ethernet|GbE|Realtek PCIe') { if ($desc -notmatch 'Virtual|Hyper-V|VMware|VirtualBox|Bluetooth') { $r.Cabo = $true } }
         }
         # Rota padrão: por onde a internet sai de verdade
+        # Pergunta ao Windows qual placa ele usaria para chegar a 1.1.1.1: pega também as VPNs que
+        # dividem a rota em 0.0.0.0/1 + 128.0.0.0/1 (como a do McAfee), que não aparecem como 0.0.0.0/0
         $rotas = @(Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object { $_.RouteMetric + $_.InterfaceMetric })
-        if ($rotas.Count) {
-            $alias = [string]$rotas[0].InterfaceAlias
-            if ($r.Vpn -contains $alias) { $r.VpnRota = $true }
+        $saida = ''
+        try { $fr = @(Find-NetRoute -RemoteIPAddress '1.1.1.1' -ErrorAction Stop); $saida = [string]($fr | Where-Object { $_.InterfaceAlias } | Select-Object -First 1).InterfaceAlias } catch {}
+        if (-not $saida -and $rotas.Count) { $saida = [string]$rotas[0].InterfaceAlias }
+        if ($saida -and $r.Vpn -contains $saida) { $r.VpnRota = $true }
+        foreach ($pre in @('0.0.0.0/1', '128.0.0.0/1')) {
+            foreach ($x in @(Get-NetRoute -DestinationPrefix $pre -ErrorAction SilentlyContinue)) { if ($r.Vpn -contains [string]$x.InterfaceAlias) { $r.VpnRota = $true } }
         }
+        $r.Saida = $saida
         # Roteador: o gateway da placa física (não o da VPN)
         foreach ($ro in $rotas) {
             if ($r.Vpn -contains [string]$ro.InterfaceAlias) { continue }
@@ -12120,8 +12136,9 @@ function Show-RedeDiag($r) {
     # Veredito: da camada mais perto do PC para a mais longe
     $msg = ''; $cor = '#3DD68C'
     $perdaNet = 0; if ($melhor) { $perdaNet = 100 * $melhor.Perdidos / $melhor.N }
-    if ($r.VpnRota -and $melhor -and $melhor.Media -gt 80) {
-        $msg = 'A VPN (' + ($r.Vpn -join ', ') + ') está ligada e toda a internet passa por ela: isso explica o atraso alto. Para jogar, chamadas e música online, desligue a VPN e rode o diagnóstico de novo.'
+    $vpnSuspeita = ($r.Vpn.Count -gt 0 -and $estGw -ne 'ruim' -and ($estNet -eq 'ruim' -or ($melhor -and $melhor.Media -gt 80)))
+    if (($r.VpnRota -and $melhor -and $melhor.Media -gt 80) -or $vpnSuspeita) {
+        $msg = 'A VPN (' + ($r.Vpn -join ', ') + ') está ligada e a internet passa por ela: o roteador responde rápido, mas tudo depois dele fica lento. Isso explica o atraso alto. Para jogar, chamadas e música online, desligue a VPN e rode o diagnóstico de novo.'
         $cor = '#F0B429'
     } elseif ($r.Wifi -and $r.Wifi.Sinal -lt 40) {
         $msg = 'O problema está no Wi-Fi: o sinal está fraco (' + $r.Wifi.Sinal + '%). Chegue mais perto do roteador, tire obstáculos do caminho ou use cabo.'
@@ -12139,17 +12156,19 @@ function Show-RedeDiag($r) {
         $msg = 'Funciona, mas com oscilação. Em jogo ou chamada isso pode aparecer como pequenas travadas.'
         if ($r.Wifi) { $msg += ' No Wi-Fi, a rede de 5 GHz e ficar mais perto do roteador ajudam.' }
         $cor = '#F0B429'
+    } elseif ($estDns -eq 'atencao') {
+        $msg = ('Conexão boa. Só o DNS está um pouco lento ({0:N0} ms para achar cada site): testar o Cloudflare ou o Google aqui embaixo pode fazer os sites começarem a abrir mais rápido. Dá para desfazer.' -f $r.Dns)
+        $cor = '#F0B429'
     } else {
         $msg = 'Tudo certo: Wi-Fi, roteador, internet e DNS respondendo bem.'
     }
-    if ($r.Vpn.Count -and -not $r.VpnRota) { $msg += ' (Há uma VPN instalada, mas a internet não está passando por ela agora.)' }
-    elseif ($r.VpnRota -and -not ($melhor -and $melhor.Media -gt 80)) { $msg += ' A VPN (' + ($r.Vpn -join ', ') + ') está ligada, mas sem prejudicar o atraso agora.' }
+    if ($r.VpnRota -and -not ($melhor -and $melhor.Media -gt 80)) { $msg += ' A VPN (' + ($r.Vpn -join ', ') + ') está ligada, mas sem prejudicar o atraso agora.' }
     $o.TxtRedeVeredito.Text = $msg
     $o.TxtRedeVeredito.Foreground = Brush $cor
     $o.RedeDiagVeredito.Visibility = 'Visible'
     $o.TxtRedeDiag.Text = 'Diagnóstico de ' + (Get-Date).ToString('dd/MM HH:mm') + '. Só mede: nada foi mudado no PC.'
     $ld = '-'; if ($melhor -and $null -ne $melhor.Media) { $ld = ('{0:N0} ms' -f $melhor.Media) }
-    Write-Log 'INFO' ('Diagnóstico de rede: wifi=' + $(if ($r.Wifi) { [string]$r.Wifi.Sinal + '%' } else { '-' }) + ' gw=' + $(if ($r.GwPing -and $r.GwPing.Media) { [math]::Round($r.GwPing.Media) } else { '-' }) + ' internet=' + $ld + ' dns=' + $(if ($r.Dns) { [math]::Round($r.Dns) } else { '-' }) + ' vpn=' + ($r.Vpn -join ',') + ' rota_vpn=' + $r.VpnRota)
+    Write-Log 'INFO' ('Diagnóstico de rede: wifi=' + $(if ($r.Wifi) { [string]$r.Wifi.Sinal + '%' } else { '-' }) + ' gw=' + $(if ($r.GwPing -and $r.GwPing.Media) { [math]::Round($r.GwPing.Media) } else { '-' }) + ' internet=' + $ld + ' dns=' + $(if ($r.Dns) { [math]::Round($r.Dns) } else { '-' }) + ' vpn=' + ($r.Vpn -join ',') + ' rota_vpn=' + $r.VpnRota + ' saida=' + $r.Saida)
 }
 $script:UI.BtnRedeDiag.Add_Click({ Start-RedeDiag })
 

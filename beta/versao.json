@@ -1,6 +1,6 @@
 {
-  "versao": "4.7",
+  "versao": "4.7.1",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "EFE5C7E05B8BA60B8CCD4AF58971E5F460BBADE0CB96ECA51B7D9BDB07461DB9",
-  "notas": "Beta 4.7 (Etapa D2, parte 1): diagnóstico de rede em camadas (Wi-Fi, roteador, internet, DNS e VPN) e saúde dos dispositivos em Drivers."
+  "sha256": "3DA1A3A1A9D3DD2AC9B766DC2893D8D82E05DC6F0874DBA416E96FF7BAFF7553",
+  "notas": "Beta 4.7.1: o diagnóstico de rede reconhece a VPN do McAfee (rota dividida) e avisa do DNS lento; Saúde dos dispositivos agrupa repetidos e diz o que fazer."
 }

@@ -156,10 +156,20 @@ function Render-DrvSaude($r) {
     $p = $script:UI.DrvSaude; $p.Children.Clear()
     if (-not $r) { [void]$p.Children.Add((New-Tb 'Não consegui ler os dispositivos.' 13 'Normal' '#8B93A1')); return }
     $n = 0
-    foreach ($e in @($r.Problemas | Sort-Object { $_.Codigo -eq 22 }, { $_.Nome })) {
+    # Mesmo nome e mesmo código viram uma linha só ("2 dispositivos")
+    foreach ($grp in @($r.Problemas | Group-Object { $_.Nome + '|' + $_.Codigo } | Sort-Object { $_.Group[0].Codigo -eq 22 }, { $_.Group[0].Nome })) {
+        $e = $grp.Group[0]
         $txt = $script:CodigosDispositivo[$e.Codigo]; if (-not $txt) { $txt = 'o Windows marcou um problema' }
         $cor = '#F0B429'; if ($e.Codigo -eq 22) { $cor = '#8B93A1' }
-        Add-LinhaSaude $p $e.Nome ('Código ' + $e.Codigo + ': ' + $txt + '.') $cor 0xE7BA
+        $nome = $e.Nome; if ($grp.Count -gt 1) { $nome += ' (' + $grp.Count + ' dispositivos)' }
+        $fazer = ''
+        if ($e.Codigo -in @(10, 18, 24, 28, 31, 37, 39)) {
+            $fazer = ' O que fazer: reinstale o driver ou o programa que trouxe esse dispositivo (a versão mais nova, do site oficial). Se não usa mais, desinstale.'
+            if ($e.Nome -match 'Virtual|VB-Audio|Voicemeeter|VB-Cable') { $fazer += ' Drivers de áudio virtual antigos costumam ser barrados pela Integridade de memória do Windows: a versão nova resolve.' }
+        } elseif ($e.Codigo -in @(48, 52)) {
+            $fazer = ' O que fazer: o Windows bloqueou esse driver por segurança. Procure a versão nova no site do fabricante; não desligue a proteção para forçar.'
+        } elseif ($e.Codigo -eq 14) { $fazer = ' O que fazer: reinicie o PC.' }
+        Add-LinhaSaude $p $nome ('Código ' + $e.Codigo + ': ' + $txt + '.' + $fazer) $cor 0xE7BA
         $n++
     }
     if ($r.VideoBasico) {
