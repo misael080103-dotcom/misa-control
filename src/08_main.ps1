@@ -63,6 +63,16 @@ $script:TimerDepoisAbrir.Interval = [TimeSpan]::FromMilliseconds(1200)
 $script:TimerDepoisAbrir.Add_Tick({
     $this.Stop()
     $rel = [Diagnostics.Stopwatch]::StartNew()
+    # Cópias antigas do app que ficaram rodando escondidas (versões antes da 5.4 não terminavam
+    # o processo ao se reiniciar pela bandeja): este é o dono da trava, então qualquer outro é sobra
+    if ($script:Mutex -and -not $script:ModoTeste) {
+        try {
+            $sobras = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction Stop | Where-Object {
+                $_.ProcessId -ne $PID -and [string]$_.CommandLine -match 'MisaControl\.ps1' -and [string]$_.CommandLine -notmatch '-Teste' })
+            foreach ($p in $sobras) { try { Stop-Process -Id $p.ProcessId -Force -ErrorAction Stop } catch {} }
+            if ($sobras.Count) { Write-Log 'INFO' ('Cópias antigas encerradas: ' + $sobras.Count) }
+        } catch {}
+    }
     # Coisas que não mudam o que aparece na primeira tela
     try { [void](Test-DefinicoesTweaks) } catch {}
     try { Save-PlanoOriginal } catch {}

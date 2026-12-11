@@ -1,6 +1,6 @@
 {
-  "versao": "5.4",
+  "versao": "5.4.1",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "FE075494CA28801FC9A795EA76C216C196A7C3B3A02C4E655F754FE2C7109B5D",
-  "notas": "Candidata à versão oficial (Etapa F): só uma cópia do app aberta, abertura mais leve, títulos da Restauração sem corte e a pontuação explicada no Painel."
+  "sha256": "C8FB8DEBE9AC8275B18989915C2FF2D6C3C88CB9840F1158ED6190AFF52F44BA",
+  "notas": "Candidata à versão oficial. Encerra sozinha as cópias antigas do app que ficaram rodando escondidas (vários ícones perto do relógio). Inclui tudo da 5.4."
 }

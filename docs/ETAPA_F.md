@@ -5,7 +5,7 @@ Branch `feature/cloud-boost-evolution`, canal beta. A 5.4 é a candidata à vers
 ## Corrigido nesta etapa
 | Problema | Causa | Correção |
 |---|---|---|
-| Duas cópias do app abertas (dois ícones na barra) | `Restart-App` fechava a janela; quando o app tinha aberto direto na bandeja, a janela nunca existiu e o processo antigo não terminava | Encerramento garantido: some o ícone da bandeja, desliga o Dispatcher e, por segurança, `Environment.Exit` em 2,5 s |
+| Duas ou mais cópias do app abertas (vários ícones perto do relógio) | `Restart-App` fechava a janela; quando o app tinha aberto direto na bandeja, a janela nunca existiu e o processo antigo não terminava | Encerramento garantido: some o ícone da bandeja, desliga o Dispatcher e, por segurança, `Environment.Exit` em 2,5 s. Na 5.4.1, ao abrir, encerra as cópias antigas que já estavam rodando |
 | Abertura de 5,7 s | Medido no `misa.log`: preparação 1,3 s, funções 1,2 s, estado do Windows 1,5 s | Autoteste, plano de energia original e histórico de velocidade passam para 1,2 s depois da janela; o log agora mostra só as partes que levaram 60 ms ou mais, arquivo por arquivo |
 | Restauração cortada | Selo + título dentro de um `WrapPanel`: o título não quebrava a linha | Grade de duas colunas; o título quebra |
 | "Não entendi como ganha os pontos" | Sem explicação na tela | Texto e dica no Painel: pontuação = parte das otimizações recomendadas para este PC que está ligada; não mede velocidade |
