@@ -1,6 +1,6 @@
 {
-  "versao": "5.0.1",
+  "versao": "5.0.2",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "F23E8A387D1A30A2CE1341374874785663A4A5C03725A35F1C630779804B5C07",
-  "notas": "Beta 5.0.1: logo do Cloud Boost com raio azul na nuvem (app, abertura, bandeja e atalhos)."
+  "sha256": "DEA6BFDF09F748E0554955111DFB1FDFEC13DA5F3B07FFF682F3EA61375AFB2D",
+  "notas": "Beta 5.0.2: logo do Cloud Boost volta ao desenho da nuvem, agora com um raio no lugar da seta."
 }
