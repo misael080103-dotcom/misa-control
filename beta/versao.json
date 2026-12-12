@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.10",
+  "versao": "5.6.11",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "98BA7B384BAF92D66364E8C2554CA04C6680CA48A5E115B7AC1D39821F783FC5",
-  "notas": "Botão \"Procurar atualização\" no Painel, logo abaixo de Limpeza rápida e Check-up. Inclui o pacote de otimização da abertura, a página Input lag, Otimizar conexão e Energia e carregador.",
-  "nome": "1.2.8 beta"
+  "sha256": "0AC5DDEAB1F8C220A7115797E31069CE9C78DEEFA6390D0081C401325B96D0BC",
+  "notas": "O botão Procurar atualização do Painel gira enquanto procura. Inclui o botão no Painel, o pacote de otimização da abertura, a página Input lag, Otimizar conexão e Energia e carregador.",
+  "nome": "1.2.9 beta"
 }

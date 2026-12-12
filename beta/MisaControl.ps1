@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.10'
+$script:Versao = '5.6.11'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.2.8'
+$script:VersaoNome = '1.2.9'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -2575,7 +2575,9 @@ $script:XamlTexto = Convert-XamlDinamico @'
               </StackPanel>
                 <Button x:Name="BtnPainelAtu" Style="{StaticResource Btn}" Margin="0,8,0,0" HorizontalAlignment="Stretch">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <TextBlock x:Name="IcoPainelAtu" Text="&#xE895;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/>
+                    <TextBlock x:Name="IcoPainelAtu" Text="&#xE895;" FontFamily="{StaticResource Icones}" Width="16" Height="16" TextAlignment="Center" LineHeight="16" LineStackingStrategy="BlockLineHeight" Margin="0,1,8,0" RenderTransformOrigin="0.5,0.5">
+                      <TextBlock.RenderTransform><RotateTransform x:Name="GiroPainelAtu" Angle="0"/></TextBlock.RenderTransform>
+                    </TextBlock>
                     <TextBlock x:Name="TxtPainelAtu" Text="Procurar atualização"/>
                   </StackPanel>
                 </Button>
@@ -10700,7 +10702,7 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
         }
         Set-Config 'atu_verificado' (Get-Date).ToString('dd/MM/yyyy HH:mm')
         $script:UI.BtnAtualizar.IsEnabled = $true
-        $script:UI.BtnPainelAtu.IsEnabled = $true; $script:UI.TxtPainelAtu.Text = 'Procurar atualização'
+        $script:UI.BtnPainelAtu.IsEnabled = $true; $script:UI.TxtPainelAtu.Text = 'Procurar atualização'; Set-GiroAtu $false
         if (-not $r -or $r.Erro) {
             $msg = 'Não consegui verificar agora (sem internet?).'
             if ($r -and $r.Erro) { Write-ErroLog ('Atualização: ' + $r.Erro); if ($r.Nova) { $msg = "Achei a versão $($r.Nome), mas $($r.Erro). Nada foi trocado." } }
@@ -10733,11 +10735,26 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
     }
 }
 $script:UI.BtnAtualizar.Add_Click({ Start-VerificarAtualizacao $true })
+# Ícone das setas girando enquanto procura; ao parar, termina a volta suavemente
+function Set-GiroAtu([bool]$Girar) {
+    $g = $script:UI.GiroPainelAtu
+    $p = [Windows.Media.RotateTransform]::AngleProperty
+    if ($Girar) {
+        $a = New-Anim 0 360 900; $a.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $g.BeginAnimation($p, $a)
+    } else {
+        $atual = $g.Angle % 360
+        $e = New-Object Windows.Media.Animation.CubicEase; $e.EasingMode = 'EaseOut'
+        $a = New-Anim $atual 360 450; $a.EasingFunction = $e; $a.FillBehavior = 'Stop'
+        $a.Add_Completed({ $script:UI.GiroPainelAtu.Angle = 0 })
+        $g.BeginAnimation($p, $a)
+    }
+}
 # Atalho no Painel (sem precisar ir ao Meu perfil)
 $script:UI.BtnPainelAtu.Add_Click({
     if ($script:AtuRodando) { return }
     if (-not (Get-CanalAtualizacao)) { Show-Toast 'Este app não tem atualização automática configurada. Reinstale pelo instalador mais novo.' 'aviso'; return }
-    $this.IsEnabled = $false; $script:UI.TxtPainelAtu.Text = 'Procurando...'
+    $this.IsEnabled = $false; $script:UI.TxtPainelAtu.Text = 'Procurando...'; Set-GiroAtu $true
     Start-VerificarAtualizacao $true
 })
 

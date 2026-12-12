@@ -87,7 +87,7 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
         }
         Set-Config 'atu_verificado' (Get-Date).ToString('dd/MM/yyyy HH:mm')
         $script:UI.BtnAtualizar.IsEnabled = $true
-        $script:UI.BtnPainelAtu.IsEnabled = $true; $script:UI.TxtPainelAtu.Text = 'Procurar atualização'
+        $script:UI.BtnPainelAtu.IsEnabled = $true; $script:UI.TxtPainelAtu.Text = 'Procurar atualização'; Set-GiroAtu $false
         if (-not $r -or $r.Erro) {
             $msg = 'Não consegui verificar agora (sem internet?).'
             if ($r -and $r.Erro) { Write-ErroLog ('Atualização: ' + $r.Erro); if ($r.Nova) { $msg = "Achei a versão $($r.Nome), mas $($r.Erro). Nada foi trocado." } }
@@ -120,11 +120,26 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
     }
 }
 $script:UI.BtnAtualizar.Add_Click({ Start-VerificarAtualizacao $true })
+# Ícone das setas girando enquanto procura; ao parar, termina a volta suavemente
+function Set-GiroAtu([bool]$Girar) {
+    $g = $script:UI.GiroPainelAtu
+    $p = [Windows.Media.RotateTransform]::AngleProperty
+    if ($Girar) {
+        $a = New-Anim 0 360 900; $a.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever
+        $g.BeginAnimation($p, $a)
+    } else {
+        $atual = $g.Angle % 360
+        $e = New-Object Windows.Media.Animation.CubicEase; $e.EasingMode = 'EaseOut'
+        $a = New-Anim $atual 360 450; $a.EasingFunction = $e; $a.FillBehavior = 'Stop'
+        $a.Add_Completed({ $script:UI.GiroPainelAtu.Angle = 0 })
+        $g.BeginAnimation($p, $a)
+    }
+}
 # Atalho no Painel (sem precisar ir ao Meu perfil)
 $script:UI.BtnPainelAtu.Add_Click({
     if ($script:AtuRodando) { return }
     if (-not (Get-CanalAtualizacao)) { Show-Toast 'Este app não tem atualização automática configurada. Reinstale pelo instalador mais novo.' 'aviso'; return }
-    $this.IsEnabled = $false; $script:UI.TxtPainelAtu.Text = 'Procurando...'
+    $this.IsEnabled = $false; $script:UI.TxtPainelAtu.Text = 'Procurando...'; Set-GiroAtu $true
     Start-VerificarAtualizacao $true
 })
 
