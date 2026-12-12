@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.8'
+$script:Versao = '5.6.9'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.2.6'
+$script:VersaoNome = '1.2.7'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -51,6 +51,7 @@ if (-not $Teste) { try {
 } catch {} }
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
+Add-Etapa 'core_wpf'
 
 # ---------- Pastas de dados ----------
 $script:AppDir     = Split-Path -Parent $PSCommandPath
@@ -593,13 +594,18 @@ namespace Misa {
   }
 }
 '@
-$dllNativo = Join-Path $script:DataDir ("nativo_v{0}_{1}.dll" -f ($script:Versao -replace '\.', ''), $codigoNativo.Length)
+Add-Etapa 'core_antes_nativo'
+# O nome do arquivo vem do conteúdo do código: só recompila quando o código C# muda, não a cada atualização
+$hashNativo = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($codigoNativo))) -replace '-', '').Substring(0, 12).ToLower()
+$dllNativo = Join-Path $script:DataDir ('nativo_' + $hashNativo + '.dll')
+$script:DllNativo = $dllNativo
 try {
     if (-not (Test-Path $dllNativo)) { Add-Type -TypeDefinition $codigoNativo -OutputAssembly $dllNativo -OutputType Library -ErrorAction Stop }
     if (-not ('Misa.Nativo' -as [type])) { Add-Type -Path $dllNativo -ErrorAction Stop }
 } catch {
     if (-not ('Misa.Nativo' -as [type])) { Add-Type -TypeDefinition $codigoNativo }
 }
+Add-Etapa 'core_nativo'
 try { [void][Misa.Nativo]::SetCurrentProcessExplicitAppUserModelID('MisaRodrigues.MisaControl') } catch {}
 try { $c = [Misa.Nativo]::GetConsoleWindow(); if ($c -ne [IntPtr]::Zero) { [void][Misa.Nativo]::ShowWindow($c, 0) } } catch {}
 

@@ -125,3 +125,13 @@ Aprovado pelo usuário em 11/12/2026 depois de testar a 1.1 beta 3. Publicado na
 ## Lançamento: Cloud Boost 1.2 (interno 5.6.2)
 
 Aprovado pelo usuário em 11/12/2026. Publicado na main e no beta; zip `instalador/Cloud-Boost-1.2.zip` (com a licença OFL das fontes).
+
+## 1.2.7 beta (interno 5.6.9): pacote de otimização da abertura
+
+Medido no PC do Misael (11/12, 6 aberturas): janela em ~3,8 s; partes lentas 01b_diario ~0,8 s (é o fim do 01_core), estado ~0,3 s, grades ~0,3 s, 05_ui_base ~0,3 s, 04_xaml ~0,3 s.
+
+- Grades: as UniformGrid com margem negativa são marcadas no texto do XAML (regex, nome automático) e ajustadas por nome; antes uma função recursiva em PowerShell varria a árvore lógica inteira da janela.
+- Pontos de restauração (Get-ComputerRestorePoint) e cálculo da limpeza saíram de antes da janela para o TimerDepoisAbrir.
+- DLL nativa com nome pelo SHA-256 do código C#: só recompila quando o código muda, não a cada versão (a primeira abertura depois de atualizar ficava segundos mais lenta). DLLs antigas apagadas depois de abrir.
+- Medição detalhada do 01_core (core_wpf, core_antes_nativo, core_nativo) para o próximo pacote.
+- Não testado no Windows.

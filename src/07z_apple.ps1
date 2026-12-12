@@ -63,7 +63,7 @@ function Set-VisualClassico {
     $o.Menu.BorderThickness = '0,0,1,0'; $o.Menu.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty, 'C_1D2026')
     $o.Menu.Effect = $null
     $o.BordaRolagem.Visibility = 'Collapsed'
-    $o.ModosBandeja.Background = $null; $o.ModosBandeja.Padding = '0'; $o.ModosGrade.Margin = '0,0,-12,0'
+    $o.ModosBandeja.Background = $null; $o.ModosBandeja.Padding = '0'; $o.ModosGrade.Margin = '0'
     $st = $script:W.FindResource('Modo')
     foreach ($n in @('ModoEconomia', 'ModoEquilibrio', 'ModoDesempenho', 'ModoTurbo', 'ModoGamer')) { $o[$n].Style = $st }
     if ($script:MicaLigada) {

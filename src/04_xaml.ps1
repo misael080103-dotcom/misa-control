@@ -2243,6 +2243,18 @@ $script:XamlTexto = Convert-XamlDinamico @'
 '@
 
 if ($script:Estilo -eq 'pixel') { $script:XamlTexto = Convert-XamlPixel $script:XamlTexto }
+# Grades com espaço entre os cartões: marcadas aqui, no texto, para o ajuste não precisar varrer a janela inteira
+$script:GradesAuto = New-Object System.Collections.ArrayList
+$script:XamlTexto = [regex]::Replace($script:XamlTexto, '<UniformGrid\b[^>]*>', {
+    param($m)
+    $t = $m.Value
+    $mg = [regex]::Match($t, 'Margin="(-?[\d.]+),(-?[\d.]+),-([\d.]+),(-?[\d.]+)"')
+    if (-not $mg.Success) { return $t }
+    $nome = [regex]::Match($t, 'x:Name="([^"]+)"').Groups[1].Value
+    if (-not $nome) { $nome = 'GradeAuto' + $script:GradesAuto.Count; $t = $t.Replace('<UniformGrid', '<UniformGrid x:Name="' + $nome + '"') }
+    [void]$script:GradesAuto.Add(@($nome, [double]$mg.Groups[3].Value))
+    return $t.Replace($mg.Value, ('Margin="{0},{1},0,{2}"' -f $mg.Groups[1].Value, $mg.Groups[2].Value, $mg.Groups[4].Value)) + ''
+})
 [xml]$script:Xaml = $script:XamlTexto
 Add-Etapa 'antes_tela'
 $script:W = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $script:Xaml))

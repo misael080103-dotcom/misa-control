@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.8",
+  "versao": "5.6.9",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "C4F03D96F81BECE07C7D9DFC4997C8C5F170A5315D457F06AEC60DED9EEDC829",
-  "notas": "Nova página Input lag no menu: os ajustes de mouse, teclado e tela à vista, cada um com a sua chave para ligar, testar e comparar, e a taxa de atualização da tela no máximo com um clique. Inclui Otimizar conexão, Acelerar a internet e Energia e carregador.",
-  "nome": "1.2.6 beta"
+  "sha256": "CA8B5C44D99BDE4BBDA12AD1CDF4C14546CC7471A6530B403BE0D304A0148C3A",
+  "notas": "Pacote de otimização do próprio app: abre mais rápido (as grades da tela não varrem mais a janela inteira; pontos de restauração e cálculo da limpeza ficam para depois que a janela aparece) e a primeira abertura depois de cada atualização não recompila mais a parte nativa. Inclui a página Input lag, Otimizar conexão e Energia e carregador.",
+  "nome": "1.2.7 beta"
 }

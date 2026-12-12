@@ -38,7 +38,9 @@ Write-Log 'INFO' ('Abrindo v' + $script:Versao + $(if (Test-Admin) { ' (administ
 Update-EstadoTweaks
 Add-Etapa 'estado_otimizacoes'
 Start-PerfilPc
-try { Repair-Grades $script:W } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
+foreach ($gd in $script:GradesAuto) {
+    try { $f = $script:W.FindName($gd[0]); if ($f) { $f.Tag = 'grade:' + $gd[1]; Set-EspacoGrade $f $gd[1] } } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
+}
 Add-Etapa 'grades'
 try { Set-LarguraAuto $script:UI.ManutPanel 300 14 } catch {}
 Initialize-RamPente
@@ -48,13 +50,7 @@ Show-AutoRam
 Add-Etapa 'estado_tweaks_score'
 Update-Score | Out-Null
 
-Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction Stop).Count } } catch { return @{ N = 0 } } } -Done {
-    param($r)
-    $n = 0; if ($r) { $n = $r.N }
-    $script:UI.TxtPontos.Text = "$n pontos"
-}
 $script:Visitado['PagLimpeza'] = $true
-Start-ScanLimpeza
 
 Add-Etapa 'estado'
 # O que não precisa estar pronto antes da janela aparecer fica para logo depois (abre mais rápido e sem engasgo)
@@ -63,6 +59,17 @@ $script:TimerDepoisAbrir.Interval = [TimeSpan]::FromMilliseconds(1200)
 $script:TimerDepoisAbrir.Add_Tick({
     $this.Stop()
     $rel = [Diagnostics.Stopwatch]::StartNew()
+    # Quantidade de pontos de restauração e o cálculo da limpeza (antes atrasavam a abertura)
+    Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction Stop).Count } } catch { return @{ N = 0 } } } -Done {
+        param($r)
+        $n = 0; if ($r) { $n = $r.N }
+        $script:UI.TxtPontos.Text = "$n pontos"
+    }
+    try { Start-ScanLimpeza } catch {}
+    # Bibliotecas nativas de versões antigas (agora o nome vem do conteúdo, não da versão)
+    foreach ($f in @(Get-ChildItem -LiteralPath $script:DataDir -Filter 'nativo_*.dll' -ErrorAction SilentlyContinue)) {
+        if ($f.FullName -ne $script:DllNativo) { try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop } catch {} }
+    }
     # Cópias antigas do app que ficaram rodando escondidas (versões antes da 5.4 não terminavam
     # o processo ao se reiniciar pela bandeja): este é o dono da trava, então qualquer outro é sobra
     if ($script:Mutex -and -not $script:ModoTeste) {

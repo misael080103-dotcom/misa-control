@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.8'
+$script:Versao = '5.6.9'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.2.6'
+$script:VersaoNome = '1.2.7'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -51,6 +51,7 @@ if (-not $Teste) { try {
 } catch {} }
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Xaml
+Add-Etapa 'core_wpf'
 
 # ---------- Pastas de dados ----------
 $script:AppDir     = Split-Path -Parent $PSCommandPath
@@ -593,13 +594,18 @@ namespace Misa {
   }
 }
 '@
-$dllNativo = Join-Path $script:DataDir ("nativo_v{0}_{1}.dll" -f ($script:Versao -replace '\.', ''), $codigoNativo.Length)
+Add-Etapa 'core_antes_nativo'
+# O nome do arquivo vem do conteúdo do código: só recompila quando o código C# muda, não a cada atualização
+$hashNativo = ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($codigoNativo))) -replace '-', '').Substring(0, 12).ToLower()
+$dllNativo = Join-Path $script:DataDir ('nativo_' + $hashNativo + '.dll')
+$script:DllNativo = $dllNativo
 try {
     if (-not (Test-Path $dllNativo)) { Add-Type -TypeDefinition $codigoNativo -OutputAssembly $dllNativo -OutputType Library -ErrorAction Stop }
     if (-not ('Misa.Nativo' -as [type])) { Add-Type -Path $dllNativo -ErrorAction Stop }
 } catch {
     if (-not ('Misa.Nativo' -as [type])) { Add-Type -TypeDefinition $codigoNativo }
 }
+Add-Etapa 'core_nativo'
 try { [void][Misa.Nativo]::SetCurrentProcessExplicitAppUserModelID('MisaRodrigues.MisaControl') } catch {}
 try { $c = [Misa.Nativo]::GetConsoleWindow(); if ($c -ne [IntPtr]::Zero) { [void][Misa.Nativo]::ShowWindow($c, 0) } } catch {}
 
@@ -4215,6 +4221,18 @@ $script:XamlTexto = Convert-XamlDinamico @'
 '@
 
 if ($script:Estilo -eq 'pixel') { $script:XamlTexto = Convert-XamlPixel $script:XamlTexto }
+# Grades com espaço entre os cartões: marcadas aqui, no texto, para o ajuste não precisar varrer a janela inteira
+$script:GradesAuto = New-Object System.Collections.ArrayList
+$script:XamlTexto = [regex]::Replace($script:XamlTexto, '<UniformGrid\b[^>]*>', {
+    param($m)
+    $t = $m.Value
+    $mg = [regex]::Match($t, 'Margin="(-?[\d.]+),(-?[\d.]+),-([\d.]+),(-?[\d.]+)"')
+    if (-not $mg.Success) { return $t }
+    $nome = [regex]::Match($t, 'x:Name="([^"]+)"').Groups[1].Value
+    if (-not $nome) { $nome = 'GradeAuto' + $script:GradesAuto.Count; $t = $t.Replace('<UniformGrid', '<UniformGrid x:Name="' + $nome + '"') }
+    [void]$script:GradesAuto.Add(@($nome, [double]$mg.Groups[3].Value))
+    return $t.Replace($mg.Value, ('Margin="{0},{1},0,{2}"' -f $mg.Groups[1].Value, $mg.Groups[2].Value, $mg.Groups[4].Value)) + ''
+})
 [xml]$script:Xaml = $script:XamlTexto
 Add-Etapa 'antes_tela'
 $script:W = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $script:Xaml))
@@ -14435,7 +14453,7 @@ function Set-VisualClassico {
     $o.Menu.BorderThickness = '0,0,1,0'; $o.Menu.SetResourceReference([Windows.Controls.Border]::BorderBrushProperty, 'C_1D2026')
     $o.Menu.Effect = $null
     $o.BordaRolagem.Visibility = 'Collapsed'
-    $o.ModosBandeja.Background = $null; $o.ModosBandeja.Padding = '0'; $o.ModosGrade.Margin = '0,0,-12,0'
+    $o.ModosBandeja.Background = $null; $o.ModosBandeja.Padding = '0'; $o.ModosGrade.Margin = '0'
     $st = $script:W.FindResource('Modo')
     foreach ($n in @('ModoEconomia', 'ModoEquilibrio', 'ModoDesempenho', 'ModoTurbo', 'ModoGamer')) { $o[$n].Style = $st }
     if ($script:MicaLigada) {
@@ -14551,7 +14569,9 @@ Write-Log 'INFO' ('Abrindo v' + $script:Versao + $(if (Test-Admin) { ' (administ
 Update-EstadoTweaks
 Add-Etapa 'estado_otimizacoes'
 Start-PerfilPc
-try { Repair-Grades $script:W } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
+foreach ($gd in $script:GradesAuto) {
+    try { $f = $script:W.FindName($gd[0]); if ($f) { $f.Tag = 'grade:' + $gd[1]; Set-EspacoGrade $f $gd[1] } } catch { Write-ErroLog ('Grades: ' + $_.Exception.Message) }
+}
 Add-Etapa 'grades'
 try { Set-LarguraAuto $script:UI.ManutPanel 300 14 } catch {}
 Initialize-RamPente
@@ -14561,13 +14581,7 @@ Show-AutoRam
 Add-Etapa 'estado_tweaks_score'
 Update-Score | Out-Null
 
-Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction Stop).Count } } catch { return @{ N = 0 } } } -Done {
-    param($r)
-    $n = 0; if ($r) { $n = $r.N }
-    $script:UI.TxtPontos.Text = "$n pontos"
-}
 $script:Visitado['PagLimpeza'] = $true
-Start-ScanLimpeza
 
 Add-Etapa 'estado'
 # O que não precisa estar pronto antes da janela aparecer fica para logo depois (abre mais rápido e sem engasgo)
@@ -14576,6 +14590,17 @@ $script:TimerDepoisAbrir.Interval = [TimeSpan]::FromMilliseconds(1200)
 $script:TimerDepoisAbrir.Add_Tick({
     $this.Stop()
     $rel = [Diagnostics.Stopwatch]::StartNew()
+    # Quantidade de pontos de restauração e o cálculo da limpeza (antes atrasavam a abertura)
+    Start-Async -Work { try { return @{ N = @(Get-ComputerRestorePoint -ErrorAction Stop).Count } } catch { return @{ N = 0 } } } -Done {
+        param($r)
+        $n = 0; if ($r) { $n = $r.N }
+        $script:UI.TxtPontos.Text = "$n pontos"
+    }
+    try { Start-ScanLimpeza } catch {}
+    # Bibliotecas nativas de versões antigas (agora o nome vem do conteúdo, não da versão)
+    foreach ($f in @(Get-ChildItem -LiteralPath $script:DataDir -Filter 'nativo_*.dll' -ErrorAction SilentlyContinue)) {
+        if ($f.FullName -ne $script:DllNativo) { try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop } catch {} }
+    }
     # Cópias antigas do app que ficaram rodando escondidas (versões antes da 5.4 não terminavam
     # o processo ao se reiniciar pela bandeja): este é o dono da trava, então qualquer outro é sobra
     if ($script:Mutex -and -not $script:ModoTeste) {
