@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.4",
+  "versao": "5.6.5",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "48F7E60570B01FEF7176E93E24C20D27F8F46A946D3651EA3FD022635851950A",
-  "notas": "Raio-X sem a animação cortada nas bordas e bolinhas de cor do Meu perfil com o anel bem no centro. Inclui a correção para antivírus da 1.2.1.",
-  "nome": "1.2.2"
+  "sha256": "4F1B88440FC8F2178DCE06B0EDDBD587C9F43B488D7D2AF52B63C211B8250160",
+  "notas": "Raio-X ganhou o diagnóstico \"Energia e carregador\": mostra as quedas da tomada dos últimos 7 dias e quanto tempo levaram para voltar, a saúde da bateria e quanto o carregador está mandando, e diz se o problema é mau contato, carregador se desligando ou bateria gasta.",
+  "nome": "1.2.3 beta"
 }

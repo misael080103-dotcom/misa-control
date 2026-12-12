@@ -1389,6 +1389,23 @@ $script:XamlTexto = Convert-XamlDinamico @'
               </StackPanel>
             </Border>
             <StackPanel x:Name="RxLista"/>
+            <Border Style="{StaticResource Card}" Margin="0,4,0,0">
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnEnergia" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Analisar energia" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                  <StackPanel>
+                    <TextBlock Text="Energia e carregador" Style="{StaticResource Secao}"/>
+                    <TextBlock Text="O notebook fica trocando entre tomada e bateria? Aqui dá para ver se é mau contato no cabo ou na entrada, o carregador se desligando por calor ou excesso de carga, ou a bateria gasta. Usa o histórico que o próprio Windows guarda dos últimos 7 dias." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <TextBlock x:Name="TxtEnergiaStatus" Text="" Foreground="#8B93A1" FontSize="12" Margin="0,12,0,0" Visibility="Collapsed"/>
+                <UniformGrid x:Name="EnergiaGrade" Columns="4" Margin="0,14,0,0" Visibility="Collapsed"/>
+                <StackPanel x:Name="EnergiaLista" Margin="0,6,0,0"/>
+                <Border x:Name="EnergiaVeredito" CornerRadius="10" Padding="16,14" Margin="0,10,0,0" Background="#20242B" Visibility="Collapsed">
+                  <TextBlock x:Name="TxtEnergiaVeredito" Text="" FontSize="13.5" TextWrapping="Wrap" LineHeight="20"/>
+                </Border>
+              </StackPanel>
+            </Border>
           </StackPanel>
 
           <StackPanel x:Name="PagDrivers" Visibility="Collapsed">

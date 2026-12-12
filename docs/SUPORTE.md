@@ -91,3 +91,13 @@ Acrescentar um caso novo sempre que aparecer.
 - **O cliente vê:** liga o Resfriamento e a ventoinha não muda.
 - **Causa:** o controle direto da ventoinha só existe nos notebooks ASUS. Nos outros, o Resfriamento só pausa o Turbo Boost (o processador esquenta menos); a ventoinha segue o controle do fabricante.
 - **Estado:** a partir da 1.2.2 o registro diz isso em vez de "ventoinha forte".
+
+## 13. Notebook fica trocando entre tomada e bateria
+
+- **O cliente vê:** o ícone alterna "carregando" e "bateria" sozinho, com o carregador conectado.
+- **Diagnóstico no app (1.2.3):** Raio-X > Energia e carregador. Lê as trocas registradas pelo Windows (evento 105 do Kernel-Power, 7 dias), a saúde da bateria (powercfg /batteryreport) e a carga atual.
+  - Volta em menos de 15 s, várias vezes: mau contato (cabo, plugue ou entrada de energia do notebook). Teste: mexer no plugue com o PC ligado.
+  - Volta em 15 s a 3 min: carregador se protegendo (calor ou carga demais, por exemplo celular carregando pela USB do notebook). Teste: carregador ventilado, sem o celular; depois outro carregador original.
+  - Bateria abaixo de 50% da capacidade original: gasta (não causa a troca, mas a carga cai rápido).
+  - Descartados cabo, carregador e bateria: circuito de carga da placa (assistência).
+- **Primeiro caso:** notebook do Misael (ASUS VivoBook X513EA), 11/12/2026.
