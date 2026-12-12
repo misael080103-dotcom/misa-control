@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.7'
+$script:Versao = '5.6.8'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.2.5'
+$script:VersaoNome = '1.2.6'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -553,6 +553,33 @@ namespace Misa {
     }
   }
   // Janela no estilo Apple: barra de título escura e material translúcido do Windows 11 (Mica)
+  // Taxa de atualização da tela principal: a atual, a máxima na resolução atual, e trocar
+  public static class Tela {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct Modo {
+      [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Nome;
+      public short VerEsp, VerDrv, Tam, Extra; public int Campos; public int PosX, PosY; public int Orient, Fixo;
+      public short Cor, Duplex, ResY, TT, Agrupa;
+      [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Form;
+      public short Pixels; public int Bits, Largura, Altura, Flags, Hz;
+      public int Icm1, Icm2, Midia, Ponto, R1, R2, Pan1, Pan2;
+    }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string d, int n, ref Modo m);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettings(ref Modo m, int f);
+    static Modo Novo() { Modo m = new Modo(); m.Tam = (short)Marshal.SizeOf(typeof(Modo)); return m; }
+    // { Hz atual, Hz máximo, largura, altura }
+    public static int[] Info() {
+      Modo a = Novo(); if (!EnumDisplaySettings(null, -1, ref a)) return new int[] { 0, 0, 0, 0 };
+      int max = a.Hz; Modo m = Novo();
+      for (int i = 0; EnumDisplaySettings(null, i, ref m); i++) { if (m.Largura == a.Largura && m.Altura == a.Altura && m.Bits == a.Bits && m.Hz > max) max = m.Hz; m = Novo(); }
+      return new int[] { a.Hz, max, a.Largura, a.Altura };
+    }
+    public static int Definir(int hz) {
+      Modo a = Novo(); if (!EnumDisplaySettings(null, -1, ref a)) return -1;
+      a.Hz = hz; a.Campos = 0x400000;
+      return ChangeDisplaySettings(ref a, 1);
+    }
+  }
   public static class Vidro {
     [StructLayout(LayoutKind.Sequential)] public struct Margens { public int L, R, T, B; }
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);

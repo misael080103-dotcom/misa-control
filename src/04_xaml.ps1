@@ -539,6 +539,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavBloat" Style="{StaticResource Nav}" Tag="&#xE74D;" Content="Apps desnecessários"/>
             <RadioButton x:Name="NavPrio" Style="{StaticResource Nav}" Tag="&#xE8CB;" Content="Prioridade de programas"/>
             <RadioButton x:Name="NavJogos" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="Jogos"/>
+            <RadioButton x:Name="NavInputLag" Style="{StaticResource Nav}" Tag="&#xE962;" Content="Input lag"/>
             <TextBlock Text="Ferramentas" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavLimpeza" Style="{StaticResource Nav}" Tag="&#xEA99;" Content="Limpeza"/>
             <RadioButton x:Name="NavManut" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Manutenção"/>
@@ -1986,6 +1987,30 @@ $script:XamlTexto = Convert-XamlDinamico @'
           </StackPanel>
 
           <!-- ========== JOGOS ========== -->
+          <StackPanel x:Name="PagInputLag" Visibility="Collapsed">
+            <TextBlock Text="Input lag" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="O atraso entre você mexer o mouse ou apertar a tecla e a tela mostrar. Cada ajuste aqui pode ser ligado e desligado à vontade: ligue, teste no jogo e compare." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Tela" Style="{StaticResource Secao}"/>
+                <DockPanel Margin="0,10,0,0">
+                  <Button x:Name="BtnHzMax" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Usar o máximo" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="Collapsed"/>
+                  <StackPanel>
+                    <TextBlock x:Name="TxtHzTitulo" Text="Taxa de atualização da tela" FontSize="14.5" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="TxtHz" Text="Lendo a tela..." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+            <StackPanel x:Name="InputLagPainel"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="O que nenhum programa resolve (e pesa mais)" Style="{StaticResource Secao}"/>
+                <TextBlock Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="20" Text="• V-Sync ligado no jogo soma bastante atraso: desligue, ou use o modo de baixa latência do jogo.&#x0a;• Mouse a 125 Hz: mouses de jogo vão a 500 ou 1000 Hz, ajustados no programa do fabricante.&#x0a;• Mouse e teclado Bluetooth têm mais atraso que os com fio ou com receptor USB próprio.&#x0a;• Na internet, o atraso de jogo online é o ping: cabo em vez de Wi-Fi e a página Rede e ping."/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
           <StackPanel x:Name="PagJogos" Visibility="Collapsed">
             <TextBlock Text="Jogos" Style="{StaticResource Titulo}"/>
             <TextBlock Text="Sua biblioteca da Steam e da Epic. Cada jogo pode ter o seu perfil (Competitivo, Desempenho, Equilibrado ou do seu jeito): ele é aplicado quando o jogo abre e desfeito quando fecha. O Latency Lab mede cada sessão." Style="{StaticResource Sub}"/>

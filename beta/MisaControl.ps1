@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.7'
+$script:Versao = '5.6.8'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.2.5'
+$script:VersaoNome = '1.2.6'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -553,6 +553,33 @@ namespace Misa {
     }
   }
   // Janela no estilo Apple: barra de título escura e material translúcido do Windows 11 (Mica)
+  // Taxa de atualização da tela principal: a atual, a máxima na resolução atual, e trocar
+  public static class Tela {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct Modo {
+      [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Nome;
+      public short VerEsp, VerDrv, Tam, Extra; public int Campos; public int PosX, PosY; public int Orient, Fixo;
+      public short Cor, Duplex, ResY, TT, Agrupa;
+      [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Form;
+      public short Pixels; public int Bits, Largura, Altura, Flags, Hz;
+      public int Icm1, Icm2, Midia, Ponto, R1, R2, Pan1, Pan2;
+    }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string d, int n, ref Modo m);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettings(ref Modo m, int f);
+    static Modo Novo() { Modo m = new Modo(); m.Tam = (short)Marshal.SizeOf(typeof(Modo)); return m; }
+    // { Hz atual, Hz máximo, largura, altura }
+    public static int[] Info() {
+      Modo a = Novo(); if (!EnumDisplaySettings(null, -1, ref a)) return new int[] { 0, 0, 0, 0 };
+      int max = a.Hz; Modo m = Novo();
+      for (int i = 0; EnumDisplaySettings(null, i, ref m); i++) { if (m.Largura == a.Largura && m.Altura == a.Altura && m.Bits == a.Bits && m.Hz > max) max = m.Hz; m = Novo(); }
+      return new int[] { a.Hz, max, a.Largura, a.Altura };
+    }
+    public static int Definir(int hz) {
+      Modo a = Novo(); if (!EnumDisplaySettings(null, -1, ref a)) return -1;
+      a.Hz = hz; a.Campos = 0x400000;
+      return ChangeDisplaySettings(ref a, 1);
+    }
+  }
   public static class Vidro {
     [StructLayout(LayoutKind.Sequential)] public struct Margens { public int L, R, T, B; }
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int t);
@@ -2484,6 +2511,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavBloat" Style="{StaticResource Nav}" Tag="&#xE74D;" Content="Apps desnecessários"/>
             <RadioButton x:Name="NavPrio" Style="{StaticResource Nav}" Tag="&#xE8CB;" Content="Prioridade de programas"/>
             <RadioButton x:Name="NavJogos" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="Jogos"/>
+            <RadioButton x:Name="NavInputLag" Style="{StaticResource Nav}" Tag="&#xE962;" Content="Input lag"/>
             <TextBlock Text="Ferramentas" Style="{StaticResource Rotulo}" Visibility="{DynamicResource MenuTextoVis}" Margin="28,16,0,6"/>
             <RadioButton x:Name="NavLimpeza" Style="{StaticResource Nav}" Tag="&#xEA99;" Content="Limpeza"/>
             <RadioButton x:Name="NavManut" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Manutenção"/>
@@ -3931,6 +3959,30 @@ $script:XamlTexto = Convert-XamlDinamico @'
           </StackPanel>
 
           <!-- ========== JOGOS ========== -->
+          <StackPanel x:Name="PagInputLag" Visibility="Collapsed">
+            <TextBlock Text="Input lag" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="O atraso entre você mexer o mouse ou apertar a tecla e a tela mostrar. Cada ajuste aqui pode ser ligado e desligado à vontade: ligue, teste no jogo e compare." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Tela" Style="{StaticResource Secao}"/>
+                <DockPanel Margin="0,10,0,0">
+                  <Button x:Name="BtnHzMax" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Usar o máximo" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="Collapsed"/>
+                  <StackPanel>
+                    <TextBlock x:Name="TxtHzTitulo" Text="Taxa de atualização da tela" FontSize="14.5" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="TxtHz" Text="Lendo a tela..." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+            <StackPanel x:Name="InputLagPainel"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="O que nenhum programa resolve (e pesa mais)" Style="{StaticResource Secao}"/>
+                <TextBlock Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,8,0,0" LineHeight="20" Text="• V-Sync ligado no jogo soma bastante atraso: desligue, ou use o modo de baixa latência do jogo.&#x0a;• Mouse a 125 Hz: mouses de jogo vão a 500 ou 1000 Hz, ajustados no programa do fabricante.&#x0a;• Mouse e teclado Bluetooth têm mais atraso que os com fio ou com receptor USB próprio.&#x0a;• Na internet, o atraso de jogo online é o ping: cabo em vez de Wi-Fi e a página Rede e ping."/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
           <StackPanel x:Name="PagJogos" Visibility="Collapsed">
             <TextBlock Text="Jogos" Style="{StaticResource Titulo}"/>
             <TextBlock Text="Sua biblioteca da Steam e da Epic. Cada jogo pode ter o seu perfil (Competitivo, Desempenho, Equilibrado ou do seu jeito): ele é aplicado quando o jogo abre e desfeito quando fecha. O Latency Lab mede cada sessão." Style="{StaticResource Sub}"/>
@@ -4527,7 +4579,7 @@ $script:Paginas = [ordered]@{
     NavPainel = 'PagPainel'; NavPC = 'PagPC'; NavMonitor = 'PagMonitor'; NavTweaks = 'PagTweaks'
     NavStartup = 'PagStartup'; NavBloat = 'PagBloat'; NavPrio = 'PagPrio'; NavLimpeza = 'PagLimpeza'
     NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
-    NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'; NavBench = 'PagBench'; NavHistDes = 'PagHistDes'
+    NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavInputLag = 'PagInputLag'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'; NavBench = 'PagBench'; NavHistDes = 'PagHistDes'
     NavDrivers = 'PagDrivers'; NavRaioX = 'PagRaioX'; NavIA = 'PagIA'
 }
 $script:Visitado = @{}
@@ -4652,6 +4704,7 @@ function Invoke-CarregarPagina {
         'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {} }
         'PagRestaurar'  { Load-Historico }
         'PagJogos'      { if ($primeira) { Load-Jogos } }
+        'PagInputLag'   { Show-InputLag }
         'PagBench'      { Load-Bench }
         'PagHistDes'    { Render-HistDes }
         'PagVelocidade' { if ($primeira) { Initialize-Velocimetro }; Load-VelHist }
@@ -14227,6 +14280,95 @@ $script:UI.BtnOtimRede.Add_Click({ Start-OtimRede })
 $script:UI.BtnDesfazerRede.Add_Click({ Undo-OtimRede })
 if ((Get-Config 'rede_orig' '[]') -ne '[]') { $script:UI.OtimRedeLinha.Visibility = 'Visible'; $script:UI.TxtOtimRede.Text = 'A conexão está otimizada pelo Cloud Boost.' }
 Add-Etapa '07yf_acelerar'
+
+# ================================================================
+#  INPUT LAG (página própria)
+#  Os ajustes de atraso de entrada à vista, separados em Mouse, Teclado e
+#  Tela e sistema. As chaves usam os mesmos ajustes das Otimizações (ligar
+#  aqui aparece ligado lá). Mais a taxa de atualização da tela no máximo.
+# ================================================================
+$script:GruposInputLag = @(
+    @{ T = 'Mouse'; Ids = @('mouse_accel', 'mouse_fila') },
+    @{ T = 'Teclado'; Ids = @('teclado_rapido', 'teclas_aderencia') },
+    @{ T = 'Tela e sistema'; Ids = @('fse', 'hags', 'gamedvr', 'modo_jogo', 'janela_otimizada', 'win32prio', 'prioridade_jogos', 'responsividade', 'power_throttling') }
+)
+
+function Show-InputLag {
+    $o = $script:UI
+    Update-TaxaTela
+    $p = $o.InputLagPainel; $p.Children.Clear()
+    foreach ($gr in $script:GruposInputLag) {
+        $tws = @($gr.Ids | ForEach-Object { Get-Tweak $_ } | Where-Object { $_ })
+        if (-not $tws.Count) { continue }
+        $card = New-Card
+        $lista = New-Object Windows.Controls.StackPanel
+        $ligados = @($tws | Where-Object { Test-Tweak $_ }).Count
+        $cab = New-Object Windows.Controls.DockPanel
+        $cont = New-Tb ('{0} de {1} ligados' -f $ligados, $tws.Count) 12 'SemiBold' $(if ($ligados -eq $tws.Count) { '#3DD68C' } else { '#8B93A1' })
+        [Windows.Controls.DockPanel]::SetDock($cont, 'Right'); $cont.VerticalAlignment = 'Center'
+        $tit = New-Object Windows.Controls.TextBlock; $tit.Text = $gr.T; $tit.Style = $script:W.FindResource('Secao')
+        [void]$cab.Children.Add($cont); [void]$cab.Children.Add($tit)
+        [void]$lista.Children.Add($cab)
+        foreach ($t in $tws) {
+            [void]$lista.Children.Add((New-Separador))
+            $g = New-Linha
+            $esq = New-Object Windows.Controls.StackPanel; $esq.Margin = '0,0,24,0'
+            [void]$esq.Children.Add((New-Tb $t.Nome 14.5 'SemiBold'))
+            $d = New-Tb $t.Desc 12.5 'Normal' '#8B93A1'; $d.Margin = '0,4,0,0'; $d.TextWrapping = 'Wrap'
+            [void]$esq.Children.Add($d)
+            $tg = New-Object Windows.Controls.CheckBox
+            $tg.Style = $script:W.FindResource('Toggle'); $tg.VerticalAlignment = 'Center'; $tg.Tag = $t.Id
+            $tg.IsChecked = (Test-Tweak $t)
+            $tg.Add_Click({
+                $tw = Get-Tweak $this.Tag
+                if ($this.IsChecked -and $tw.Risco -and -not (Confirmar $tw.Risco ('Ligar "' + $tw.Nome + '"?') 'Ligar mesmo assim')) { $this.IsChecked = $false; return }
+                try {
+                    if ($this.IsChecked) { Invoke-Tweak $tw; Set-Status ('Aplicado: ' + $tw.Nome) } else { Undo-Tweak $tw; Set-Status ('Desfeito: ' + $tw.Nome) }
+                } catch { Set-Status ('Erro: ' + $_.Exception.Message) }
+                $this.IsChecked = (Test-Tweak $tw)
+                # Mantém a página Otimizações em dia
+                if ($script:ToggleTweak -and $script:ToggleTweak[$tw.Id]) { $script:ToggleTweak[$tw.Id].IsChecked = $this.IsChecked }
+                Update-Score | Out-Null
+                if ($tw.Reiniciar) { Set-Status ($script:UI.TxtStatus.Text + '  (reinicie para valer)') }
+            })
+            [Windows.Controls.Grid]::SetColumn($tg, 1)
+            [void]$g.Children.Add($esq); [void]$g.Children.Add($tg)
+            [void]$lista.Children.Add($g)
+        }
+        $card.Child = $lista
+        [void]$p.Children.Add($card)
+    }
+}
+
+# Taxa de atualização: a tela pode estar abaixo do que aceita (muita gente joga a 60 Hz sem saber)
+function Update-TaxaTela {
+    $o = $script:UI
+    $i = $null; try { $i = [Misa.Tela]::Info() } catch {}
+    if (-not $i -or $i[0] -le 0) { $o.TxtHz.Text = 'Não consegui ler a taxa de atualização desta tela.'; $o.BtnHzMax.Visibility = 'Collapsed'; return }
+    $o.TxtHzTitulo.Text = ('Taxa de atualização: {0} Hz' -f $i[0])
+    if ($i[1] -gt $i[0]) {
+        $o.TxtHz.Text = ('A sua tela aceita até {0} Hz nesta resolução ({1}×{2}), mas está em {3} Hz. Usar o máximo é o ajuste de input lag que mais se sente: a imagem atualiza mais vezes por segundo e cada movimento aparece antes.' -f $i[1], $i[2], $i[3], $i[0])
+        $o.TxtHz.Foreground = Brush '#F0B429'
+        $o.BtnHzMax.Content = ('Usar {0} Hz' -f $i[1]); $o.BtnHzMax.Tag = $i[1]; $o.BtnHzMax.Visibility = 'Visible'
+    } else {
+        $o.TxtHz.Text = ('A tela já está na taxa máxima que aceita nesta resolução ({0}×{1}).' -f $i[2], $i[3])
+        $o.TxtHz.Foreground = Brush '#3DD68C'
+        $o.BtnHzMax.Visibility = 'Collapsed'
+    }
+}
+
+$script:UI.BtnHzMax.Add_Click({
+    $novo = [int]$this.Tag
+    $antes = 0; try { $antes = ([Misa.Tela]::Info())[0] } catch {}
+    $r = -1; try { $r = [Misa.Tela]::Definir($novo) } catch {}
+    if ($r -eq 0) {
+        [void](Add-Diario 'Tela' 'Taxa de atualização' 'Trocada' ([string]$antes + ' Hz') ([string]$novo + ' Hz') 'ok' $null 'Para voltar: Configurações > Sistema > Tela > Tela avançada.')
+        Show-Toast ('Tela em ' + $novo + ' Hz.') 'sucesso'
+        Write-Log 'INFO' ('Taxa de atualização: ' + $antes + ' -> ' + $novo + ' Hz')
+    } else { Show-Toast 'O Windows não aceitou essa taxa nesta tela.' 'erro'; Write-Log 'AVISO' ('Taxa de atualização: ChangeDisplaySettings devolveu ' + $r) }
+    Update-TaxaTela
+})
+Add-Etapa '07yg_inputlag'
 
 # ================================================================
 #  VISUAL APPLE (LIQUID GLASS)

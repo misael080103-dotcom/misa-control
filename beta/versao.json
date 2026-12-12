@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.7",
+  "versao": "5.6.8",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "B8F692740C5D74146CC19C5257CDD2031E89F8B8F225E36349AC4ADD115C028E",
-  "notas": "Botão \"Otimizar conexão\" em Rede e ping: num clique, TCP automático no normal, Wi-Fi sem economia na tomada, placa de Wi-Fi preferindo 5 GHz, sem caçar outra antena e com todas as antenas ligadas, cabo sem \"Ethernet verde\" e cache de DNS limpo. Só mexe no que a sua placa tem, e tem botão Desfazer.",
-  "nome": "1.2.5 beta"
+  "sha256": "C4F03D96F81BECE07C7D9DFC4997C8C5F170A5315D457F06AEC60DED9EEDC829",
+  "notas": "Nova página Input lag no menu: os ajustes de mouse, teclado e tela à vista, cada um com a sua chave para ligar, testar e comparar, e a taxa de atualização da tela no máximo com um clique. Inclui Otimizar conexão, Acelerar a internet e Energia e carregador.",
+  "nome": "1.2.6 beta"
 }

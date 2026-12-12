@@ -238,7 +238,7 @@ $script:Paginas = [ordered]@{
     NavPainel = 'PagPainel'; NavPC = 'PagPC'; NavMonitor = 'PagMonitor'; NavTweaks = 'PagTweaks'
     NavStartup = 'PagStartup'; NavBloat = 'PagBloat'; NavPrio = 'PagPrio'; NavLimpeza = 'PagLimpeza'
     NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
-    NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'; NavBench = 'PagBench'; NavHistDes = 'PagHistDes'
+    NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavInputLag = 'PagInputLag'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'; NavBench = 'PagBench'; NavHistDes = 'PagHistDes'
     NavDrivers = 'PagDrivers'; NavRaioX = 'PagRaioX'; NavIA = 'PagIA'
 }
 $script:Visitado = @{}
@@ -363,6 +363,7 @@ function Invoke-CarregarPagina {
         'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {} }
         'PagRestaurar'  { Load-Historico }
         'PagJogos'      { if ($primeira) { Load-Jogos } }
+        'PagInputLag'   { Show-InputLag }
         'PagBench'      { Load-Bench }
         'PagHistDes'    { Render-HistDes }
         'PagVelocidade' { if ($primeira) { Initialize-Velocimetro }; Load-VelHist }
