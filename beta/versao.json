@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.9",
+  "versao": "5.6.10",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "CA8B5C44D99BDE4BBDA12AD1CDF4C14546CC7471A6530B403BE0D304A0148C3A",
-  "notas": "Pacote de otimização do próprio app: abre mais rápido (as grades da tela não varrem mais a janela inteira; pontos de restauração e cálculo da limpeza ficam para depois que a janela aparece) e a primeira abertura depois de cada atualização não recompila mais a parte nativa. Inclui a página Input lag, Otimizar conexão e Energia e carregador.",
-  "nome": "1.2.7 beta"
+  "sha256": "98BA7B384BAF92D66364E8C2554CA04C6680CA48A5E115B7AC1D39821F783FC5",
+  "notas": "Botão \"Procurar atualização\" no Painel, logo abaixo de Limpeza rápida e Check-up. Inclui o pacote de otimização da abertura, a página Input lag, Otimizar conexão e Energia e carregador.",
+  "nome": "1.2.8 beta"
 }

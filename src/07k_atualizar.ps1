@@ -87,6 +87,7 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
         }
         Set-Config 'atu_verificado' (Get-Date).ToString('dd/MM/yyyy HH:mm')
         $script:UI.BtnAtualizar.IsEnabled = $true
+        $script:UI.BtnPainelAtu.IsEnabled = $true; $script:UI.TxtPainelAtu.Text = 'Procurar atualização'
         if (-not $r -or $r.Erro) {
             $msg = 'Não consegui verificar agora (sem internet?).'
             if ($r -and $r.Erro) { Write-ErroLog ('Atualização: ' + $r.Erro); if ($r.Nova) { $msg = "Achei a versão $($r.Nome), mas $($r.Erro). Nada foi trocado." } }
@@ -119,6 +120,13 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
     }
 }
 $script:UI.BtnAtualizar.Add_Click({ Start-VerificarAtualizacao $true })
+# Atalho no Painel (sem precisar ir ao Meu perfil)
+$script:UI.BtnPainelAtu.Add_Click({
+    if ($script:AtuRodando) { return }
+    if (-not (Get-CanalAtualizacao)) { Show-Toast 'Este app não tem atualização automática configurada. Reinstale pelo instalador mais novo.' 'aviso'; return }
+    $this.IsEnabled = $false; $script:UI.TxtPainelAtu.Text = 'Procurando...'
+    Start-VerificarAtualizacao $true
+})
 
 # Confere 40 segundos depois de abrir e depois de hora em hora (o arquivo do canal é minúsculo)
 $script:TimerAtualizar = New-Object Windows.Threading.DispatcherTimer

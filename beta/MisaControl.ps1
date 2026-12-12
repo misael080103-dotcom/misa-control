@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.9'
+$script:Versao = '5.6.10'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.2.7'
+$script:VersaoNome = '1.2.8'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -2558,7 +2558,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== PAINEL ========== -->
           <StackPanel x:Name="PagPainel">
             <DockPanel>
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="BtnRapLimpar" Style="{StaticResource Btn}">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xEA99;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/>
@@ -2569,6 +2570,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/>
                     <TextBlock Text="Check-up"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+                <Button x:Name="BtnPainelAtu" Style="{StaticResource Btn}" Margin="0,8,0,0" HorizontalAlignment="Stretch">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock x:Name="IcoPainelAtu" Text="&#xE895;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/>
+                    <TextBlock x:Name="TxtPainelAtu" Text="Procurar atualização"/>
                   </StackPanel>
                 </Button>
               </StackPanel>
@@ -10692,6 +10700,7 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
         }
         Set-Config 'atu_verificado' (Get-Date).ToString('dd/MM/yyyy HH:mm')
         $script:UI.BtnAtualizar.IsEnabled = $true
+        $script:UI.BtnPainelAtu.IsEnabled = $true; $script:UI.TxtPainelAtu.Text = 'Procurar atualização'
         if (-not $r -or $r.Erro) {
             $msg = 'Não consegui verificar agora (sem internet?).'
             if ($r -and $r.Erro) { Write-ErroLog ('Atualização: ' + $r.Erro); if ($r.Nova) { $msg = "Achei a versão $($r.Nome), mas $($r.Erro). Nada foi trocado." } }
@@ -10724,6 +10733,13 @@ function Start-VerificarAtualizacao([bool]$Manual = $false, [bool]$Aplicar = $fa
     }
 }
 $script:UI.BtnAtualizar.Add_Click({ Start-VerificarAtualizacao $true })
+# Atalho no Painel (sem precisar ir ao Meu perfil)
+$script:UI.BtnPainelAtu.Add_Click({
+    if ($script:AtuRodando) { return }
+    if (-not (Get-CanalAtualizacao)) { Show-Toast 'Este app não tem atualização automática configurada. Reinstale pelo instalador mais novo.' 'aviso'; return }
+    $this.IsEnabled = $false; $script:UI.TxtPainelAtu.Text = 'Procurando...'
+    Start-VerificarAtualizacao $true
+})
 
 # Confere 40 segundos depois de abrir e depois de hora em hora (o arquivo do canal é minúsculo)
 $script:TimerAtualizar = New-Object Windows.Threading.DispatcherTimer

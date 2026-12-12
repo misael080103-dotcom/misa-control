@@ -580,7 +580,8 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <!-- ========== PAINEL ========== -->
           <StackPanel x:Name="PagPainel">
             <DockPanel>
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+              <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button x:Name="BtnRapLimpar" Style="{StaticResource Btn}">
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xEA99;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/>
@@ -591,6 +592,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/>
                     <TextBlock Text="Check-up"/>
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+                <Button x:Name="BtnPainelAtu" Style="{StaticResource Btn}" Margin="0,8,0,0" HorizontalAlignment="Stretch">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock x:Name="IcoPainelAtu" Text="&#xE895;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/>
+                    <TextBlock x:Name="TxtPainelAtu" Text="Procurar atualização"/>
                   </StackPanel>
                 </Button>
               </StackPanel>
