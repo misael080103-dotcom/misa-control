@@ -1510,6 +1510,24 @@ $script:XamlTexto = Convert-XamlDinamico @'
           <StackPanel x:Name="PagRede" Visibility="Collapsed">
             <TextBlock Text="Rede e ping" Style="{StaticResource Titulo}"/>
             <TextBlock Text="Descubra se o problema é a internet, o Wi-Fi ou o PC." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnAcelerar" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Verificar" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                  <StackPanel>
+                    <TextBlock Text="Acelerar a internet" Style="{StaticResource Secao}"/>
+                    <TextBlock Text="Nenhum programa aumenta a velocidade do seu plano. O que dá para fazer é tirar o que segura a internet aqui dentro: VPN, Wi-Fi fraco, algo baixando por trás e ajustes do Windows. Diga a velocidade do seu plano para comparar." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                  <TextBlock Text="Meu plano:" Foreground="#8B93A1" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                  <TextBox x:Name="TxtPlano" Width="90" ToolTip="Velocidade de download do plano contratado, em Mbps (está no contrato ou no app da operadora)."/>
+                  <TextBlock Text="Mbps" Foreground="#8B93A1" FontSize="12.5" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                </StackPanel>
+                <TextBlock x:Name="TxtAcelStatus" Text="" Foreground="#8B93A1" FontSize="12" Margin="0,12,0,0" Visibility="Collapsed"/>
+                <StackPanel x:Name="AcelLista" Margin="0,8,0,0"/>
+              </StackPanel>
+            </Border>
             <Border Style="{StaticResource Card}" BorderBrush="#4A4232" Background="#1E1B14">
               <StackPanel>
                 <DockPanel>

@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.5",
+  "versao": "5.6.6",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "4F1B88440FC8F2178DCE06B0EDDBD587C9F43B488D7D2AF52B63C211B8250160",
-  "notas": "Raio-X ganhou o diagnóstico \"Energia e carregador\": mostra as quedas da tomada dos últimos 7 dias e quanto tempo levaram para voltar, a saúde da bateria e quanto o carregador está mandando, e diz se o problema é mau contato, carregador se desligando ou bateria gasta.",
-  "nome": "1.2.3 beta"
+  "sha256": "1B4209DAB7172791030F25198A3C9940FC44F0D41C9FF01D4F67F495FA4A777B",
+  "notas": "Rede e ping ganhou \"Acelerar a internet\": compara o teste de velocidade com o seu plano e mostra o que segura a internet (VPN, Wi-Fi fraco ou em 2,4 GHz, downloads escondidos), com correção de um clique para o Wi-Fi economizando energia na tomada e o ajuste automático do TCP. Inclui o diagnóstico de Energia e carregador no Raio-X.",
+  "nome": "1.2.4 beta"
 }
