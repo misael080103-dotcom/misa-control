@@ -1513,7 +1513,10 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <DockPanel>
-                  <Button x:Name="BtnAcelerar" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Verificar" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <Button x:Name="BtnAcelerar" Style="{StaticResource Btn}" Content="Verificar" Margin="0,0,8,0"/>
+                    <Button x:Name="BtnOtimRede" Style="{StaticResource BtnOuro}" Content="Otimizar conexão"/>
+                  </StackPanel>
                   <StackPanel>
                     <TextBlock Text="Acelerar a internet" Style="{StaticResource Secao}"/>
                     <TextBlock Text="Nenhum programa aumenta a velocidade do seu plano. O que dá para fazer é tirar o que segura a internet aqui dentro: VPN, Wi-Fi fraco, algo baixando por trás e ajustes do Windows. Diga a velocidade do seu plano para comparar." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
@@ -1524,6 +1527,10 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBox x:Name="TxtPlano" Width="90" ToolTip="Velocidade de download do plano contratado, em Mbps (está no contrato ou no app da operadora)."/>
                   <TextBlock Text="Mbps" Foreground="#8B93A1" FontSize="12.5" VerticalAlignment="Center" Margin="8,0,0,0"/>
                 </StackPanel>
+                <DockPanel x:Name="OtimRedeLinha" Margin="0,12,0,0" Visibility="Collapsed">
+                  <Button x:Name="BtnDesfazerRede" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Desfazer" VerticalAlignment="Top" Margin="16,0,0,0"/>
+                  <TextBlock x:Name="TxtOtimRede" Text="" FontSize="13" TextWrapping="Wrap" LineHeight="20"/>
+                </DockPanel>
                 <TextBlock x:Name="TxtAcelStatus" Text="" Foreground="#8B93A1" FontSize="12" Margin="0,12,0,0" Visibility="Collapsed"/>
                 <StackPanel x:Name="AcelLista" Margin="0,8,0,0"/>
               </StackPanel>

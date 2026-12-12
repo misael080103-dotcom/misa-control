@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.6'
+$script:Versao = '5.6.7'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.2.4'
+$script:VersaoNome = '1.2.5'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -3458,7 +3458,10 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <DockPanel>
-                  <Button x:Name="BtnAcelerar" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Verificar" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <Button x:Name="BtnAcelerar" Style="{StaticResource Btn}" Content="Verificar" Margin="0,0,8,0"/>
+                    <Button x:Name="BtnOtimRede" Style="{StaticResource BtnOuro}" Content="Otimizar conexão"/>
+                  </StackPanel>
                   <StackPanel>
                     <TextBlock Text="Acelerar a internet" Style="{StaticResource Secao}"/>
                     <TextBlock Text="Nenhum programa aumenta a velocidade do seu plano. O que dá para fazer é tirar o que segura a internet aqui dentro: VPN, Wi-Fi fraco, algo baixando por trás e ajustes do Windows. Diga a velocidade do seu plano para comparar." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
@@ -3469,6 +3472,10 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <TextBox x:Name="TxtPlano" Width="90" ToolTip="Velocidade de download do plano contratado, em Mbps (está no contrato ou no app da operadora)."/>
                   <TextBlock Text="Mbps" Foreground="#8B93A1" FontSize="12.5" VerticalAlignment="Center" Margin="8,0,0,0"/>
                 </StackPanel>
+                <DockPanel x:Name="OtimRedeLinha" Margin="0,12,0,0" Visibility="Collapsed">
+                  <Button x:Name="BtnDesfazerRede" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Desfazer" VerticalAlignment="Top" Margin="16,0,0,0"/>
+                  <TextBlock x:Name="TxtOtimRede" Text="" FontSize="13" TextWrapping="Wrap" LineHeight="20"/>
+                </DockPanel>
                 <TextBlock x:Name="TxtAcelStatus" Text="" Foreground="#8B93A1" FontSize="12" Margin="0,12,0,0" Visibility="Collapsed"/>
                 <StackPanel x:Name="AcelLista" Margin="0,8,0,0"/>
               </StackPanel>
@@ -14099,6 +14106,126 @@ function Show-Acelerar($r) {
 
 $p0 = [string](Get-Config 'plano_mbps' ''); if ($p0 -and $p0 -ne '0') { $script:UI.TxtPlano.Text = $p0 }
 $script:UI.BtnAcelerar.Add_Click({ Start-Acelerar })
+
+# ---------------- Otimizar conexão (um clique) ----------------
+# Ajustes da placa de rede pela palavra-chave do driver (não depende do idioma); só os que a placa tem
+# e só com valores que o próprio driver aceita. Os valores originais ficam guardados para desfazer.
+$script:AjustesPlaca = @(
+    @{ Chave = 'RoamingPreferredBandType'; Valor = '2'; Nome = 'Preferir a rede de 5 GHz'; Tipo = 'wifi' },
+    @{ Chave = 'RoamAggressiveness'; Valor = '0'; Nome = 'Sem caçar outra antena (roaming no mínimo)'; Tipo = 'wifi' },
+    @{ Chave = 'MIMOPowerSaveMode'; Valor = '3'; Nome = 'Todas as antenas ligadas (sem economia MIMO)'; Tipo = 'wifi' },
+    @{ Chave = '*EEE'; Valor = '0'; Nome = 'Sem "Ethernet verde" (economia do cabo)'; Tipo = 'cabo' },
+    @{ Chave = 'EEELinkAdvertisement'; Valor = '0'; Nome = 'Sem "Ethernet verde" (economia do cabo)'; Tipo = 'cabo' },
+    @{ Chave = 'GreenEthernet'; Valor = '0'; Nome = 'Sem "Ethernet verde" (economia do cabo)'; Tipo = 'cabo' }
+)
+$script:WorkOtimRede = {
+    param($a)
+    $r = @{ Feitos = @(); Orig = @(); Erro = $null }
+    try {
+        # 1) TCP automático
+        try { if ([string](Get-NetTCPSetting -SettingName Internet -ErrorAction Stop).AutoTuningLevelLocal -ne 'Normal') { & netsh.exe int tcp set global autotuninglevel=normal | Out-Null; $r.Feitos += 'Ajuste automático do TCP de volta ao normal (download sem limite)'; $r.Orig += @{ Tipo = 'tcp' } } } catch {}
+        # 2) Wi-Fi sem economia na tomada, em todos os planos de energia
+        try {
+            $planos = [regex]::Matches((powercfg /list | Out-String), '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})')
+            $mudou = $false
+            foreach ($p in $planos) {
+                $m = [regex]::Matches((powercfg /q $p.Value $a.Sub $a.Set 2>$null | Out-String), '0x([0-9a-fA-F]{8})')
+                if ($m.Count -ge 2) {
+                    $v = [Convert]::ToInt32($m[$m.Count - 2].Groups[1].Value, 16)
+                    if ($v -ne 0) { & powercfg.exe /setacvalueindex $p.Value $a.Sub $a.Set 0 2>$null | Out-Null; $r.Orig += @{ Tipo = 'energia'; Plano = $p.Value; Valor = $v }; $mudou = $true }
+                }
+            }
+            & powercfg.exe /setactive SCHEME_CURRENT | Out-Null
+            if ($mudou) { $r.Feitos += 'Wi-Fi em desempenho máximo na tomada (ping mais estável)' }
+        } catch {}
+        # 3) Ajustes da placa (Wi-Fi e cabo), um driver de cada vez
+        $placas = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' -and $_.InterfaceDescription -notmatch 'Bluetooth|Virtual|VPN' })
+        foreach ($pl in $placas) {
+            $ehWifi = ([string]$pl.PhysicalMediaType -match '802\.11|Native 802' -or $pl.InterfaceDescription -match 'Wi-?Fi|Wireless|WLAN|802\.11')
+            $props = @(Get-NetAdapterAdvancedProperty -Name $pl.Name -AllProperties -ErrorAction SilentlyContinue)
+            foreach ($aj in $a.Ajustes) {
+                if (($aj.Tipo -eq 'wifi') -ne $ehWifi) { continue }
+                $pr = $props | Where-Object { $_.RegistryKeyword -eq $aj.Chave } | Select-Object -First 1
+                if (-not $pr) { continue }
+                $atual = [string]@($pr.RegistryValue)[0]
+                if ($atual -eq $aj.Valor) { continue }
+                if ($pr.ValidRegistryValues -and (@($pr.ValidRegistryValues) -notcontains $aj.Valor)) { continue }
+                try {
+                    Set-NetAdapterAdvancedProperty -Name $pl.Name -RegistryKeyword $aj.Chave -RegistryValue $aj.Valor -NoRestart -ErrorAction Stop
+                    $r.Orig += @{ Tipo = 'placa'; Placa = $pl.Name; Chave = $aj.Chave; Valor = $atual }
+                    $r.Feitos += ($aj.Nome + ' (' + $pl.Name + ')')
+                    $r.Reiniciar += @($pl.Name)
+                } catch {}
+            }
+        }
+        foreach ($n in @($r.Reiniciar | Select-Object -Unique)) { try { Restart-NetAdapter -Name $n -Confirm:$false -ErrorAction Stop } catch {} }
+        # 4) Cache de DNS limpo
+        try { Clear-DnsClientCache -ErrorAction Stop; $r.Feitos += 'Cache de DNS limpo (sites que travavam para abrir)' } catch {}
+    } catch { $r.Erro = $_.Exception.Message }
+    return $r
+}
+
+function Start-OtimRede {
+    $o = $script:UI
+    if ($script:OtimRedeRodando) { return }
+    $script:OtimRedeRodando = $true; $o.BtnOtimRede.IsEnabled = $false; $o.BtnAcelerar.IsEnabled = $false
+    $o.TxtAcelStatus.Text = 'Otimizando a conexão. O Wi-Fi pode cair por alguns segundos e voltar sozinho...'; $o.TxtAcelStatus.Visibility = 'Visible'
+    Start-Async -Work $script:WorkOtimRede -Arg @{ Sub = $script:WifiSub; Set = $script:WifiSet; Ajustes = $script:AjustesPlaca } -Done {
+        param($r)
+        $script:OtimRedeRodando = $false
+        $o = $script:UI; $o.BtnOtimRede.IsEnabled = $true; $o.BtnAcelerar.IsEnabled = $true; $o.TxtAcelStatus.Visibility = 'Collapsed'
+        if (-not $r -or $r.Erro) { Show-Toast ('Não consegui otimizar: ' + $(if ($r) { $r.Erro } else { 'parou no meio' })) 'erro'; return }
+        $feitos = @($r.Feitos)
+        if (@($r.Orig).Count) {
+            # Guarda os originais (soma com os de antes, sem perder o primeiro valor de cada ajuste)
+            $ant = @(); try { $ant = @((Get-Config 'rede_orig' '[]') | ConvertFrom-Json) } catch {}
+            $tudo = @($ant) + @($r.Orig | ForEach-Object { [pscustomobject]$_ })
+            Set-Config 'rede_orig' (ConvertTo-Json @($tudo) -Compress -Depth 3)
+            [void](Add-Diario 'Rede' 'Otimizar conexão' 'Aplicado' 'padrão do Windows e do driver' (($feitos | Where-Object { $_ -notmatch 'DNS' }) -join '; ') 'ok' $null '')
+        }
+        $txt = $(if ($feitos.Count) { 'Pronto. O que foi feito:' + "`n• " + ($feitos -join "`n• ") } else { 'A sua conexão já estava com tudo no lugar: não havia nada para mudar.' })
+        $o.TxtOtimRede.Text = $txt; $o.TxtOtimRede.Foreground = Brush '#ECEEF2'
+        $o.BtnDesfazerRede.Visibility = $(if ((Get-Config 'rede_orig' '[]') -ne '[]') { 'Visible' } else { 'Collapsed' })
+        $o.OtimRedeLinha.Visibility = 'Visible'
+        Write-Log 'INFO' ('Otimizar conexão: ' + ($feitos -join ' | '))
+        Show-Toast 'Conexão otimizada.' 'sucesso'
+        Start-Acelerar
+    }
+}
+
+$script:WorkDesfazRede = {
+    param($a)
+    $placas = @()
+    foreach ($x in $a.Orig) {
+        try {
+            if ($x.Tipo -eq 'energia') { & powercfg.exe /setacvalueindex $x.Plano $a.Sub $a.Set $x.Valor 2>$null | Out-Null }
+            elseif ($x.Tipo -eq 'placa') { Set-NetAdapterAdvancedProperty -Name $x.Placa -RegistryKeyword $x.Chave -RegistryValue $x.Valor -NoRestart -ErrorAction Stop; $placas += $x.Placa }
+            # 'tcp': o normal é o padrão do Windows, não volta ao valor limitado
+        } catch {}
+    }
+    & powercfg.exe /setactive SCHEME_CURRENT | Out-Null
+    foreach ($n in @($placas | Select-Object -Unique)) { try { Restart-NetAdapter -Name $n -Confirm:$false -ErrorAction Stop } catch {} }
+    return $true
+}
+function Undo-OtimRede {
+    $orig = @(); try { $orig = @((Get-Config 'rede_orig' '[]') | ConvertFrom-Json) } catch {}
+    if (-not $orig.Count) { return }
+    $script:UI.BtnDesfazerRede.IsEnabled = $false
+    $script:UI.TxtOtimRede.Text = 'Desfazendo. O Wi-Fi pode cair por alguns segundos...'
+    $lista = @($orig | ForEach-Object { @{ Tipo = [string]$_.Tipo; Plano = [string]$_.Plano; Valor = [string]$_.Valor; Placa = [string]$_.Placa; Chave = [string]$_.Chave } })
+    Start-Async -Work $script:WorkDesfazRede -Arg @{ Orig = $lista; Sub = $script:WifiSub; Set = $script:WifiSet } -Done {
+        param($r)
+        Set-Config 'rede_orig' '[]'
+        [void](Add-Diario 'Rede' 'Otimizar conexão' 'Desfeito' 'otimizado' 'valores originais do driver' 'ok' $null '')
+        $script:UI.TxtOtimRede.Text = 'Desfeito: a placa de rede e o Wi-Fi voltaram aos valores de antes.'
+        $script:UI.BtnDesfazerRede.IsEnabled = $true; $script:UI.BtnDesfazerRede.Visibility = 'Collapsed'
+        Show-Toast 'Ajustes de rede desfeitos.' 'sucesso'
+    }
+}
+
+$script:UI.BtnOtimRede.Add_Click({ Start-OtimRede })
+$script:UI.BtnDesfazerRede.Add_Click({ Undo-OtimRede })
+if ((Get-Config 'rede_orig' '[]') -ne '[]') { $script:UI.OtimRedeLinha.Visibility = 'Visible'; $script:UI.TxtOtimRede.Text = 'A conexão está otimizada pelo Cloud Boost.' }
 Add-Etapa '07yf_acelerar'
 
 # ================================================================

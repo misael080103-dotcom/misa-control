@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.6",
+  "versao": "5.6.7",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "1B4209DAB7172791030F25198A3C9940FC44F0D41C9FF01D4F67F495FA4A777B",
-  "notas": "Rede e ping ganhou \"Acelerar a internet\": compara o teste de velocidade com o seu plano e mostra o que segura a internet (VPN, Wi-Fi fraco ou em 2,4 GHz, downloads escondidos), com correção de um clique para o Wi-Fi economizando energia na tomada e o ajuste automático do TCP. Inclui o diagnóstico de Energia e carregador no Raio-X.",
-  "nome": "1.2.4 beta"
+  "sha256": "B8F692740C5D74146CC19C5257CDD2031E89F8B8F225E36349AC4ADD115C028E",
+  "notas": "Botão \"Otimizar conexão\" em Rede e ping: num clique, TCP automático no normal, Wi-Fi sem economia na tomada, placa de Wi-Fi preferindo 5 GHz, sem caçar outra antena e com todas as antenas ligadas, cabo sem \"Ethernet verde\" e cache de DNS limpo. Só mexe no que a sua placa tem, e tem botão Desfazer.",
+  "nome": "1.2.5 beta"
 }
