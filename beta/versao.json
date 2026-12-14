@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.11",
+  "versao": "5.6.12",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "0AC5DDEAB1F8C220A7115797E31069CE9C78DEEFA6390D0081C401325B96D0BC",
-  "notas": "O botão Procurar atualização do Painel gira enquanto procura. Inclui o botão no Painel, o pacote de otimização da abertura, a página Input lag, Otimizar conexão e Energia e carregador.",
-  "nome": "1.2.9 beta"
+  "sha256": "7D623D544B553381C00F2675719899EF2BD006D5EE8CE1297A95A52E853DCED3",
+  "notas": "Raio-X mais esperto: acha programa escondido iniciando com o Windows, entrada do Windows alterada, programas e tarefas rodando de pasta temporária, o Explorer travando (com a parte que falhou), janelas de erro e serviços quebrados, com correção de um clique e desfazer. Novos botões Relatório (arquivo para o suporte na Área de Trabalho) e PowerShell de administrador. Inclui tudo das betas 1.2.3 a 1.2.9.",
+  "nome": "1.3 beta"
 }

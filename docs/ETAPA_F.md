@@ -135,3 +135,10 @@ Medido no PC do Misael (11/12, 6 aberturas): janela em ~3,8 s; partes lentas 01b
 - DLL nativa com nome pelo SHA-256 do código C#: só recompila quando o código muda, não a cada versão (a primeira abertura depois de atualizar ficava segundos mais lenta). DLLs antigas apagadas depois de abrir.
 - Medição detalhada do 01_core (core_wpf, core_antes_nativo, core_nativo) para o próximo pacote.
 - Não testado no Windows.
+
+## 1.3 beta (interno 5.6.12): Raio-X de itens escondidos e quebrados
+
+- 07n_raiox: Load/Run (HKCU e HKLM), Winlogon Shell/Userinit (e Shell na conta), Run/RunOnce e tarefas agendadas apontando para pasta temporária, eventos 1000/1002 do explorer.exe com o módulo que falhou, Application Popup (26), Service Control Manager (7000/7009/7023/7031/7034) e serviços automáticos apontando para executável que não existe.
+- 07za_diagnostico (novo): desativar item escondido e corrigir Winlogon com confirmação e desfazer (tipo reg do diário); relatório em texto na Área de Trabalho; PowerShell de administrador depois de aviso.
+- tools/parse_check.ps1: sintaxe conferida com o analisador oficial do PowerShell 7.4.6 (baixado do GitHub), recusando recursos só do PS7. 0 problemas.
+- Não testado no Windows.

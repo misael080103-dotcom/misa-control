@@ -1390,7 +1390,15 @@ $script:XamlTexto = Convert-XamlDinamico @'
                     <TextBlock x:Name="RxTitulo" Text="Pronto para examinar o seu PC" FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0"/>
                     <TextBlock x:Name="RxResumo" Text="Deixe os programas que você usa abertos, como no dia a dia, para a medição ser real." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                   </StackPanel>
-                  <Button x:Name="BtnRaioX" Grid.Column="2" Style="{StaticResource BtnOuro}" Content="Fazer o Raio-X" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <Button x:Name="BtnRxRelatorio" Style="{StaticResource Btn}" Margin="0,0,8,0" ToolTip="Gera um arquivo de texto na Área de Trabalho com tudo o que o suporte precisa ver.">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE9F9;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/><TextBlock Text="Relatório"/></StackPanel>
+                    </Button>
+                    <Button x:Name="BtnRxPowerShell" Style="{StaticResource Btn}" Margin="0,0,8,0" ToolTip="Abre o PowerShell como administrador, para quando o suporte pedir um comando.">
+                      <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE756;" FontFamily="{StaticResource Icones}" Margin="0,1,8,0"/><TextBlock Text="PowerShell"/></StackPanel>
+                    </Button>
+                    <Button x:Name="BtnRaioX" Style="{StaticResource BtnOuro}" Content="Fazer o Raio-X"/>
+                  </StackPanel>
                 </Grid>
                 <Grid x:Name="RxBarraLinha" Visibility="Collapsed" Margin="82,14,0,0">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

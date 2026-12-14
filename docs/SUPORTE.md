@@ -101,3 +101,16 @@ Acrescentar um caso novo sempre que aparecer.
   - Bateria abaixo de 50% da capacidade original: gasta (não causa a troca, mas a carga cai rápido).
   - Descartados cabo, carregador e bateria: circuito de carga da placa (assistência).
 - **Primeiro caso:** notebook do Misael (ASUS VivoBook X513EA), 11/12/2026.
+
+## 14. Erro no Explorer (barra de tarefas, menu Iniciar ou pastas travando, fechando ou com janela de erro)
+
+- **O cliente vê:** a barra de tarefas some e volta, as pastas fecham sozinhas, aparece janela de erro ao entrar no Windows, ou a área de trabalho fica preta por um tempo.
+- **Causas comuns:**
+  - programa escondido na chave antiga `Load`/`Run` do registro (`HKCU` ou `HKLM\Software\Microsoft\Windows NT\CurrentVersion\Windows`), que não aparece na Inicialização;
+  - entrada do Windows alterada (`Winlogon` com `Shell` diferente de `explorer.exe` ou `Userinit` com algo a mais);
+  - programa ou tarefa agendada rodando de pasta temporária;
+  - extensão de outro programa que se encaixa no Explorer (o "módulo que falhou" no evento 1000 aponta qual);
+  - serviços quebrados (sobra de programa desinstalado).
+- **Diagnóstico no app (1.3):** Raio-X do PC. Os achados novos aparecem com botão: "Desativar" (item escondido) e "Voltar ao normal" (Winlogon), ambos com confirmação e desfazer na Restauração. O Explorer travando mostra a parte que falhou.
+- **Para o suporte:** botão **Relatório** no Raio-X gera um arquivo na Área de Trabalho com os travamentos do Explorer, janelas de erro, serviços com falha, tudo o que abre com o Windows e o fim do registro do app. Botão **PowerShell** abre o PowerShell de administrador (com aviso) para comandos que o suporte pedir.
+- **Primeiro caso:** PC do Misael, dezembro de 2026. Detalhes do erro original a completar.

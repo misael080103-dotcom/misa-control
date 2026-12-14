@@ -269,6 +269,80 @@ $script:WorkRaioX = {
             if ($grupo.Count -and $grupo[0].Count -ge 4) { Add-Item 'atencao' ('"' + $grupo[0].Name + '" fechou sozinho ' + $grupo[0].Count + ' vezes') 'Programa que trava toda hora pode estar desatualizado ou com instalação corrompida. Atualize ou reinstale.' }
         } catch {}
 
+        # ---------- 10b. Coisas escondidas e quebradas (o que costuma derrubar o Explorer) ----------
+        $S.Pct = 95; $S.Fase = 'Procurando itens escondidos e serviços quebrados...'
+        # Load/Run da chave antiga do Windows: quase nenhum programa legítimo usa; vírus usam para se esconder
+        foreach ($raiz in @('HKCU:', 'HKLM:')) {
+            $ch = $raiz + '\Software\Microsoft\Windows NT\CurrentVersion\Windows'
+            foreach ($nome in @('Load', 'Run')) {
+                try {
+                    $v = [string](Get-ItemProperty -LiteralPath $ch -Name $nome -ErrorAction Stop).$nome
+                    if ($v.Trim()) { Add-Item 'grave' ('Programa escondido iniciando com o Windows: ' + $v.Trim()) ('Ele está na chave "' + $nome + '" do registro, um lugar antigo que quase nenhum programa legítimo usa e que não aparece na Inicialização. Pode causar erros no Explorer. Dá para desativar com "desfazer".') 'ocultoload' 'Desativar' ($ch + '|' + $nome) }
+                } catch {}
+            }
+        }
+        # Winlogon: o que o Windows abre ao entrar na conta (tem que ser o Explorer e o userinit)
+        $wl = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+        try {
+            $wk = Get-ItemProperty -LiteralPath $wl -ErrorAction Stop
+            $sh = ([string]$wk.Shell).Trim()
+            if ($sh -and $sh -notmatch '^(explorer\.exe|C:\\Windows\\explorer\.exe)$') { Add-Item 'grave' ('A entrada do Windows abre outro programa junto: ' + $sh) 'O normal é só "explorer.exe". Programa extra aqui roda antes de tudo e pode travar a barra de tarefas e as pastas.' 'winlogon' 'Voltar ao normal' ($wl + '|Shell') }
+            $ui = ([string]$wk.Userinit).Trim()
+            if ($ui -and $ui -notmatch '^C:\\Windows\\system32\\userinit\.exe,?$') { Add-Item 'grave' ('A entrada do Windows foi alterada: ' + $ui) 'O normal é só o userinit.exe do Windows. Qualquer coisa a mais roda ao entrar na conta.' 'winlogon' 'Voltar ao normal' ($wl + '|Userinit') }
+        } catch {}
+        try {
+            $shu = [string](Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name Shell -ErrorAction Stop).Shell
+            if ($shu.Trim() -and $shu.Trim() -notmatch '^explorer\.exe$') { Add-Item 'grave' ('A sua conta abre outro programa no lugar do Explorer: ' + $shu.Trim()) 'Isso costuma deixar a área de trabalho e a barra de tarefas com erro.' 'winlogon' 'Voltar ao normal' ('HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Winlogon|Shell') }
+        } catch {}
+        # Programas e tarefas que rodam de pasta temporária
+        $temp = '\\AppData\\Local\\Temp\\|\\Windows\\Temp\\|\\Temp\\'
+        foreach ($rk in @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce')) {
+            try {
+                $it = Get-ItemProperty -LiteralPath $rk -ErrorAction Stop
+                foreach ($pp in $it.PSObject.Properties) {
+                    if ($pp.Name -like 'PS*') { continue }
+                    if ([string]$pp.Value -match $temp) { Add-Item 'atencao' ('"' + $pp.Name + '" inicia com o Windows a partir de uma pasta temporária') ('Programa de verdade não roda de pasta temporária: costuma ser sobra de instalador ou algo indesejado. Caminho: ' + [string]$pp.Value) 'startup' 'Abrir a Inicialização' }
+                }
+            } catch {}
+        }
+        try {
+            $tarefas = @(Get-ScheduledTask -ErrorAction Stop | Where-Object { $_.State -ne 'Disabled' -and (@($_.Actions | ForEach-Object { [string]$_.Execute + ' ' + [string]$_.Arguments }) -join ' ') -match $temp })
+            foreach ($tk in @($tarefas | Select-Object -First 3)) { Add-Item 'atencao' ('Tarefa agendada roda de pasta temporária: ' + $tk.TaskName) ('Fica em ' + $tk.TaskPath + '. Tarefa legítima não costuma rodar de pasta temporária. Confira no Agendador de Tarefas e desative se não reconhecer.') 'tarefas' 'Abrir o Agendador' }
+        } catch {}
+        # O Explorer travando e janelas de erro
+        try {
+            $exp = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Id = 1000, 1002; StartTime = $desde } -MaxEvents 400 -ErrorAction Stop | Where-Object { [string]$_.Properties[0].Value -eq 'explorer.exe' })
+            if ($exp.Count -ge 2) {
+                $mods = @($exp | Where-Object { $_.Id -eq 1000 } | ForEach-Object { [string]$_.Properties[3].Value } | Where-Object { $_ } | Group-Object | Sort-Object Count -Descending | Select-Object -First 2 | ForEach-Object { $_.Name + ' (' + $_.Count + 'x)' })
+                $txt = 'A barra de tarefas, o menu Iniciar e as pastas dependem dele.'
+                if ($mods.Count) { $txt += ' Parte que falhou: ' + ($mods -join ', ') + '. Se não for um arquivo do Windows (como ntdll.dll ou windows.storage.dll), é de algum programa instalado que se encaixa no Explorer.' }
+                Add-Item $(if ($exp.Count -ge 5) { 'grave' } else { 'atencao' }) ('O Explorer travou ou fechou ' + $exp.Count + ' vezes em 2 semanas') $txt 'relatorio' 'Gerar relatório'
+            }
+        } catch {}
+        try {
+            $pop = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Application Popup'; Id = 26; StartTime = $desde } -MaxEvents 100 -ErrorAction Stop)
+            if ($pop.Count -ge 3) {
+                $ex = ([string]$pop[0].Message -replace '\s+', ' '); if ($ex.Length -gt 140) { $ex = $ex.Substring(0, 140) + '...' }
+                Add-Item 'atencao' ([string]$pop.Count + ' janelas de erro do Windows em 2 semanas') ('A mais recente: ' + $ex) 'relatorio' 'Gerar relatório'
+            }
+        } catch {}
+        # Serviços quebrados: falham ao iniciar, caem sozinhos ou apontam para um programa que não existe mais
+        try {
+            $sc = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; Id = 7000, 7009, 7023, 7031, 7034; StartTime = $desde } -MaxEvents 300 -ErrorAction Stop)
+            $gs = @($sc | ForEach-Object { [string]$_.Properties[0].Value } | Where-Object { $_ } | Group-Object | Sort-Object Count -Descending | Where-Object { $_.Count -ge 3 } | Select-Object -First 3)
+            if ($gs.Count) { Add-Item 'atencao' ('Serviço falhando sem parar: ' + (($gs | ForEach-Object { $_.Name + ' (' + $_.Count + 'x)' }) -join ', ')) 'Serviço que não consegue iniciar ou cai sozinho deixa o Windows tentando de novo e de novo. Costuma ser sobra de programa desinstalado ou driver com problema.' 'servicos' 'Abrir Serviços' }
+        } catch {}
+        try {
+            $orf = @(Get-CimInstance Win32_Service -Filter "StartMode='Auto'" -ErrorAction Stop | Where-Object {
+                $c = [string]$_.PathName
+                if (-not $c -or $c -match 'svchost\.exe|\\system32\\|\\SysWOW64\\') { return $false }
+                $arq = $(if ($c.StartsWith('"')) { $c.Split('"')[1] } else { ($c -split '\s+-|\s+/')[0].Trim() })
+                $arq = [Environment]::ExpandEnvironmentVariables($arq)
+                $arq -and -not (Test-Path -LiteralPath $arq)
+            })
+            if ($orf.Count) { Add-Item 'atencao' ('Serviço apontando para programa que não existe mais: ' + (($orf | Select-Object -First 3 | ForEach-Object { $_.DisplayName }) -join ', ')) 'Sobra de programa desinstalado: o Windows tenta abrir esse serviço a cada inicialização e falha.' 'servicos' 'Abrir Serviços' }
+        } catch {}
+
         # ---------- 11. Visual e uso ----------
         $S.Pct = 97; $S.Fase = 'Finalizando...'
         $uptime = ((Get-Date) - $os.LastBootUpTime).TotalDays
@@ -436,6 +510,11 @@ function Invoke-AcaoRaioX($Botao) {
         'ram'      { Start-LimparRam $true $false; $Botao.IsEnabled = $false; $Botao.Content = 'Memória liberada' }
         'apps'     { try { Start-Process 'ms-settings:appsfeatures' } catch {} }
         'defender' { try { Start-Process 'windowsdefender:' } catch {} }
+        'ocultoload' { Disable-ItemOculto $Botao }
+        'winlogon' { Repair-Winlogon $Botao }
+        'servicos' { try { Start-Process 'services.msc' } catch {} }
+        'tarefas'  { try { Start-Process 'taskschd.msc' } catch {} }
+        'relatorio' { New-RelatorioDiagnostico }
         'visual'   {
             $tw = $script:Tweaks | Where-Object { $_.Id -eq 'visual_leve' } | Select-Object -First 1
             if ($tw) {
