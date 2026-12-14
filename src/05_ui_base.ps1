@@ -237,7 +237,7 @@ $script:CoresGanho = @{
 $script:Paginas = [ordered]@{
     NavPainel = 'PagPainel'; NavPC = 'PagPC'; NavMonitor = 'PagMonitor'; NavTweaks = 'PagTweaks'
     NavStartup = 'PagStartup'; NavBloat = 'PagBloat'; NavPrio = 'PagPrio'; NavLimpeza = 'PagLimpeza'
-    NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
+    NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavReparo = 'PagReparo'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
     NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavInputLag = 'PagInputLag'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'; NavBench = 'PagBench'; NavHistDes = 'PagHistDes'
     NavDrivers = 'PagDrivers'; NavRaioX = 'PagRaioX'; NavIA = 'PagIA'
 }
@@ -359,6 +359,7 @@ function Invoke-CarregarPagina {
         'PagRaioX'      { if ($primeira) { Initialize-RaioX } }
         'PagDrivers'    { if ($primeira) { Load-Drivers } else { Update-DrvSemanal } }
         'PagInstalar'   { if ($primeira) { Render-Catalogo } }
+        'PagReparo'     { Show-Reparo }
         'PagRede'       { Load-Dns }
         'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {} }
         'PagRestaurar'  { Load-Historico }
@@ -951,6 +952,28 @@ function Draw-Graf($poly, $lista) {
     }
     $poly.Points = $pts
 }
+# Quanto o próprio Cloud Boost gasta (memória e processador), medido no processo dele
+$script:ConsumoAnt = $null
+function Update-ConsumoApp {
+    $pr = [Diagnostics.Process]::GetCurrentProcess()
+    $agora = [DateTime]::UtcNow; $cpuT = $pr.TotalProcessorTime.TotalMilliseconds
+    $cpu = $null
+    if ($script:ConsumoAnt) {
+        $dt = ($agora - $script:ConsumoAnt.T).TotalMilliseconds
+        if ($dt -gt 0) { $cpu = [math]::Max(0, 100 * ($cpuT - $script:ConsumoAnt.C) / $dt / [Environment]::ProcessorCount) }
+    }
+    $script:ConsumoAnt = @{ T = $agora; C = $cpuT }
+    $mb = [math]::Round($pr.WorkingSet64 / 1MB)
+    $script:ConsumoApp = @{ Mb = $mb; Cpu = $cpu }
+    # Registro de meia em meia hora, para conferir que o app não pesa
+    if (-not $script:ConsumoLogEm -or ($agora - $script:ConsumoLogEm).TotalMinutes -ge 30) {
+        $script:ConsumoLogEm = $agora
+        if ($null -ne $cpu) { Write-Log 'INFO' ('Consumo do Cloud Boost: {0} MB de RAM, {1:0.0}% do processador ({2})' -f $mb, $cpu, $(if ($script:W.IsVisible -and $script:W.WindowState -ne 'Minimized') { 'aberto' } else { 'na bandeja' })) }
+    }
+    if ($script:PaginaAtual -eq 'PagMonitor' -and $null -ne $cpu) {
+        $script:UI.TxtConsumoApp.Text = ('O próprio Cloud Boost está usando {0} MB de memória e {1:0.0}% do processador. Escondido na bandeja, ele para as animações e devolve a memória ao Windows.' -f $mb, $cpu)
+    }
+}
 function Format-Taxa([double]$b) { return ((Format-Bytes $b) + '/s') }
 
 $script:TimerUI = New-Object Windows.Threading.DispatcherTimer
@@ -973,6 +996,7 @@ $script:TimerUI.Add_Tick({
     try { Add-AmostraModo $s } catch {}
     try { Add-AmostraHist $s } catch {}
     try { Test-TempAlta $s.Temp } catch {}
+    try { Update-ConsumoApp } catch {}
     if (-not $s.Ativo) { return }
     Push-Hist $script:Hist.Cpu $s.Cpu; Push-Hist $script:Hist.Ram $ramPct
     if ($null -ne $s.Gpu) { Push-Hist $script:Hist.Gpu $s.Gpu }

@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.12'
+$script:Versao = '5.6.13'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.3'
+$script:VersaoNome = '1.3.1'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -2523,6 +2523,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavManut" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Manutenção"/>
             <RadioButton x:Name="NavDrivers" Style="{StaticResource Nav}" Tag="&#xE964;" Content="Drivers"/>
             <RadioButton x:Name="NavInstalar" Style="{StaticResource Nav}" Tag="&#xE896;" Content="Instalar programas"/>
+            <RadioButton x:Name="NavReparo" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Reparo do Windows"/>
             <RadioButton x:Name="NavBench" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Benchmark"/>
             <RadioButton x:Name="NavHistDes" Style="{StaticResource Nav}" Tag="&#xE9D2;" Content="Histórico de desempenho"/>
             <RadioButton x:Name="NavVelocidade" Style="{StaticResource Nav}" Tag="&#xEC4A;" Content="Teste de velocidade"/>
@@ -3074,6 +3075,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <TextBlock Text="Quem está usando mais processador agora" Style="{StaticResource Secao}" Margin="0,0,0,12"/>
+                <TextBlock x:Name="TxtConsumoApp" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,10"/>
                 <StackPanel x:Name="MonProcs"/>
               </StackPanel>
             </Border>
@@ -3459,6 +3461,48 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </DockPanel>
                 <StackPanel x:Name="DrvLista"/>
               </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="PagReparo" Visibility="Collapsed">
+            <TextBlock Text="Reparo do Windows" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Jogo ou programa reclamando que falta um arquivo? Tudo aqui vem direto da Microsoft, pelo instalador oficial do Windows. Nunca baixe DLL avulsa de site: é um jeito comum de pegar vírus." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Falta um arquivo .dll?" Style="{StaticResource Secao}"/>
+                <TextBlock Text="Digite o nome que apareceu no erro. O Cloud Boost descobre de qual pacote oficial ele faz parte e instala." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <DockPanel>
+                  <Button x:Name="BtnDll" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Resolver" Margin="10,0,0,0"/>
+                  <TextBox x:Name="TxtDll" Padding="12,8,12,8" FontSize="13.5" VerticalContentAlignment="Center" ToolTip="Exemplos: MSVCP140.dll, VCRUNTIME140_1.dll, d3dx9_43.dll, XINPUT1_3.dll, MSVCR100.dll"/>
+                </DockPanel>
+                <TextBlock x:Name="TxtDllRes" Text="" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnRepTudo" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Instalar tudo que falta" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="Collapsed"/>
+                  <StackPanel>
+                    <TextBlock Text="Pacotes que jogos e programas precisam" Style="{StaticResource Secao}"/>
+                    <TextBlock x:Name="TxtRepResumo" Text="Conferindo o que está instalado..." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Grid x:Name="RepBarraLinha" Visibility="Collapsed" Margin="0,14,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <ProgressBar x:Name="RepBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
+                  <TextBlock x:Name="RepFase" Grid.Column="1" Text="" MinWidth="220" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </Grid>
+                <StackPanel x:Name="RepLista" Margin="0,8,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <DockPanel>
+                <Button x:Name="BtnRepManut" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Abrir a Manutenção" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                <StackPanel>
+                  <TextBlock Text="Arquivos do próprio Windows corrompidos" Style="{StaticResource Secao}"/>
+                  <TextBlock Text="Se o erro é de um arquivo do Windows (e não de um jogo ou programa), o reparo oficial confere todos e baixa os originais da Microsoft. Fica na Manutenção: Reparar o Windows (DISM e SFC)." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+              </DockPanel>
             </Border>
           </StackPanel>
 
@@ -4614,7 +4658,7 @@ $script:CoresGanho = @{
 $script:Paginas = [ordered]@{
     NavPainel = 'PagPainel'; NavPC = 'PagPC'; NavMonitor = 'PagMonitor'; NavTweaks = 'PagTweaks'
     NavStartup = 'PagStartup'; NavBloat = 'PagBloat'; NavPrio = 'PagPrio'; NavLimpeza = 'PagLimpeza'
-    NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
+    NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavReparo = 'PagReparo'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
     NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavInputLag = 'PagInputLag'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'; NavBench = 'PagBench'; NavHistDes = 'PagHistDes'
     NavDrivers = 'PagDrivers'; NavRaioX = 'PagRaioX'; NavIA = 'PagIA'
 }
@@ -4736,6 +4780,7 @@ function Invoke-CarregarPagina {
         'PagRaioX'      { if ($primeira) { Initialize-RaioX } }
         'PagDrivers'    { if ($primeira) { Load-Drivers } else { Update-DrvSemanal } }
         'PagInstalar'   { if ($primeira) { Render-Catalogo } }
+        'PagReparo'     { Show-Reparo }
         'PagRede'       { Load-Dns }
         'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {} }
         'PagRestaurar'  { Load-Historico }
@@ -5328,6 +5373,28 @@ function Draw-Graf($poly, $lista) {
     }
     $poly.Points = $pts
 }
+# Quanto o próprio Cloud Boost gasta (memória e processador), medido no processo dele
+$script:ConsumoAnt = $null
+function Update-ConsumoApp {
+    $pr = [Diagnostics.Process]::GetCurrentProcess()
+    $agora = [DateTime]::UtcNow; $cpuT = $pr.TotalProcessorTime.TotalMilliseconds
+    $cpu = $null
+    if ($script:ConsumoAnt) {
+        $dt = ($agora - $script:ConsumoAnt.T).TotalMilliseconds
+        if ($dt -gt 0) { $cpu = [math]::Max(0, 100 * ($cpuT - $script:ConsumoAnt.C) / $dt / [Environment]::ProcessorCount) }
+    }
+    $script:ConsumoAnt = @{ T = $agora; C = $cpuT }
+    $mb = [math]::Round($pr.WorkingSet64 / 1MB)
+    $script:ConsumoApp = @{ Mb = $mb; Cpu = $cpu }
+    # Registro de meia em meia hora, para conferir que o app não pesa
+    if (-not $script:ConsumoLogEm -or ($agora - $script:ConsumoLogEm).TotalMinutes -ge 30) {
+        $script:ConsumoLogEm = $agora
+        if ($null -ne $cpu) { Write-Log 'INFO' ('Consumo do Cloud Boost: {0} MB de RAM, {1:0.0}% do processador ({2})' -f $mb, $cpu, $(if ($script:W.IsVisible -and $script:W.WindowState -ne 'Minimized') { 'aberto' } else { 'na bandeja' })) }
+    }
+    if ($script:PaginaAtual -eq 'PagMonitor' -and $null -ne $cpu) {
+        $script:UI.TxtConsumoApp.Text = ('O próprio Cloud Boost está usando {0} MB de memória e {1:0.0}% do processador. Escondido na bandeja, ele para as animações e devolve a memória ao Windows.' -f $mb, $cpu)
+    }
+}
 function Format-Taxa([double]$b) { return ((Format-Bytes $b) + '/s') }
 
 $script:TimerUI = New-Object Windows.Threading.DispatcherTimer
@@ -5350,6 +5417,7 @@ $script:TimerUI.Add_Tick({
     try { Add-AmostraModo $s } catch {}
     try { Add-AmostraHist $s } catch {}
     try { Test-TempAlta $s.Temp } catch {}
+    try { Update-ConsumoApp } catch {}
     if (-not $s.Ativo) { return }
     Push-Hist $script:Hist.Cpu $s.Cpu; Push-Hist $script:Hist.Ram $ramPct
     if ($null -ne $s.Gpu) { Push-Hist $script:Hist.Gpu $s.Gpu }
@@ -10212,11 +10280,12 @@ function Show-JanelaPrincipal {
 function Hide-ParaBandeja([bool]$Silencioso = $false) {
     $script:W.Hide()
     Set-PausaVisual $true
-    $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(3000)
+    $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(5000)
     if (-not $Silencioso -and (Get-Config 'bandeja_avisou' '0') -ne '1') {
         Set-Config 'bandeja_avisou' '1'
         try { $script:IconeBandeja.ShowBalloonTip(5000, 'O Cloud Boost continua aqui', 'Ele segue cuidando do PC em segundo plano (memória, jogos e ganhos). Para abrir: clique no ícone. Para sair: botão direito > Sair.', [System.Windows.Forms.ToolTipIcon]::Info) } catch {}
     }
+    $script:TimerAlivio.Interval = [TimeSpan]::FromSeconds(8)
     $script:TimerAlivio.Stop(); $script:TimerAlivio.Start()
 }
 function Stop-MisaControl {
@@ -12130,6 +12199,11 @@ function Get-RespostaAssistente([string]$Pergunta) {
         }
         if ($pc.DiscoInfo -match 'NVMe') { $r.Acoes += @{ T = 'Buscar SSD NVMe compatível'; A = { Open-Busca 'SSD NVMe M.2 2280 1TB' } } }
         $r.Acoes += @{ T = 'Ver as peças do PC'; A = { Open-Pagina 'NavPC' } }
+        return $r
+    }
+    if (& $tem @('.dll', ' dll', 'falta arquivo', 'faltando arquivo', 'arquivo faltando', 'visual c', 'directx', 'vcruntime', 'msvcp')) {
+        $r.Texto = 'Quando um jogo ou programa diz que falta um arquivo .dll, quase sempre é um pacote da Microsoft (Visual C++, DirectX ou .NET). No Reparo do Windows você digita o nome do arquivo e o Cloud Boost instala o pacote certo, direto da Microsoft. Não baixe DLL avulsa de site: é um jeito comum de pegar vírus.'
+        $r.Acoes += @{ T = 'Abrir o Reparo do Windows'; A = { Open-Pagina 'NavReparo' } }
         return $r
     }
     if (& $tem @('lento', 'lerdo', 'travand', 'trava', 'devagar', 'demora', 'pesado')) {
@@ -14778,6 +14852,170 @@ $script:UI.BtnRxPowerShell.Add_Click({ Open-PowerShellAdmin })
 Add-Etapa '07za_diagnostico'
 
 # ================================================================
+#  REPARO DO WINDOWS
+#  Arquivo faltando (DLL) -> descobre o pacote oficial da Microsoft e instala pelo winget.
+#  Lista os pacotes que jogos e programas precisam (Visual C++, DirectX, .NET) e o que falta.
+#  Nada vem de site de DLL: tudo pelo instalador oficial do Windows.
+# ================================================================
+# Cada pacote: como saber se está instalado (nome no Painel de Controle, arquivo ou chave) e o id no winget
+$script:PacotesReparo = @(
+    @{ Id = 'Microsoft.VCRedist.2015+.x64'; Nome = 'Visual C++ 2015 a 2022 (64 bits)'; Nomes = 'Visual C\+\+ 20(15|17|19|22).*(x64|Redistributable \(x64\))'; Uso = 'A maioria dos jogos e programas atuais' },
+    @{ Id = 'Microsoft.VCRedist.2015+.x86'; Nome = 'Visual C++ 2015 a 2022 (32 bits)'; Nomes = 'Visual C\+\+ 20(15|17|19|22).*(x86|Redistributable \(x86\))'; Uso = 'Jogos e programas de 32 bits' },
+    @{ Id = 'Microsoft.VCRedist.2013.x64'; Nome = 'Visual C++ 2013 (64 bits)'; Nomes = 'Visual C\+\+ 2013.*x64'; Uso = 'Jogos de 2013 a 2016' },
+    @{ Id = 'Microsoft.VCRedist.2013.x86'; Nome = 'Visual C++ 2013 (32 bits)'; Nomes = 'Visual C\+\+ 2013.*x86'; Uso = 'Jogos de 2013 a 2016' },
+    @{ Id = 'Microsoft.VCRedist.2012.x64'; Nome = 'Visual C++ 2012 (64 bits)'; Nomes = 'Visual C\+\+ 2012.*x64'; Uso = 'Programas de 2012 a 2015' },
+    @{ Id = 'Microsoft.VCRedist.2012.x86'; Nome = 'Visual C++ 2012 (32 bits)'; Nomes = 'Visual C\+\+ 2012.*x86'; Uso = 'Programas de 2012 a 2015' },
+    @{ Id = 'Microsoft.VCRedist.2010.x64'; Nome = 'Visual C++ 2010 (64 bits)'; Nomes = 'Visual C\+\+ 2010.*x64'; Uso = 'Jogos e programas mais antigos' },
+    @{ Id = 'Microsoft.VCRedist.2010.x86'; Nome = 'Visual C++ 2010 (32 bits)'; Nomes = 'Visual C\+\+ 2010.*x86'; Uso = 'Jogos e programas mais antigos' },
+    @{ Id = 'Microsoft.VCRedist.2008.x64'; Nome = 'Visual C++ 2008 (64 bits)'; Nomes = 'Visual C\+\+ 2008.*x64'; Uso = 'Programas antigos' },
+    @{ Id = 'Microsoft.VCRedist.2008.x86'; Nome = 'Visual C++ 2008 (32 bits)'; Nomes = 'Visual C\+\+ 2008.*x86'; Uso = 'Programas antigos' },
+    @{ Id = 'Microsoft.VCRedist.2005.x64'; Nome = 'Visual C++ 2005 (64 bits)'; Nomes = 'Visual C\+\+ 2005.*(x64)'; Uso = 'Programas bem antigos' },
+    @{ Id = 'Microsoft.VCRedist.2005.x86'; Nome = 'Visual C++ 2005 (32 bits)'; Nomes = 'Visual C\+\+ 2005 Redistributable($| \(x86\))'; Uso = 'Programas bem antigos' },
+    @{ Id = 'Microsoft.DirectX'; Nome = 'DirectX (bibliotecas extras de jogos)'; Arquivo = 'd3dx9_43.dll'; Uso = 'Jogos que pedem d3dx9, xinput1_3, d3dcompiler_43' },
+    @{ Id = 'Microsoft.DotNet.DesktopRuntime.8'; Nome = '.NET Desktop 8'; Nomes = 'Windows Desktop Runtime - 8\.'; Uso = 'Programas novos feitos em .NET' },
+    @{ Id = 'NetFx3'; Nome = '.NET Framework 3.5'; Chave = $true; Uso = 'Programas e jogos antigos (vem do Windows Update)' }
+)
+# Arquivo que aparece no erro -> pacote que o traz
+$script:DllPacote = [ordered]@{
+    '^(msvcp140|vcruntime140|vcruntime140_1|msvcp140_1|msvcp140_2|concrt140|vccorlib140|ucrtbase|api-ms-win-crt-.*)\.dll$' = @('Microsoft.VCRedist.2015+.x64', 'Microsoft.VCRedist.2015+.x86')
+    '^(msvcp120|msvcr120|vccorlib120)\.dll$' = @('Microsoft.VCRedist.2013.x64', 'Microsoft.VCRedist.2013.x86')
+    '^(msvcp110|msvcr110|vccorlib110)\.dll$' = @('Microsoft.VCRedist.2012.x64', 'Microsoft.VCRedist.2012.x86')
+    '^(msvcp100|msvcr100)\.dll$' = @('Microsoft.VCRedist.2010.x64', 'Microsoft.VCRedist.2010.x86')
+    '^(msvcp90|msvcr90)\.dll$' = @('Microsoft.VCRedist.2008.x64', 'Microsoft.VCRedist.2008.x86')
+    '^(msvcp80|msvcr80)\.dll$' = @('Microsoft.VCRedist.2005.x64', 'Microsoft.VCRedist.2005.x86')
+    '^(d3dx9_\d+|d3dx10_\d+|d3dx11_\d+|xinput1_[123]|xaudio2_[0-7]|x3daudio1_\d|d3dcompiler_(3\d|4[0-3])|xactengine.*)\.dll$' = @('Microsoft.DirectX')
+    '^(mscoree|mscorlib)\.dll$' = @('NetFx3')
+}
+
+$script:WorkReparoEstado = {
+    param($a)
+    $nomes = @()
+    foreach ($rk in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
+        try { $nomes += @(Get-ItemProperty -Path $rk -ErrorAction SilentlyContinue | ForEach-Object { [string]$_.DisplayName } | Where-Object { $_ }) } catch {}
+    }
+    $r = @{}
+    foreach ($p in $a.Pacotes) {
+        $ok = $false
+        if ($p.Nomes) { $ok = [bool](@($nomes | Where-Object { $_ -match $p.Nomes }).Count) }
+        elseif ($p.Arquivo) { $ok = (Test-Path (Join-Path $env:WINDIR ('System32\' + $p.Arquivo))) }
+        elseif ($p.Chave) { try { $ok = ([int](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v3.5' -Name Install -ErrorAction Stop).Install -eq 1) } catch {} }
+        $r[$p.Id] = $ok
+    }
+    return $r
+}
+
+$script:WorkReparoInstalar = {
+    param($a)
+    $s = $a.Sync; $res = @{}
+    $n = 0
+    foreach ($id in $a.Ids) {
+        $n++; $s.Pct = [int](100 * ($n - 1) / $a.Ids.Count); $s.Fase = ('Instalando {0} de {1}...' -f $n, $a.Ids.Count)
+        try {
+            if ($id -eq 'NetFx3') {
+                $p = Start-Process -FilePath 'dism.exe' -ArgumentList '/Online', '/Enable-Feature', '/FeatureName:NetFx3', '/All', '/NoRestart', '/Quiet' -WindowStyle Hidden -Wait -PassThru
+                $res[$id] = ($p.ExitCode -in @(0, 3010))
+            } else {
+                $p = Start-Process -FilePath $a.Winget -ArgumentList 'install', '--id', $id, '-e', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity' -WindowStyle Hidden -Wait -PassThru
+                # 0 = instalou; -1978335189 = já estava na versão mais nova
+                $res[$id] = ($p.ExitCode -in @(0, 3010, -1978335189))
+            }
+        } catch { $res[$id] = $false }
+    }
+    $s.Pct = 100
+    return $res
+}
+$script:RepSync = [hashtable]::Synchronized(@{ Pct = 0; Fase = '' })
+$script:TimerRep = New-Object Windows.Threading.DispatcherTimer
+$script:TimerRep.Interval = [TimeSpan]::FromMilliseconds(400)
+$script:TimerRep.Add_Tick({ $script:UI.RepBarra.Value = $script:RepSync.Pct; $script:UI.RepFase.Text = [string]$script:RepSync.Fase })
+
+function Show-Reparo {
+    if ($script:RepRodando) { return }
+    $script:UI.TxtRepResumo.Text = 'Conferindo o que está instalado...'
+    Start-Async -Work $script:WorkReparoEstado -Arg @{ Pacotes = $script:PacotesReparo } -Done {
+        param($r)
+        $script:RepEstado = $r
+        Render-Reparo
+    }
+}
+
+function Render-Reparo {
+    $o = $script:UI; $l = $o.RepLista; $l.Children.Clear()
+    if (-not $script:RepEstado) { return }
+    $falta = @($script:PacotesReparo | Where-Object { -not $script:RepEstado[$_.Id] })
+    $o.TxtRepResumo.Text = $(if ($falta.Count) { ('{0} de {1} instalados. Os que faltam só fazem diferença se algum jogo ou programa pedir, mas instalar não pesa: são bibliotecas pequenas da Microsoft.' -f ($script:PacotesReparo.Count - $falta.Count), $script:PacotesReparo.Count) } else { 'Todos instalados.' })
+    $o.BtnRepTudo.Visibility = $(if ($falta.Count -and $script:Winget) { 'Visible' } else { 'Collapsed' })
+    if (-not $script:Winget) { $o.TxtRepResumo.Text += ' O instalador oficial do Windows (winget) não foi encontrado: instale o "Instalador de Aplicativo" pela Microsoft Store.' }
+    foreach ($p in $script:PacotesReparo) {
+        $ok = [bool]$script:RepEstado[$p.Id]
+        $g = New-Linha; $g.Margin = '0,6,0,6'
+        $esq = New-Object Windows.Controls.StackPanel
+        [void]$esq.Children.Add((New-Tb $p.Nome 13.5 'SemiBold'))
+        $d = New-Tb $p.Uso 12 'Normal' '#8B93A1'; $d.Margin = '0,2,0,0'; [void]$esq.Children.Add($d)
+        [void]$g.Children.Add($esq)
+        if ($ok) { $st = New-Tb 'Instalado' 12.5 'SemiBold' '#3DD68C'; $st.VerticalAlignment = 'Center'; [Windows.Controls.Grid]::SetColumn($st, 1); [void]$g.Children.Add($st) }
+        elseif ($script:Winget -or $p.Id -eq 'NetFx3') {
+            $b = New-Btn 'Instalar' $false $p.Id { Start-InstalarReparo @([string]$this.Tag) }
+            $b.VerticalAlignment = 'Center'; [Windows.Controls.Grid]::SetColumn($b, 1); [void]$g.Children.Add($b)
+        }
+        [void]$l.Children.Add($g)
+    }
+}
+
+function Start-InstalarReparo([string[]]$Ids) {
+    if ($script:RepRodando -or -not $Ids.Count) { return }
+    if (-not $script:Winget -and @($Ids | Where-Object { $_ -ne 'NetFx3' }).Count) { Avisar 'O instalador oficial do Windows (winget) não foi encontrado. Instale o "Instalador de Aplicativo" pela Microsoft Store e tente de novo.' 'Falta o winget' 'aviso'; return }
+    $o = $script:UI
+    $script:RepRodando = $true; $o.BtnRepTudo.IsEnabled = $false; $o.BtnDll.IsEnabled = $false
+    $o.RepBarra.Value = 0; $o.RepBarraLinha.Visibility = 'Visible'; $script:RepSync.Pct = 0; $script:RepSync.Fase = 'Começando...'
+    $script:TimerRep.Start()
+    Start-Async -Work $script:WorkReparoInstalar -Arg @{ Ids = $Ids; Winget = $script:Winget; Sync = $script:RepSync } -Done {
+        param($r)
+        $script:RepRodando = $false; $script:TimerRep.Stop()
+        $o = $script:UI; $o.BtnRepTudo.IsEnabled = $true; $o.BtnDll.IsEnabled = $true; $o.RepBarraLinha.Visibility = 'Collapsed'
+        $ok = @($r.Keys | Where-Object { $r[$_] }); $falhou = @($r.Keys | Where-Object { -not $r[$_] })
+        foreach ($id in $r.Keys) {
+            $nome = [string](@($script:PacotesReparo | Where-Object { $_.Id -eq $id })[0].Nome)
+            [void](Add-Diario 'Reparo' $nome $(if ($r[$id]) { 'Instalado' } else { 'Falhou' }) 'faltando' $(if ($r[$id]) { 'instalado (Microsoft)' } else { 'não instalou' }) $(if ($r[$id]) { 'ok' } else { 'erro' }) $null 'Pacote oficial da Microsoft. Para remover: Configurações > Aplicativos.')
+        }
+        Write-Log 'INFO' ('Reparo do Windows: instalados ' + ($ok -join ', ') + $(if ($falhou.Count) { ' | falharam ' + ($falhou -join ', ') } else { '' }))
+        if ($falhou.Count) { Show-Toast ('Instalei ' + $ok.Count + '; ' + $falhou.Count + ' não instalaram (sem internet?).') 'aviso' } else { Show-Toast 'Pronto: tudo instalado. Abra o jogo ou programa de novo.' 'sucesso' }
+        if ($script:DllPendente) { $script:UI.TxtDllRes.Text = 'Pronto. Abra de novo o jogo ou programa que deu o erro.'; $script:UI.TxtDllRes.Foreground = Brush '#3DD68C'; $script:DllPendente = $false }
+        Show-Reparo
+    }
+}
+
+function Resolve-DllFaltando {
+    $o = $script:UI
+    $nome = ([string]$o.TxtDll.Text).Trim().ToLower() -replace '^.*[\\/]', ''
+    if (-not $nome) { return }
+    if ($nome -notmatch '\.dll$') { $nome += '.dll' }
+    $o.TxtDllRes.Visibility = 'Visible'
+    $ids = $null
+    foreach ($k in $script:DllPacote.Keys) { if ($nome -match $k) { $ids = $script:DllPacote[$k]; break } }
+    if (-not $ids) {
+        $o.TxtDllRes.Foreground = Brush '#F0B429'
+        $o.TxtDllRes.Text = ('"' + $nome + '" não é de nenhum pacote comum da Microsoft: costuma ser do próprio jogo ou programa. Reinstale ou repare o programa (na Steam: Propriedades > Arquivos instalados > Verificar integridade). Se for um arquivo do Windows, use o reparo da Manutenção abaixo. Não baixe a DLL de sites.')
+        return
+    }
+    $nomes = ($ids | ForEach-Object { $i = $_; [string](@($script:PacotesReparo | Where-Object { $_.Id -eq $i })[0].Nome) }) -join ' e '
+    $falta = @($ids | Where-Object { -not ($script:RepEstado -and $script:RepEstado[$_]) })
+    $o.TxtDllRes.Foreground = Brush '#ECEEF2'
+    if (-not $falta.Count) {
+        $o.TxtDllRes.Text = ('"' + $nome + '" vem do ' + $nomes + ', que já está instalado. Vou reinstalar para corrigir arquivos danificados.')
+        $falta = $ids
+    } else { $o.TxtDllRes.Text = ('"' + $nome + '" vem do ' + $nomes + '. Instalando direto da Microsoft...') }
+    $script:DllPendente = $true
+    Start-InstalarReparo $falta
+}
+
+$script:UI.BtnDll.Add_Click({ Resolve-DllFaltando })
+$script:UI.TxtDll.Add_KeyDown({ if ($_.Key -eq 'Return') { Resolve-DllFaltando } })
+$script:UI.BtnRepTudo.Add_Click({ Start-InstalarReparo @($script:PacotesReparo | Where-Object { -not $script:RepEstado[$_.Id] } | ForEach-Object { $_.Id }) })
+$script:UI.BtnRepManut.Add_Click({ $script:UI.NavManut.IsChecked = $true })
+Add-Etapa '07zb_reparo'
+
+# ================================================================
 #  INICIALIZAÇÃO DO APP
 # ================================================================
 Set-Splash 'Quase pronto...'
@@ -14950,17 +15188,27 @@ $script:TimerPosAbertura.Add_Tick({
 $script:TimerAlivio = New-Object Windows.Threading.DispatcherTimer
 $script:TimerAlivio.Interval = [TimeSpan]::FromSeconds(8)
 $script:TimerAlivio.Add_Tick({
-    $this.Stop()
+    # Escondido na bandeja: devolve a memória ao Windows agora e depois a cada 10 min
+    # (só enquanto continuar escondido, e só se tiver crescido)
+    if ($script:W.IsVisible -and $script:W.WindowState -ne 'Minimized') { $this.Stop(); return }
+    $this.Interval = [TimeSpan]::FromMinutes(10)
     try {
-        [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect()
-        [void][Misa.Nativo]::EmptyWorkingSet([Diagnostics.Process]::GetCurrentProcess().Handle)
+        $pr = [Diagnostics.Process]::GetCurrentProcess()
+        $antes = [math]::Round($pr.WorkingSet64 / 1MB)
+        if ($antes -gt 60) {
+            [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect()
+            [void][Misa.Nativo]::EmptyWorkingSet($pr.Handle)
+            $pr.Refresh()
+            Write-Log 'INFO' ('Consumo na bandeja: {0} MB -> {1} MB de RAM' -f $antes, [math]::Round($pr.WorkingSet64 / 1MB))
+        }
     } catch {}
 })
 # Minimizado: para as animações e devolve memória ao Windows (o app não pesa)
 $script:W.Add_StateChanged({
     if ($this.WindowState -eq 'Minimized') {
         Set-PausaVisual $true
-        $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(3000)
+        $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(5000)
+        $script:TimerAlivio.Interval = [TimeSpan]::FromSeconds(8); $script:TimerAlivio.Stop(); $script:TimerAlivio.Start()
         try { [GC]::Collect(); [void][Misa.Nativo]::EmptyWorkingSet([Diagnostics.Process]::GetCurrentProcess().Handle) } catch {}
     } else { $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(1000); Set-PausaVisual $false }
 })

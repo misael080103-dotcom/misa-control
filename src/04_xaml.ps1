@@ -545,6 +545,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavManut" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Manutenção"/>
             <RadioButton x:Name="NavDrivers" Style="{StaticResource Nav}" Tag="&#xE964;" Content="Drivers"/>
             <RadioButton x:Name="NavInstalar" Style="{StaticResource Nav}" Tag="&#xE896;" Content="Instalar programas"/>
+            <RadioButton x:Name="NavReparo" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Reparo do Windows"/>
             <RadioButton x:Name="NavBench" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Benchmark"/>
             <RadioButton x:Name="NavHistDes" Style="{StaticResource Nav}" Tag="&#xE9D2;" Content="Histórico de desempenho"/>
             <RadioButton x:Name="NavVelocidade" Style="{StaticResource Nav}" Tag="&#xEC4A;" Content="Teste de velocidade"/>
@@ -1096,6 +1097,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <Border Style="{StaticResource Card}">
               <StackPanel>
                 <TextBlock Text="Quem está usando mais processador agora" Style="{StaticResource Secao}" Margin="0,0,0,12"/>
+                <TextBlock x:Name="TxtConsumoApp" Text="" Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,10"/>
                 <StackPanel x:Name="MonProcs"/>
               </StackPanel>
             </Border>
@@ -1481,6 +1483,48 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 </DockPanel>
                 <StackPanel x:Name="DrvLista"/>
               </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="PagReparo" Visibility="Collapsed">
+            <TextBlock Text="Reparo do Windows" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Jogo ou programa reclamando que falta um arquivo? Tudo aqui vem direto da Microsoft, pelo instalador oficial do Windows. Nunca baixe DLL avulsa de site: é um jeito comum de pegar vírus." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Falta um arquivo .dll?" Style="{StaticResource Secao}"/>
+                <TextBlock Text="Digite o nome que apareceu no erro. O Cloud Boost descobre de qual pacote oficial ele faz parte e instala." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                <DockPanel>
+                  <Button x:Name="BtnDll" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Resolver" Margin="10,0,0,0"/>
+                  <TextBox x:Name="TxtDll" Padding="12,8,12,8" FontSize="13.5" VerticalContentAlignment="Center" ToolTip="Exemplos: MSVCP140.dll, VCRUNTIME140_1.dll, d3dx9_43.dll, XINPUT1_3.dll, MSVCR100.dll"/>
+                </DockPanel>
+                <TextBlock x:Name="TxtDllRes" Text="" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <Button x:Name="BtnRepTudo" DockPanel.Dock="Right" Style="{StaticResource BtnOuro}" Content="Instalar tudo que falta" VerticalAlignment="Center" Margin="16,0,0,0" Visibility="Collapsed"/>
+                  <StackPanel>
+                    <TextBlock Text="Pacotes que jogos e programas precisam" Style="{StaticResource Secao}"/>
+                    <TextBlock x:Name="TxtRepResumo" Text="Conferindo o que está instalado..." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </DockPanel>
+                <Grid x:Name="RepBarraLinha" Visibility="Collapsed" Margin="0,14,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <ProgressBar x:Name="RepBarra" Style="{StaticResource Barra}" Height="6" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Ouro}"/>
+                  <TextBlock x:Name="RepFase" Grid.Column="1" Text="" MinWidth="220" TextAlignment="Right" FontSize="12" Foreground="#8B93A1" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </Grid>
+                <StackPanel x:Name="RepLista" Margin="0,8,0,0"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <DockPanel>
+                <Button x:Name="BtnRepManut" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Abrir a Manutenção" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                <StackPanel>
+                  <TextBlock Text="Arquivos do próprio Windows corrompidos" Style="{StaticResource Secao}"/>
+                  <TextBlock Text="Se o erro é de um arquivo do Windows (e não de um jogo ou programa), o reparo oficial confere todos e baixa os originais da Microsoft. Fica na Manutenção: Reparar o Windows (DISM e SFC)." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+              </DockPanel>
             </Border>
           </StackPanel>
 

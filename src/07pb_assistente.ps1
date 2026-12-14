@@ -37,6 +37,11 @@ function Get-RespostaAssistente([string]$Pergunta) {
         $r.Acoes += @{ T = 'Ver as peças do PC'; A = { Open-Pagina 'NavPC' } }
         return $r
     }
+    if (& $tem @('.dll', ' dll', 'falta arquivo', 'faltando arquivo', 'arquivo faltando', 'visual c', 'directx', 'vcruntime', 'msvcp')) {
+        $r.Texto = 'Quando um jogo ou programa diz que falta um arquivo .dll, quase sempre é um pacote da Microsoft (Visual C++, DirectX ou .NET). No Reparo do Windows você digita o nome do arquivo e o Cloud Boost instala o pacote certo, direto da Microsoft. Não baixe DLL avulsa de site: é um jeito comum de pegar vírus.'
+        $r.Acoes += @{ T = 'Abrir o Reparo do Windows'; A = { Open-Pagina 'NavReparo' } }
+        return $r
+    }
     if (& $tem @('lento', 'lerdo', 'travand', 'trava', 'devagar', 'demora', 'pesado')) {
         $rx = $script:UltimoRaioX
         if ($rx -and @($rx.Itens).Count) {

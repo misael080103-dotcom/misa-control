@@ -21,11 +21,12 @@ function Show-JanelaPrincipal {
 function Hide-ParaBandeja([bool]$Silencioso = $false) {
     $script:W.Hide()
     Set-PausaVisual $true
-    $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(3000)
+    $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(5000)
     if (-not $Silencioso -and (Get-Config 'bandeja_avisou' '0') -ne '1') {
         Set-Config 'bandeja_avisou' '1'
         try { $script:IconeBandeja.ShowBalloonTip(5000, 'O Cloud Boost continua aqui', 'Ele segue cuidando do PC em segundo plano (memória, jogos e ganhos). Para abrir: clique no ícone. Para sair: botão direito > Sair.', [System.Windows.Forms.ToolTipIcon]::Info) } catch {}
     }
+    $script:TimerAlivio.Interval = [TimeSpan]::FromSeconds(8)
     $script:TimerAlivio.Stop(); $script:TimerAlivio.Start()
 }
 function Stop-MisaControl {

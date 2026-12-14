@@ -171,17 +171,27 @@ $script:TimerPosAbertura.Add_Tick({
 $script:TimerAlivio = New-Object Windows.Threading.DispatcherTimer
 $script:TimerAlivio.Interval = [TimeSpan]::FromSeconds(8)
 $script:TimerAlivio.Add_Tick({
-    $this.Stop()
+    # Escondido na bandeja: devolve a memória ao Windows agora e depois a cada 10 min
+    # (só enquanto continuar escondido, e só se tiver crescido)
+    if ($script:W.IsVisible -and $script:W.WindowState -ne 'Minimized') { $this.Stop(); return }
+    $this.Interval = [TimeSpan]::FromMinutes(10)
     try {
-        [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect()
-        [void][Misa.Nativo]::EmptyWorkingSet([Diagnostics.Process]::GetCurrentProcess().Handle)
+        $pr = [Diagnostics.Process]::GetCurrentProcess()
+        $antes = [math]::Round($pr.WorkingSet64 / 1MB)
+        if ($antes -gt 60) {
+            [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect()
+            [void][Misa.Nativo]::EmptyWorkingSet($pr.Handle)
+            $pr.Refresh()
+            Write-Log 'INFO' ('Consumo na bandeja: {0} MB -> {1} MB de RAM' -f $antes, [math]::Round($pr.WorkingSet64 / 1MB))
+        }
     } catch {}
 })
 # Minimizado: para as animações e devolve memória ao Windows (o app não pesa)
 $script:W.Add_StateChanged({
     if ($this.WindowState -eq 'Minimized') {
         Set-PausaVisual $true
-        $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(3000)
+        $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(5000)
+        $script:TimerAlivio.Interval = [TimeSpan]::FromSeconds(8); $script:TimerAlivio.Stop(); $script:TimerAlivio.Start()
         try { [GC]::Collect(); [void][Misa.Nativo]::EmptyWorkingSet([Diagnostics.Process]::GetCurrentProcess().Handle) } catch {}
     } else { $script:TimerUI.Interval = [TimeSpan]::FromMilliseconds(1000); Set-PausaVisual $false }
 })
