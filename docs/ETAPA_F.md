@@ -157,3 +157,11 @@ Medido no PC do Misael (11/12, 6 aberturas): janela em ~3,8 s; partes lentas 01b
 - Abertura rápida a partir da 2ª vez: entrada animada mais curta (splash 0,3 s em vez de 0,7 s, saída 130 ms, entrada da janela 200 ms em vez de 420 ms).
 - Junto com a 1.3.1: app mais leve na bandeja e consumo próprio no Monitor.
 - Não testado no Windows ainda.
+
+## 1.3.4 beta (5.6.16) — pacote de alinhamento e refinamento
+- Ícone + texto centralizados em todos os botões e rótulos com ícone (22 blocos): os dois centralizados na vertical e o ícone 1,5 px mais baixo para alinhar com o meio das letras (antes o ícone ficava no topo e parecia subir).
+- Limpeza rápida e Check-up do mesmo tamanho, em grade simétrica com "Procurar atualização".
+- Botão principal no visual Clássico: claro com texto escuro (inspirado no Hydra). Apple, Pixel e Gamer continuam com a cor de destaque.
+- Ícones mais nítidos (desenho alinhado aos pixels, sem franja colorida); ícone da bandeja no tamanho certo da tela.
+- Pixel art: todo texto em tamanho inteiro, mínimo 13 (antes 11,5 e 12,5 ficavam ilegíveis); depois de trocar o estilo o app reabre em Meu perfil.
+- Não testado no Windows ainda.

@@ -109,6 +109,7 @@ function Switch-Estilo([string]$Novo) {
 }
 function Set-EstiloReabrir([string]$Novo) {
     Set-Config 'estilo' $Novo
+    Set-Config 'voltar_pagina' 'NavPerfis'   # reabre já em Meu perfil, onde a pessoa estava
     Write-Log 'INFO' ('Estilo do app trocado para ' + $Novo + ' (reabrindo)')
     $script:UI.TxtEstiloInfo.Text = 'Trocando o estilo: o Cloud Boost vai reabrir em um segundo.'
     $t = New-Object Windows.Threading.DispatcherTimer

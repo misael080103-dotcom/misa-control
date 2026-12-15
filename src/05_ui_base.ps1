@@ -29,6 +29,20 @@ function Register-CoresXaml {
     $script:OuroBrush = $script:OuroBrush.PSObject.BaseObject
     Set-Recurso 'Ouro' $script:OuroBrush
     Set-Banner
+    Set-BotaoPrimario
+}
+# Botão principal: no visual Clássico é claro com texto escuro (inspirado no Hydra);
+# no Apple, no Pixel e no Modo Gamer usa a cor de destaque
+function Set-BotaoPrimario {
+    if (-not $script:W) { return }
+    if ($script:Estilo -eq 'classico' -and $script:TemaAtivo -eq 'escuro') {
+        $b = New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString('#F1F3F6'))
+        Set-Recurso 'BtnPrim' $b
+        Set-Recurso 'BtnPrimTxt' (New-Object Windows.Media.SolidColorBrush ([Windows.Media.ColorConverter]::ConvertFromString('#0F1216')))
+    } else {
+        Set-Recurso 'BtnPrim' $script:OuroBrush
+        Set-Recurso 'BtnPrimTxt' (Brush '#17140E')
+    }
 }
 function Set-Banner {
     $g = New-Object Windows.Media.LinearGradientBrush
@@ -111,6 +125,7 @@ function Switch-Tema([string]$Tema, [string]$Destaque) {
     # 2) O que muda texto/estrutura
     Set-Banner
     Set-VisualGamer ($Tema -eq 'gamer')
+    Set-BotaoPrimario
     Set-TituloCor
     try { $o.AnelCpu.Effect.Color = Get-CorWpf '#E5B256'; $o.VelArco.Effect.Color = Get-CorWpf '#D9A441' } catch {}
     Update-Score | Out-Null
@@ -147,6 +162,7 @@ function Set-Status([string]$t) {
 
 function New-Tb([string]$Texto, [double]$Tam = 13, [string]$Peso = 'Normal', [string]$Cor = '#ECEEF2') {
     $tb = New-Object Windows.Controls.TextBlock
+    if ($script:Estilo -eq 'pixel') { $Tam = Get-TamPixel $Tam }
     $tb.Text = $Texto; $tb.FontSize = $Tam; $tb.FontWeight = $Peso
     $tb.Foreground = Brush $Cor; $tb.TextWrapping = 'Wrap'
     return $tb
@@ -154,6 +170,8 @@ function New-Tb([string]$Texto, [double]$Tam = 13, [string]$Peso = 'Normal', [st
 function New-Icone([int]$Codigo, [double]$Tam = 16, [string]$Cor = '#ECEEF2') {
     $tb = New-Tb ([string][char]$Codigo) $Tam 'Normal' $Cor
     $tb.FontFamily = $script:W.FindResource('Icones')
+    [Windows.Media.TextOptions]::SetTextFormattingMode($tb, 'Display')
+    if ($script:Estilo -ne 'pixel') { [Windows.Media.TextOptions]::SetTextRenderingMode($tb, 'Grayscale') }
     return $tb
 }
 function New-Btn([string]$Texto, [bool]$Ouro = $false, $Tag = $null, [scriptblock]$Click = $null) {

@@ -9,6 +9,7 @@ function Get-UriFonte([string]$Familia) {
 }
 
 # Aplicado ao texto da interface antes de montar a janela (só no tema pixel)
+function Get-TamPixel([double]$T) { return [int][math]::Max(13, [math]::Round($T)) }
 function Convert-XamlPixel([string]$X) {
     $texto = Get-UriFonte 'Pixelify Sans'
     $titulo = Get-UriFonte 'Silkscreen'
@@ -17,8 +18,12 @@ function Convert-XamlPixel([string]$X) {
     $X = [regex]::Replace($X, '<Rectangle\b[^>]*>', { param($m) $m.Value -replace 'Radius([XY])="[^"]*"', 'Radius$1="0"' })
     # Bordas sem suavização: linhas, ícones e texto em degraus, como pixel art
     $X = $X.Replace('TextOptions.TextRenderingMode="ClearType"', 'TextOptions.TextRenderingMode="Aliased" RenderOptions.EdgeMode="Aliased"')
+    $X = $X.Replace('TextOptions.TextRenderingMode="Grayscale"', 'TextOptions.TextRenderingMode="Aliased"')
     $X = $X.Replace('Value="Segoe UI Variable Display, Segoe UI"', 'Value="' + $titulo + '"')
     $X = $X.Replace('FontFamily="Segoe UI Variable Text, Segoe UI"', 'FontFamily="' + $texto + '"')
+    # Fonte pixelada sem suavização fica ilegível em tamanho pequeno ou quebrado (11,5 / 12,5):
+    # todo texto vai para tamanho inteiro, no mínimo 13
+    $X = [regex]::Replace($X, '(FontSize="|<Setter Property="FontSize" Value=")(\d+(?:\.\d+)?)"', { param($m) $m.Groups[1].Value + (Get-TamPixel ([double]$m.Groups[2].Value)) + '"' })
     # Cartões: borda de 2 px e sombra dura (sem desfoque), deslocada para baixo e para a direita
     $a = '<Style x:Key="Card" TargetType="Border">'
     $X = $X.Replace($a, $a + '<Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="0" ShadowDepth="4" Direction="315" Opacity="0.55" Color="#000000"/></Setter.Value></Setter>')

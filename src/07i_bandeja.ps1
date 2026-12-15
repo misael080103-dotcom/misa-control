@@ -39,7 +39,7 @@ function Stop-MisaControl {
 $script:IconeBandeja = New-Object System.Windows.Forms.NotifyIcon
 try {
     $ico = $script:IcoMarca; if (-not (Test-Path $ico)) { $ico = Join-Path $script:AppDir 'misa.ico' }
-    if (Test-Path $ico) { $script:IconeBandeja.Icon = New-Object System.Drawing.Icon($ico, 32, 32) } else { $script:IconeBandeja.Icon = [System.Drawing.SystemIcons]::Application }
+    if (Test-Path $ico) { $script:IconeBandeja.Icon = New-Object System.Drawing.Icon($ico, [System.Windows.Forms.SystemInformation]::SmallIconSize) } else { $script:IconeBandeja.Icon = [System.Drawing.SystemIcons]::Application }
 } catch { $script:IconeBandeja.Icon = [System.Drawing.SystemIcons]::Application }
 $script:IconeBandeja.Text = 'Cloud Boost'
 

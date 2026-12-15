@@ -145,6 +145,9 @@ $script:W.Add_ContentRendered({
     $this.Topmost = $true; $this.Topmost = $false
     $this.Activate()
     $script:TimerPosAbertura.Start()
+    # Voltou de uma troca de estilo: abre na página onde a pessoa estava
+    $volta = Get-Config 'voltar_pagina' ''
+    if ($volta) { Set-Config 'voltar_pagina' '-'; try { if ($volta -ne '-') { $script:UI[$volta].IsChecked = $true } } catch {} }
 })
 # Depois que a janela assentou: liga o efeito do modo e avisa da revisão semanal
 $script:TimerPosAbertura = New-Object Windows.Threading.DispatcherTimer
