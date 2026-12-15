@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.16'
+$script:Versao = '5.6.17'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.3.4'
+$script:VersaoNome = '1.3.5'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -2587,7 +2587,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               </UniformGrid>
                 <Button x:Name="BtnPainelAtu" Style="{StaticResource Btn}" Margin="0,8,0,0" HorizontalAlignment="Stretch">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <TextBlock x:Name="IcoPainelAtu" Text="&#xE895;" FontFamily="{StaticResource Icones}" Width="16" Height="16" TextAlignment="Center" LineHeight="16" LineStackingStrategy="BlockLineHeight" VerticalAlignment="Center" Margin="0,3,8,0" RenderTransformOrigin="0.5,0.5">
+                    <TextBlock x:Name="IcoPainelAtu" Text="&#xE895;" FontFamily="{StaticResource Icones}" Width="16" TextAlignment="Center" VerticalAlignment="Center" Margin="0,3,8,0" RenderTransformOrigin="0.5,0.5">
                       <TextBlock.RenderTransform><RotateTransform x:Name="GiroPainelAtu" Angle="0"/></TextBlock.RenderTransform>
                     </TextBlock>
                     <TextBlock x:Name="TxtPainelAtu" Text="Procurar atualização" VerticalAlignment="Center"/>

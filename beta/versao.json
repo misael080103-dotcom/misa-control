@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.16",
+  "versao": "5.6.17",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "1F9DC7755D9AD7BD5A26B042A25260C05A66DBD85C5F611E17A97BF9A31C79BE",
-  "notas": "Pacote de alinhamento e refinamento: ícones e textos centralizados em todos os botões, botão principal claro no visual Clássico, ícones mais nítidos e pixel art mais legível. Inclui abrir junto com o Windows e a aba Plugins.",
-  "nome": "1.3.4"
+  "sha256": "301193700E31C51D3D206395E19E3121866607DE7587F9BF32EA748322337506",
+  "notas": "Ícone de \"Procurar atualização\" alinhado com a frase. Inclui o pacote de alinhamento e refinamento, abrir junto com o Windows e a aba Plugins.",
+  "nome": "1.3.5"
 }

@@ -165,3 +165,6 @@ Medido no PC do Misael (11/12, 6 aberturas): janela em ~3,8 s; partes lentas 01b
 - Ícones mais nítidos (desenho alinhado aos pixels, sem franja colorida); ícone da bandeja no tamanho certo da tela.
 - Pixel art: todo texto em tamanho inteiro, mínimo 13 (antes 11,5 e 12,5 ficavam ilegíveis); depois de trocar o estilo o app reabre em Meu perfil.
 - Não testado no Windows ainda.
+
+## 1.3.5 beta (5.6.17)
+- Ícone giratório de "Procurar atualização" alinhado com a frase (tirada a altura fixa de 16 px que empurrava o desenho para baixo; agora igual aos outros ícones).

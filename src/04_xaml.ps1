@@ -599,7 +599,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
               </UniformGrid>
                 <Button x:Name="BtnPainelAtu" Style="{StaticResource Btn}" Margin="0,8,0,0" HorizontalAlignment="Stretch">
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <TextBlock x:Name="IcoPainelAtu" Text="&#xE895;" FontFamily="{StaticResource Icones}" Width="16" Height="16" TextAlignment="Center" LineHeight="16" LineStackingStrategy="BlockLineHeight" VerticalAlignment="Center" Margin="0,3,8,0" RenderTransformOrigin="0.5,0.5">
+                    <TextBlock x:Name="IcoPainelAtu" Text="&#xE895;" FontFamily="{StaticResource Icones}" Width="16" TextAlignment="Center" VerticalAlignment="Center" Margin="0,3,8,0" RenderTransformOrigin="0.5,0.5">
                       <TextBlock.RenderTransform><RotateTransform x:Name="GiroPainelAtu" Angle="0"/></TextBlock.RenderTransform>
                     </TextBlock>
                     <TextBlock x:Name="TxtPainelAtu" Text="Procurar atualização" VerticalAlignment="Center"/>
