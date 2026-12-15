@@ -137,9 +137,10 @@ $script:W.Add_ContentRendered({
     $tt = New-Object Windows.Media.TranslateTransform
     $script:UI.Raiz.RenderTransform = $tt
     $e = New-Object Windows.Media.Animation.CubicEase; $e.EasingMode = 'EaseOut'
-    $a = New-Anim 14 0 420; $a.EasingFunction = $e
+    $msA = 420; $msF = 380; if ($script:AberturaRapida) { $msA = 200; $msF = 180 } else { Set-Config 'abriu_antes' '1' }
+    $a = New-Anim 14 0 $msA; $a.EasingFunction = $e
     $tt.BeginAnimation([Windows.Media.TranslateTransform]::YProperty, $a)
-    $f = New-Anim 0 1 380; $f.EasingFunction = $e
+    $f = New-Anim 0 1 $msF; $f.EasingFunction = $e
     try { $script:UI.Raiz.BeginAnimation([Windows.UIElement]::OpacityProperty, $f) } catch {}
     $this.Topmost = $true; $this.Topmost = $false
     $this.Activate()

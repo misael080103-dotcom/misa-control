@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.14",
+  "versao": "5.6.15",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "96A2B4C2A9CFBE8BEDF98F2D31959D591950F146B6DD1E2BD2C29D5C5AC608B2",
-  "notas": "Nova aba Plugins, com a pasta própria de plugins ligada ao GitHub. Primeiro plugin: o Organizador (Área de Trabalho, Downloads ou qualquer pasta). Também traz o Reparo do Windows e o app mais leve na bandeja.",
-  "nome": "1.3.2"
+  "sha256": "AB316A67B17E60A788CAC6E0D26F70BA5C754CDD050951355B537CFBED0E4E58",
+  "notas": "Pacote de otimização: abre mais rápido da segunda vez em diante e pede uma vez para abrir junto com o Windows (chave em Meu perfil). Inclui a aba Plugins com o Organizador, o Reparo do Windows e o app mais leve na bandeja.",
+  "nome": "1.3.3"
 }

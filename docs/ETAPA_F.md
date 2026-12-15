@@ -151,3 +151,9 @@ Medido no PC do Misael (11/12, 6 aberturas): janela em ~3,8 s; partes lentas 01b
 ## 1.3.2 beta (5.6.14)
 - Nova aba **Plugins** (Ferramentas): lista vinda do GitHub (`plugins/catalogo.json`), pasta própria de plugins, instalar/atualizar/abrir/remover com conferência SHA-256. Primeiro plugin: **Organizador 1.0.2**, com atalhos Área de Trabalho, Downloads e Escolher pasta. Se o Organizador já estiver instalado separado, usa esse. Assistente leva para a aba ao falar de organizar.
 - Não testado no Windows ainda.
+
+## 1.3.3 beta (5.6.15) — pacote de otimização do app
+- Primeira abertura: se a tarefa "Iniciar com o Windows" não existir, o app pede permissão uma vez e cria (admin, na bandeja, 20 s depois do logon). Chave "Abrir junto com o Windows" em Meu perfil.
+- Abertura rápida a partir da 2ª vez: entrada animada mais curta (splash 0,3 s em vez de 0,7 s, saída 130 ms, entrada da janela 200 ms em vez de 420 ms).
+- Junto com a 1.3.1: app mais leve na bandeja e consumo próprio no Monitor.
+- Não testado no Windows ainda.

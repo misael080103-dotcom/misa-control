@@ -362,7 +362,7 @@ function Invoke-CarregarPagina {
         'PagReparo'     { Show-Reparo }
         'PagPlugins'    { Show-Plugins }
         'PagRede'       { Load-Dns }
-        'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {} }
+        'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {}; try { Show-InicioWindows } catch {} }
         'PagRestaurar'  { Load-Historico }
         'PagJogos'      { if ($primeira) { Load-Jogos } }
         'PagInputLag'   { Show-InputLag }

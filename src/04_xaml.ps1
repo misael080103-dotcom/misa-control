@@ -1760,6 +1760,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <RadioButton x:Name="CorRoxo" Style="{StaticResource Amostra}" Tag="#9B6BFF" ToolTip="Roxo"/>
                 </WrapPanel>
                 <TextBlock Text="O Modo Gamer usa sempre o visual RGB próprio." Foreground="#6E7684" FontSize="11.5" Margin="0,12,0,0"/>
+                <DockPanel Margin="0,16,0,0">
+                  <CheckBox x:Name="ChkInicioWin" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Abrir junto com o Windows" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="TxtInicioWin" Text="O Cloud Boost abre escondido na bandeja quando você entra no Windows. Assim, clicar no ícone mostra o app na hora." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
                 <StackPanel Margin="0,16,0,0">
                   <TextBlock Text="Estilo do app" FontSize="13.5" FontWeight="SemiBold"/>
                   <TextBlock Text="Apple: vidro e cinzas do macOS. Clássico: o visual original do Cloud Boost. Pixel art: fonte pixelada e cores retrô, como videogame antigo." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10"/>

@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.14'
+$script:Versao = '5.6.15'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.3.2'
+$script:VersaoNome = '1.3.3'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -322,14 +322,14 @@ $script:WorkSplash = {
     $st = $w.FindName('Status')
     $t = New-Object Windows.Threading.DispatcherTimer
     $t.Interval = [TimeSpan]::FromMilliseconds(80)
-    $t.Tag = @{ W = $w; S = $s; St = $st; Fechando = $false }
+    $t.Tag = @{ W = $w; S = $s; St = $st; Fechando = $false; Ms = $(if ($a.Rapida) { 130 } else { 260 }) }
     $t.Add_Tick({
         $x = $this.Tag
         $x.St.Text = [string]$x.S.Texto
         if ($x.S.Fechar -and -not $x.Fechando) {
             $x.Fechando = $true
             $an = New-Object Windows.Media.Animation.DoubleAnimation
-            $an.From = 1; $an.To = 0; $an.Duration = New-Object Windows.Duration ([TimeSpan]::FromMilliseconds(260))
+            $an.From = 1; $an.To = 0; $an.Duration = New-Object Windows.Duration ([TimeSpan]::FromMilliseconds($x.Ms))
             $an.Add_Completed({ $x.W.Close() }.GetNewClosure())
             $x.W.BeginAnimation([Windows.Window]::OpacityProperty, $an)
         }
@@ -338,6 +338,11 @@ $script:WorkSplash = {
     [void]$w.ShowDialog()
     $t.Stop()
 }
+# Da segunda abertura em diante a entrada é mais curta (quem já conhece o app quer entrar logo)
+$script:AberturaRapida = ((Get-Config 'abriu_antes' '') -eq '1')
+if ($script:AberturaRapida) {
+    $script:XamlSplash = $script:XamlSplash -replace 'Duration="0:0:0.35"', 'Duration="0:0:0.15"' -replace 'Duration="0:0:0.7"', 'Duration="0:0:0.3"' -replace 'BeginTime="0:0:0.25" Duration="0:0:0.5"', 'BeginTime="0:0:0.05" Duration="0:0:0.25"'
+}
 if (-not $script:IniciarNaBandeja) { try {
     $rsSplash = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspace()
     $rsSplash.ApartmentState = 'STA'
@@ -345,7 +350,7 @@ if (-not $script:IniciarNaBandeja) { try {
     $rsSplash.Open()
     $script:PsSplash = [powershell]::Create()
     $script:PsSplash.Runspace = $rsSplash
-    [void]$script:PsSplash.AddScript($script:WorkSplash.ToString()).AddArgument(@{ Sync = $script:SplashSync; Xaml = $script:XamlSplash })
+    [void]$script:PsSplash.AddScript($script:WorkSplash.ToString()).AddArgument(@{ Sync = $script:SplashSync; Xaml = $script:XamlSplash; Rapida = $script:AberturaRapida })
     [void]$script:PsSplash.BeginInvoke()
 } catch {} }
 function Set-Splash([string]$t) { $script:SplashSync.Texto = $t }

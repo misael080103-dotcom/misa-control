@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Continue'
 $script:RelogioAbertura = [Diagnostics.Stopwatch]::StartNew()
 $script:EtapasAbertura = New-Object System.Collections.ArrayList
 function Add-Etapa([string]$Nome) { try { [void]$script:EtapasAbertura.Add(('{0} {1:N0}' -f $Nome, $script:RelogioAbertura.Elapsed.TotalMilliseconds)) } catch {} }
-$script:Versao = '5.6.14'
+$script:Versao = '5.6.15'
 # Nome mostrado para as pessoas (o número de cima é o interno, usado para comparar atualizações)
-$script:VersaoNome = '1.3.2'
+$script:VersaoNome = '1.3.3'
 $script:Beta = $false
 $script:ModoTeste = [bool]$Teste
 $script:IniciarNaBandeja = [bool]$Bandeja
@@ -322,14 +322,14 @@ $script:WorkSplash = {
     $st = $w.FindName('Status')
     $t = New-Object Windows.Threading.DispatcherTimer
     $t.Interval = [TimeSpan]::FromMilliseconds(80)
-    $t.Tag = @{ W = $w; S = $s; St = $st; Fechando = $false }
+    $t.Tag = @{ W = $w; S = $s; St = $st; Fechando = $false; Ms = $(if ($a.Rapida) { 130 } else { 260 }) }
     $t.Add_Tick({
         $x = $this.Tag
         $x.St.Text = [string]$x.S.Texto
         if ($x.S.Fechar -and -not $x.Fechando) {
             $x.Fechando = $true
             $an = New-Object Windows.Media.Animation.DoubleAnimation
-            $an.From = 1; $an.To = 0; $an.Duration = New-Object Windows.Duration ([TimeSpan]::FromMilliseconds(260))
+            $an.From = 1; $an.To = 0; $an.Duration = New-Object Windows.Duration ([TimeSpan]::FromMilliseconds($x.Ms))
             $an.Add_Completed({ $x.W.Close() }.GetNewClosure())
             $x.W.BeginAnimation([Windows.Window]::OpacityProperty, $an)
         }
@@ -338,6 +338,11 @@ $script:WorkSplash = {
     [void]$w.ShowDialog()
     $t.Stop()
 }
+# Da segunda abertura em diante a entrada é mais curta (quem já conhece o app quer entrar logo)
+$script:AberturaRapida = ((Get-Config 'abriu_antes' '') -eq '1')
+if ($script:AberturaRapida) {
+    $script:XamlSplash = $script:XamlSplash -replace 'Duration="0:0:0.35"', 'Duration="0:0:0.15"' -replace 'Duration="0:0:0.7"', 'Duration="0:0:0.3"' -replace 'BeginTime="0:0:0.25" Duration="0:0:0.5"', 'BeginTime="0:0:0.05" Duration="0:0:0.25"'
+}
 if (-not $script:IniciarNaBandeja) { try {
     $rsSplash = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspace()
     $rsSplash.ApartmentState = 'STA'
@@ -345,7 +350,7 @@ if (-not $script:IniciarNaBandeja) { try {
     $rsSplash.Open()
     $script:PsSplash = [powershell]::Create()
     $script:PsSplash.Runspace = $rsSplash
-    [void]$script:PsSplash.AddScript($script:WorkSplash.ToString()).AddArgument(@{ Sync = $script:SplashSync; Xaml = $script:XamlSplash })
+    [void]$script:PsSplash.AddScript($script:WorkSplash.ToString()).AddArgument(@{ Sync = $script:SplashSync; Xaml = $script:XamlSplash; Rapida = $script:AberturaRapida })
     [void]$script:PsSplash.BeginInvoke()
 } catch {} }
 function Set-Splash([string]$t) { $script:SplashSync.Texto = $t }
@@ -3738,6 +3743,13 @@ $script:XamlTexto = Convert-XamlDinamico @'
                   <RadioButton x:Name="CorRoxo" Style="{StaticResource Amostra}" Tag="#9B6BFF" ToolTip="Roxo"/>
                 </WrapPanel>
                 <TextBlock Text="O Modo Gamer usa sempre o visual RGB próprio." Foreground="#6E7684" FontSize="11.5" Margin="0,12,0,0"/>
+                <DockPanel Margin="0,16,0,0">
+                  <CheckBox x:Name="ChkInicioWin" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center"/>
+                  <StackPanel Margin="0,0,16,0">
+                    <TextBlock Text="Abrir junto com o Windows" FontSize="13.5" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="TxtInicioWin" Text="O Cloud Boost abre escondido na bandeja quando você entra no Windows. Assim, clicar no ícone mostra o app na hora." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </DockPanel>
                 <StackPanel Margin="0,16,0,0">
                   <TextBlock Text="Estilo do app" FontSize="13.5" FontWeight="SemiBold"/>
                   <TextBlock Text="Apple: vidro e cinzas do macOS. Clássico: o visual original do Cloud Boost. Pixel art: fonte pixelada e cores retrô, como videogame antigo." Foreground="#8B93A1" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,10"/>
@@ -4799,7 +4811,7 @@ function Invoke-CarregarPagina {
         'PagReparo'     { Show-Reparo }
         'PagPlugins'    { Show-Plugins }
         'PagRede'       { Load-Dns }
-        'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {} }
+        'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {}; try { Show-InicioWindows } catch {} }
         'PagRestaurar'  { Load-Historico }
         'PagJogos'      { if ($primeira) { Load-Jogos } }
         'PagInputLag'   { Show-InputLag }
@@ -15243,6 +15255,73 @@ $script:UI.BtnPlugPasta.Add_Click({
 Add-Etapa '07zc_plugins'
 
 # ================================================================
+#  ABRIR JUNTO COM O WINDOWS
+#  Tarefa agendada (como administrador, sem perguntar) que abre o app na bandeja ao entrar.
+#  Na primeira abertura, se ela não existir, o app pede permissão uma vez.
+# ================================================================
+$script:TarefaInicio = 'Misa Control - Iniciar com o Windows'
+
+function Test-InicioWindows {
+    try { return [bool](Get-ScheduledTask -TaskPath '\Misa\' -TaskName $script:TarefaInicio -ErrorAction Stop) } catch { return $false }
+}
+
+function Set-InicioWindows([bool]$Ligar) {
+    if (-not (Test-Admin)) { Avisar 'Para mudar isso, abra o Cloud Boost como administrador.' 'Abrir junto com o Windows' 'aviso'; return $false }
+    try {
+        if ($Ligar) {
+            if (-not (Test-Path -LiteralPath $script:VbsIniciar)) { [IO.File]::WriteAllText($script:VbsIniciar, $script:VbsTexto, [Text.Encoding]::ASCII) }
+            $usuario = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+            $quem = New-ScheduledTaskPrincipal -UserId $usuario -LogonType Interactive -RunLevel Highest
+            $cfg = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -Priority 4
+            $acao = New-ScheduledTaskAction -Execute 'wscript.exe' -Argument ('"' + $script:VbsIniciar + '" -Bandeja') -WorkingDirectory $script:AppDir
+            $gat = New-ScheduledTaskTrigger -AtLogOn -User $usuario
+            $gat.Delay = 'PT20S'   # espera o Windows assentar antes de abrir
+            Register-ScheduledTask -TaskPath '\Misa\' -TaskName $script:TarefaInicio -Action $acao -Trigger $gat -Principal $quem -Settings $cfg -Description 'Abre o Cloud Boost na bandeja ao entrar no Windows.' -Force -ErrorAction Stop | Out-Null
+            Write-Log 'INFO' 'Abrir junto com o Windows: ligado'
+            Write-Historico 'Inicialização ligada' 'Cloud Boost'
+        } else {
+            Unregister-ScheduledTask -TaskPath '\Misa\' -TaskName $script:TarefaInicio -Confirm:$false -ErrorAction SilentlyContinue
+            Write-Log 'INFO' 'Abrir junto com o Windows: desligado'
+            Write-Historico 'Inicialização desligada' 'Cloud Boost'
+        }
+        return $true
+    } catch {
+        Write-ErroLog ('Abrir junto com o Windows: ' + $_.Exception.Message)
+        Avisar ('Não consegui mudar: ' + $_.Exception.Message) 'Abrir junto com o Windows' 'erro'
+        return $false
+    }
+}
+
+function Show-InicioWindows {
+    $on = Test-InicioWindows
+    $script:UI.ChkInicioWin.IsChecked = $on
+}
+
+$script:UI.ChkInicioWin.Add_Click({
+    $quer = [bool]$this.IsChecked
+    if (-not (Set-InicioWindows $quer)) { $quer = -not $quer }
+    Set-Config 'inicio_perguntou' '1'
+    $this.IsChecked = (Test-InicioWindows)
+    if ($quer) { Show-Toast 'Pronto: o Cloud Boost vai abrir na bandeja junto com o Windows.' 'sucesso' }
+})
+
+# Primeira abertura: pede permissão uma vez (só se ainda não estiver ligado)
+$script:TimerPerguntaInicio = New-Object Windows.Threading.DispatcherTimer
+$script:TimerPerguntaInicio.Interval = [TimeSpan]::FromSeconds(4)
+$script:TimerPerguntaInicio.Add_Tick({
+    $this.Stop()
+    if ((Get-Config 'inicio_perguntou' '') -eq '1' -or -not (Test-Admin) -or $script:ModoTeste) { return }
+    if (Test-InicioWindows) { Set-Config 'inicio_perguntou' '1'; return }
+    if (-not $script:W.IsVisible) { $this.Start(); return }   # espera a janela estar na tela
+    Set-Config 'inicio_perguntou' '1'
+    if (Confirmar 'Quer que o Cloud Boost abra junto com o Windows? Ele fica escondido na bandeja cuidando do PC, sem janela e gastando pouca memória, e quando você clicar no ícone ele aparece na hora. Dá para mudar depois em Meu perfil.' 'Abrir junto com o Windows?' 'Sim, abrir junto' 'Agora não') {
+        if (Set-InicioWindows $true) { Show-Toast 'Pronto: ele vai abrir junto com o Windows.' 'sucesso' }
+    }
+})
+if (-not $script:IniciarNaBandeja) { $script:TimerPerguntaInicio.Start() }
+Add-Etapa '07zd_inicio'
+
+# ================================================================
 #  INICIALIZAÇÃO DO APP
 # ================================================================
 Set-Splash 'Quase pronto...'
@@ -15381,9 +15460,10 @@ $script:W.Add_ContentRendered({
     $tt = New-Object Windows.Media.TranslateTransform
     $script:UI.Raiz.RenderTransform = $tt
     $e = New-Object Windows.Media.Animation.CubicEase; $e.EasingMode = 'EaseOut'
-    $a = New-Anim 14 0 420; $a.EasingFunction = $e
+    $msA = 420; $msF = 380; if ($script:AberturaRapida) { $msA = 200; $msF = 180 } else { Set-Config 'abriu_antes' '1' }
+    $a = New-Anim 14 0 $msA; $a.EasingFunction = $e
     $tt.BeginAnimation([Windows.Media.TranslateTransform]::YProperty, $a)
-    $f = New-Anim 0 1 380; $f.EasingFunction = $e
+    $f = New-Anim 0 1 $msF; $f.EasingFunction = $e
     try { $script:UI.Raiz.BeginAnimation([Windows.UIElement]::OpacityProperty, $f) } catch {}
     $this.Topmost = $true; $this.Topmost = $false
     $this.Activate()
