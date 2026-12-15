@@ -1,0 +1,29 @@
+{
+  "plugins": [
+    {
+      "id": "organizador",
+      "nome": "Organizador",
+      "versao": "1.0.2",
+      "arquivo": "Organizador.exe",
+      "url": "organizador/Organizador.exe",
+      "sha256": "A4DC530BBA8A0A55FA87BCDD09C0043DC81FFFBA4FAAD1516B017B21F9E43168",
+      "icone": "E8B7",
+      "descricao": "Organiza a Área de Trabalho, a pasta Downloads ou qualquer pasta, separando por tipo (imagens, músicas, documentos, instaladores...). Mostra para onde vai cada item antes de mover, não apaga nada e desfaz com um clique.",
+      "externo": "%LOCALAPPDATA%\\Programs\\Organizador\\Organizador.exe",
+      "acoes": [
+        {
+          "texto": "Organizar a Área de Trabalho",
+          "arg": "{desktop}"
+        },
+        {
+          "texto": "Organizar Downloads",
+          "arg": "{downloads}"
+        },
+        {
+          "texto": "Escolher pasta...",
+          "arg": "{escolher}"
+        }
+      ]
+    }
+  ]
+}

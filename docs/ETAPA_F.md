@@ -147,3 +147,7 @@ Medido no PC do Misael (11/12, 6 aberturas): janela em ~3,8 s; partes lentas 01b
 - Nova aba **Reparo do Windows**: digita o nome da DLL que falta e o app instala o pacote oficial da Microsoft (Visual C++ 2005–2022, DirectX, .NET 8, .NET 3.5) pelo winget/DISM. Lista o que está instalado e "Instalar tudo que falta". Nada de DLL hospedada por nós. Atalho para o reparo DISM/SFC da Manutenção. Assistente reconhece perguntas sobre DLL.
 - Leveza: o Monitor mostra quanto o próprio Cloud Boost gasta (RAM e CPU). Na bandeja o relógio da tela vai a 5 s e a memória é devolvida ao Windows aos 8 s e depois a cada 10 min. Consumo registrado no log a cada 30 min.
 - Não testado no Windows ainda.
+
+## 1.3.2 beta (5.6.14)
+- Nova aba **Plugins** (Ferramentas): lista vinda do GitHub (`plugins/catalogo.json`), pasta própria de plugins, instalar/atualizar/abrir/remover com conferência SHA-256. Primeiro plugin: **Organizador 1.0.2**, com atalhos Área de Trabalho, Downloads e Escolher pasta. Se o Organizador já estiver instalado separado, usa esse. Assistente leva para a aba ao falar de organizar.
+- Não testado no Windows ainda.

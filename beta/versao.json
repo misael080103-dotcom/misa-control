@@ -1,7 +1,7 @@
 {
-  "versao": "5.6.13",
+  "versao": "5.6.14",
   "url": "https://raw.githubusercontent.com/misael080103-dotcom/misa-control/refs/heads/feature/cloud-boost-evolution/beta/MisaControl.ps1",
-  "sha256": "2A05EEABEFBD502DAFA5EB085EC632B3FD5398BB12061D86F5895C8FDDE89D67",
-  "notas": "Nova aba Reparo do Windows: falta um arquivo .dll? Digite o nome e o Cloud Boost instala o pacote oficial da Microsoft (Visual C++, DirectX, .NET). Mais leve na bandeja e o Monitor mostra quanto o próprio app gasta.",
-  "nome": "1.3.1"
+  "sha256": "96A2B4C2A9CFBE8BEDF98F2D31959D591950F146B6DD1E2BD2C29D5C5AC608B2",
+  "notas": "Nova aba Plugins, com a pasta própria de plugins ligada ao GitHub. Primeiro plugin: o Organizador (Área de Trabalho, Downloads ou qualquer pasta). Também traz o Reparo do Windows e o app mais leve na bandeja.",
+  "nome": "1.3.2"
 }

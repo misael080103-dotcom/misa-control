@@ -546,6 +546,7 @@ $script:XamlTexto = Convert-XamlDinamico @'
             <RadioButton x:Name="NavDrivers" Style="{StaticResource Nav}" Tag="&#xE964;" Content="Drivers"/>
             <RadioButton x:Name="NavInstalar" Style="{StaticResource Nav}" Tag="&#xE896;" Content="Instalar programas"/>
             <RadioButton x:Name="NavReparo" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Reparo do Windows"/>
+            <RadioButton x:Name="NavPlugins" Style="{StaticResource Nav}" Tag="&#xEA86;" Content="Plugins"/>
             <RadioButton x:Name="NavBench" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Benchmark"/>
             <RadioButton x:Name="NavHistDes" Style="{StaticResource Nav}" Tag="&#xE9D2;" Content="Histórico de desempenho"/>
             <RadioButton x:Name="NavVelocidade" Style="{StaticResource Nav}" Tag="&#xEC4A;" Content="Teste de velocidade"/>
@@ -1484,6 +1485,21 @@ $script:XamlTexto = Convert-XamlDinamico @'
                 <StackPanel x:Name="DrvLista"/>
               </StackPanel>
             </Border>
+          </StackPanel>
+
+          <StackPanel x:Name="PagPlugins" Visibility="Collapsed">
+            <TextBlock Text="Plugins" Style="{StaticResource Titulo}"/>
+            <TextBlock Text="Programas extras que se ligam ao Cloud Boost. Cada um fica na pasta de plugins, só é baixado se você instalar e não roda sozinho em segundo plano: o Cloud Boost continua leve." Style="{StaticResource Sub}"/>
+            <Border Style="{StaticResource Card}">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button x:Name="BtnPlugAtu" Style="{StaticResource Btn}" Content="Procurar novos" Margin="0,0,8,0"/>
+                  <Button x:Name="BtnPlugPasta" Style="{StaticResource Btn}" Content="Abrir a pasta de plugins"/>
+                </StackPanel>
+                <TextBlock x:Name="TxtPlugResumo" Text="Carregando a lista de plugins..." Foreground="#8B93A1" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,16,0"/>
+              </DockPanel>
+            </Border>
+            <StackPanel x:Name="PlugLista"/>
           </StackPanel>
 
           <StackPanel x:Name="PagReparo" Visibility="Collapsed">

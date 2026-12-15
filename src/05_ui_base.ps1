@@ -237,7 +237,7 @@ $script:CoresGanho = @{
 $script:Paginas = [ordered]@{
     NavPainel = 'PagPainel'; NavPC = 'PagPC'; NavMonitor = 'PagMonitor'; NavTweaks = 'PagTweaks'
     NavStartup = 'PagStartup'; NavBloat = 'PagBloat'; NavPrio = 'PagPrio'; NavLimpeza = 'PagLimpeza'
-    NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavReparo = 'PagReparo'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
+    NavManut = 'PagManut'; NavInstalar = 'PagInstalar'; NavReparo = 'PagReparo'; NavPlugins = 'PagPlugins'; NavRede = 'PagRede'; NavPerfis = 'PagPerfis'
     NavRestaurar = 'PagRestaurar'; NavJogos = 'PagJogos'; NavInputLag = 'PagInputLag'; NavVelocidade = 'PagVelocidade'; NavFormatacao = 'PagFormatacao'; NavBench = 'PagBench'; NavHistDes = 'PagHistDes'
     NavDrivers = 'PagDrivers'; NavRaioX = 'PagRaioX'; NavIA = 'PagIA'
 }
@@ -360,6 +360,7 @@ function Invoke-CarregarPagina {
         'PagDrivers'    { if ($primeira) { Load-Drivers } else { Update-DrvSemanal } }
         'PagInstalar'   { if ($primeira) { Render-Catalogo } }
         'PagReparo'     { Show-Reparo }
+        'PagPlugins'    { Show-Plugins }
         'PagRede'       { Load-Dns }
         'PagPerfis'     { Load-PerfilCabecalho; Load-Perfis; try { Update-TextoAtualizacao } catch {} }
         'PagRestaurar'  { Load-Historico }
